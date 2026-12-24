@@ -36,7 +36,7 @@ onUnmounted(() => window.clearInterval(timer))
     <div class="panel-heading">
       <div>
         <h2>审计</h2>
-        <p class="muted">记录申请、审批、安装、吊销、机器令牌等关键动作，只读展示最近 200 条。</p>
+        <p class="muted">记录申请、审批、安装、吊销、DSH 令牌等关键动作，只读展示最近 200 条。</p>
       </div>
     </div>
     <p v-if="error" class="error">{{ error }}</p>

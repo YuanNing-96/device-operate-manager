@@ -1,6 +1,6 @@
 # Arch Linux ARM chroot 真实部署记录（M3.5）
 
-> **版本**：v1.2 · **日期**：2026-12-24
+> **版本**：v1.3 · **日期**：2026-12-24
 > **验证目标**：Android 内核上的 Arch Linux ARM aarch64 chroot；无 systemd，根文件系统带 `nosuid`。
 > 本文使用 `dom.example.com`、`target.example.com` 作为占位；实际域名、设备名和令牌只保存在部署环境。
 
@@ -75,7 +75,7 @@ dom.example.com
 DSH 运行在容器中，Docker `environment` 需要重建容器才生效；为了不让令牌依赖容器环境，使用**挂载的 DSH profile 配置文件**：
 
 - 确认 `$DSH_HOME` 是宿主挂载卷；
-- 将机器令牌写入 `$DSH_PROFILE_DIR/dom-token.cfg`，权限 `0600`；
+- 将DSH 令牌写入 `$DSH_PROFILE_DIR/dom-token.cfg`，权限 `0600`；
 - 在 `$DSH_PROFILE_DIR/cordis.patch.yml` 中覆盖 `dom-mcp` 行的 config，让 `DOM_MACHINE_TOKEN` 从该文件读取；
 - `DOM_PLUGIN_DATA_DIR` 指向挂载卷内的目录，否则插件生成的 SSH 私钥会随容器重建丢失；
 - web profile 启用 HMR，改 profile patch 后可热重载，无需 `docker compose up -d`。
@@ -146,13 +146,14 @@ Agent enroll 的 SSH 字段：
 
 部署中发现的问题和后续处理记录在 [known-issues.md](known-issues.md)。已解决项和验证记录见该文件。当前仍未结束的事项：
 
-- 目标机没有 systemd，`service.status` / `service.control` 能力无法使用；
-- 目标机缺少 `hostname` 命令，影响人工排查输出；
-- 联调结束后需要从 root SSH 用户切换为普通用户，并同步设备 `ssh_user` 与 helper allowlist；
-- Web 的“设备 / 机器令牌”命名和 SSH 参数归属问题待讨论；
+- 目标机没有 systemd，`service.status` / `service.control` 能力无法使用；用户认为属于能力说明/可用性检查和设备组环境属性设计，当前暂缓；
+- 目标机缺少 `hostname` 命令；用户决定暂不处理，不安装 `inetutils`；
+- SSH 仍使用 root，待与 `ssh_user` 多用户选择的结构设计一起处理；
+- `ssh_user` 应作为能力参数，让 DSH 按任务选择 root 或普通用户；结构设计后置；
 - 300 秒冷启动健康等待已通过验证；本次 server 冷启动较慢，按时间戳估算余量约 50 秒。用户已确认保持 300 秒，不提高到 600 秒，余量作为观察项保留。
 
 运维加固记录：
 
 - MySQL `root@localhost` 的初始空密码已替换为随机密码；凭据只保存在目标机 `/opt/dom/mysql-root.env`（`0600 root:root`），不写入文档或笔记；
-- 控制面已做一次完整冷启动：停止 133 秒、启动 313 秒，nginx 自动启动，`/healthz` 返回 `database=true`，HTTPS 200，Agent 重新 `online`。
+- 控制面已做一次完整冷启动：停止 133 秒、启动 313 秒，nginx 自动启动，`/healthz` 返回 `database=true`，HTTPS 200，Agent 重新 `online`；
+- Web 管理台已将“机器令牌”统一为“DSH 令牌”，设备页和配对码名称不变；生产静态资源已替换，验证线上 JS 含 5 处新名称、0 处旧名称。

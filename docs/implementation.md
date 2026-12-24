@@ -22,7 +22,7 @@
 | 管控服务 | `server/` | Spring Boot 4.2.1、Java 27、MySQL 8.4；M1 设备接入与 M2 授权闭环 |
 | 设备 Agent | `agent/` | 本机 sandbox（Python 3.13）验证；2026-12-23 在真机（CachyOS、Python 3.14.10、systemd 262、OpenSSH）以 helper 后端实机验证成功 |
 | DSH MCP 插件 | `mcp-plugin/` | `dom_*` 工具；通用能力操作与 `authorized_keys.set` 便利流程；本地生成 ed25519 密钥，只向服务端发送公钥 |
-| Web 管理台 | `web/` | Vue + TypeScript；能力操作 / 能力授权 / 受管资源 / 设备 / 机器令牌 / 审计 |
+| Web 管理台 | `web/` | Vue + TypeScript；能力操作 / 能力授权 / 受管资源 / 设备 / DSH 令牌 / 审计 |
 | 部署 | `deploy/` | podman compose、nginx、TLS 脚本、备份恢复、Agent install/systemd/sudoers；M3.5 暂不使用 podman；已补充 Arch chroot（无 systemd/nosuid）真实部署，见 `docs/arch-chroot-deployment.md` |
 | 原生审批客户端 | `client/` | Avalonia 12.2.2 / .NET 10 桌面骨架；已用 .NET 10.0.405 编译并在 Xvfb 启动 |
 | DSH 配置型 bundle | `mcp-plugin/dsh-bundle/` | 已提供；本次未安装到任何 DSH profile |
@@ -84,7 +84,7 @@ npm run build
 # MCP 插件
 cd mcp-plugin
 npm run build
-# 冒烟（使用本机管理员 + 机器令牌，变量只存在环境里）
+# 冒烟（使用本机管理员 + DSH 令牌，变量只存在环境里）
 DOM_SERVER_URL=http://127.0.0.1:8080 \
 DOM_ADMIN_TOKEN="$(...)" DOM_MACHINE_TOKEN="$(...)" \
 DOM_PLUGIN_DATA_DIR="$PWD/../.agent/plugin-data" node smoke.mjs
@@ -96,7 +96,7 @@ DOM_PLUGIN_DATA_DIR="$PWD/../.agent/plugin-data" node smoke.mjs
 
 - 首次启动生成一次性 setup token 文件（默认 `server/data/setup-token`，可用 `DOM_SETUP_TOKEN_FILE` 覆盖）；创建管理员后删除。
 - M2 用**服务端不透明 token + SHA-256 哈希存储**，前缀区分人类（`dom_h_`）、机器（`dom_m_`）、设备（`dom_d_`）。人类密码 BCrypt。
-- `client_sessions` / `machine_identities` 保存会话和机器身份；支持登出、机器令牌吊销。
+- `client_sessions` / `machine_identities` 保存会话和机器身份；支持登出、DSH 令牌吊销。
 - 权限：`/api/machine/**` 只允许 MACHINE；`/api/requests|keys|devices|machine-identities|pairing-codes|audit` 与 `/api/auth/me|logout` 只允许 HUMAN。机器不能审批。
 - 设备通过配对码注册，得到 device token，并连接 `/ws/agent`；握手要求 `X-Protocol-Version: 1`。
 - **M2 暂未做** TOTP、JWT/refresh、各端会话数限制、登录历史完整策略；这些留给后续阶段。
@@ -109,7 +109,7 @@ DOM_PLUGIN_DATA_DIR="$PWD/../.agent/plugin-data" node smoke.mjs
 4. Agent 以 `dom:<keyId>` 为标记，只增删自己管理的行；条目形如：
    `restrict,pty,expiry-time="YYYYMMDDTHHMMSSZ" ssh-ed25519 AAAA... dom:<keyId>`
    保留用户原有 authorized_keys 行；拒绝 symlink；写前登记逆操作日志，最后一把密钥删除时清理本 Agent 创建的空文件/目录。
-5. 三种结束方式：人类主动吊销、机器令牌主动吊销、到期任务自动吊销。机器身份吊销会级联吊销该身份当前 active 的密钥。
+5. 三种结束方式：人类主动吊销、DSH 令牌主动吊销、到期任务自动吊销。机器身份吊销会级联吊销该身份当前 active 的密钥。
 6. 吊销/到期成功后才把 `ssh_keys.status` 置 `revoked/expired`；`authorized_keys` 中键条目被移除。**不会中断已经建立的 SSH 会话**（密钥只阻止新登录）。
 
 ### 3.3 状态机
@@ -138,11 +138,11 @@ DOM_PLUGIN_DATA_DIR="$PWD/../.agent/plugin-data" node smoke.mjs
 | M2 申请 → 审批 → sandbox 写入 | 成功；`ssh-keygen -l -f` 能解析带 expiry 的条目 |
 | 60 秒短 TTL 到期 | 服务端 `expired`，Agent 移除授权文件；夜间日志记录 |
 | Web 吊销 / 插件吊销 | sandbox 条目与空文件/目录清理，服务端状态 revoked |
-| 机器令牌吊销级联 | 令牌吊销后，其 active 密钥变 revoking → revoked，Agent 移除 |
+| DSH 令牌吊销级联 | 令牌吊销后，其 active 密钥变 revoking → revoked，Agent 移除 |
 | Java 单元/上下文测试 | `Tests run: 5, Failures: 0, Errors: 0` |
 | Python Agent 测试 | `11 passed` |
 | Web 构建 | `vue-tsc` + Vite 构建通过 |
-| Web 真浏览器 | 待审批（含真实 pending）、设备、密钥、机器令牌、审计五页签截图 |
+| Web 真浏览器 | 待审批（含真实 pending）、设备、密钥、DSH 令牌、审计五页签截图 |
 | Avalonia 骨架 | `dotnet build` 成功（0 warning / 0 error）；Xvfb 下窗口启动，截图见 `.agent/screenshots/avalonia-client.png` |
 | MCP 插件 smoke（逐工具） | 申请→等待审批→返回私钥路径→查询→吊销→本地私钥清理，通过 |
 | 真机安装（2026-12-23） | CachyOS / Python 3.14.10 / systemd 262；以 sudo 执行 `deploy/agent/install.sh`，`dom-agent` 用户、helper、sudoers、systemd 服务安装成功；服务 active |
@@ -162,7 +162,7 @@ DOM_PLUGIN_DATA_DIR="$PWD/../.agent/plugin-data" node smoke.mjs
 - podman compose、nginx 配置、容器镜像、TLS 脚本未实跑（本机无 podman / nginx）。
 - Avalonia 桌面骨架已编译并启动，但尚未接入 API、未做交互验收；Android 头未建立。
 - `mcp-plugin/dsh-bundle/` 未安装到用户 DSH profile；只提供配置。安装前需要设置 `DOM_MACHINE_TOKEN`。
-- 机器令牌吊销会级联 active 密钥，但不会主动清理该身份遗留的 pending 申请；到期任务会处理（后续可补）。
+- DSH 令牌吊销会级联 active 密钥，但不会主动清理该身份遗留的 pending 申请；到期任务会处理（后续可补）。
 - 现有运行中的 SSH 会话不会因撤销被踢；如需要强制下线，M4 再做。
 - 服务端 REST 尚无统一 `/api/v1` 版本前缀；WS 协议版本已带。
 - 密钥类型目前只允许 `ssh-ed25519`；其他类型未支持。

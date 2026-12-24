@@ -18,7 +18,7 @@ npm run build
 | 变量 | 必填 | 说明 |
 |---|---|---|
 | `DOM_SERVER_URL` | 是 | REST 入口，例如 `https://dom.lan` |
-| `DOM_MACHINE_TOKEN` | 是 | 在 DOM Web 里创建的机器令牌（只显示一次） |
+| `DOM_MACHINE_TOKEN` | 是 | 在 DOM Web 里创建的DSH 令牌（只显示一次） |
 | `DOM_PLUGIN_DATA_DIR` | 否 | 本地私钥与状态目录，默认 `~/.local/share/dom-dsh-plugin` |
 | `DOM_PROTOCOL_VERSION` | 否 | 默认 `1` |
 
@@ -49,7 +49,7 @@ DSH 通过 `@deepseek-ai/dsh-mcp-client` 启动本插件（stdio）。仓库根�
 github:YuanNing-96/device-operate-manager
 ```
 
-1. 在 DOM Web 的“机器令牌”页创建令牌。
+1. 在 DOM Web 的“DSH 令牌”页创建令牌。
 2. 在启动 DSH 的环境里设置 `DOM_MACHINE_TOKEN`（必要时也设置
    `DOM_SERVER_URL`），令牌不要写进对话或 git。缺少 token 时 bundle 配置校验会失败。
 3. 在 DSH 插件管理中添加上述仓库地址。仓库已包含构建好的 `mcp-plugin/dist/`，
@@ -77,7 +77,7 @@ DSH profile** 内，并在 profile 的 `cordis.patch.yml` 中覆盖 `dom-mcp` �
     failOnStartupError: true
 ```
 
-- `dom-token.cfg` 只写机器令牌，权限 0600；
+- `dom-token.cfg` 只写DSH 令牌，权限 0600；
 - `DOM_PLUGIN_DATA_DIR` 应位于挂载卷，插件生成的 SSH 私钥才不会随容器重建丢失；
 - DSH 的 web profile 启用 HMR 时会监听 profile patch；修改后无需重建容器。实际路径和验证方式见
   [docs/arch-chroot-deployment.md](../docs/arch-chroot-deployment.md)。

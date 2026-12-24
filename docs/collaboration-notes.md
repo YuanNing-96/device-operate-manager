@@ -164,10 +164,10 @@
 - **DSH 插件本地配置**：DSH 容器不通过 Docker `environment` 传令牌；令牌放在挂载的 profile 目录内，通过 `cordis.patch.yml` 的 `dom-mcp` 覆盖用 `!!js` 读取文件。插件数据目录也必须放在挂载卷。web profile 使用 HMR，修改 profile 配置不需要重建容器。实际部署记录见 `docs/arch-chroot-deployment.md`。
 - **nosuid 环境的 root helper**：目标机根文件系统为 f2fs 且挂载 `nosuid`，`sudo`/setuid 无法提权。Agent 仍以 `dom-agent` 运行；`dom-helperd` 由 root 启动并通过 `/run/dom-helper.sock` 接收已签名请求，Agent 不获得 root。该路径已通过真实 `authorized_keys.set` → root SSH 登录验证。
 - **无 systemd 安装**：Agent 安装包增加手动启停脚本；无 systemd 时跳过 systemd unit。首次 `authorized_keys.set/remove` 真机链路与资源撤销清理验证通过。
+- **Web 命名**：用户确认设备页与配对码不改；仅将“机器令牌”统一为“DSH 令牌”。生产 Web 已重新构建部署并验证。内部 API 路径、数据库表、`MachineIdentity` 类和 `DOM_MACHINE_TOKEN` 环境变量保持兼容。
 
 ### 待讨论
-- Web 上“设备”（设备接入）和“机器令牌”（给 DSH 的令牌）名称容易混淆；用户建议改为“设备令牌”和“DSH 令牌”，暂不改代码。
-- `ssh_user` 同时是 `authorized_keys.set` 能力参数和设备默认连接信息；`ssh_host`/`ssh_port` 是设备连接元数据，不属于能力参数。是否调整边界留待后续讨论。
-- 无 systemd 目标上的 `service.status` / `service.control` 目前不可用；如需支持，需要另定执行方式。
+- `ssh_user` 同时是 `authorized_keys.set` 能力参数和设备默认连接信息；用户明确它应作为能力参数，让 DSH 按任务选择 root 或普通用户，`ssh_host`/`ssh_port` 是设备连接元数据。需要结构调整，和 I-17 一起后置。
+- 无 systemd 目标上的 `service.status` / `service.control` 目前不可用；用户认为应纳入能力说明/可用性检查与设备组环境属性设计。当前暂缓。
 
 部署联调已发现问题的完整清单见 `docs/known-issues.md`。

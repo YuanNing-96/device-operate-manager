@@ -1,6 +1,6 @@
 # M3.5 部署联调已知问题
 
-> **版本**：v1.2 · **日期**：2026-12-24
+> **版本**：v1.3 · **日期**：2026-12-24
 > 记录真实部署与首轮联调中发现的问题。完成一项后更新状态并保留下方历史。
 > 相关部署记录：[arch-chroot-deployment.md](arch-chroot-deployment.md)。
 
@@ -10,6 +10,7 @@
 - `待验证`：已有改动，但目标机尚未重新部署/复测。
 - `未解决`：问题仍在。
 - `待讨论`：设计取向或产品命名问题，暂不改代码。
+- `暂缓`：用户已决定当前不处理，或依赖后续设计。
 
 ## 已解决
 
@@ -27,13 +28,13 @@
 | I-10 | 目标机 `start-control.sh` 仍为 60 秒健康等待的旧版，冷启动可能失败。 | 已替换为仓库 300 秒版本并备份旧版；受控冷启动验证：停止 133 秒、启动 313 秒，server 健康后 nginx 自动启动；容器内 `healthz` 返回 `database=true`，HTTPS 200，Agent 重新 `online`。本次 server 冷启动较慢，按进程启动与健康时间戳估算，300 秒窗口余量约 50 秒；用户确认保持 300 秒，不提高到 600 秒。 |
 | I-11 | 目标机 Agent 启停脚本落后：`stop-agent.sh` 第 30 行 `done` 语法错误；`start-agent.sh` 仍是旧启动顺序。 | 已备份旧脚本到 `/opt/dom-agent/backup-20261224/`，同步仓库当前版本并通过 `bash -n`；受控执行 `stop-agent.sh` → `start-agent.sh` 成功，Agent 与 helperd 均运行，DOM 设备状态重新为 `online`。 |
 | I-13 | MySQL root 是 `--initialize-insecure` 创建的，初始密码为空。 | 已确认 `root@localhost` 初始空密码可通过 socket 与 TCP 登录；已设置随机强密码，凭据仅保存在目标机 `/opt/dom/mysql-root.env`（`0600 root:root`）。验证空密码 socket/TCP 均被拒绝、密码 socket 登录成功；冷启动后密码仍有效，DOM `healthz` 返回 `database=true`。 |
+| I-14 | Web 的“设备”和“机器令牌”命名容易混淆。 | 用户确认“设备”页与配对码不改，仅将“机器令牌”统一为“DSH 令牌”。已改 Web 页签、令牌页标题/空态、审计说明、受管资源所有者标签并同步文档；生产 Web 已重新构建部署。线上 JS 验证含 5 处 `DSH 令牌`、0 处旧名称。内部 API 路径、数据库表、`MachineIdentity` 类和 `DOM_MACHINE_TOKEN` 环境变量保持不变，避免破坏现有部署。 |
 
-## 未解决 / 待验证 / 待讨论
+## 未解决 / 待验证 / 待讨论 / 暂缓
 
 | ID | 状态 | 问题 | 影响与建议 |
 |---|---|---|---|
-| I-12 | 未解决 | 目标机没有 systemd，`service.status` / `service.control` 能力依赖 systemctl，无法使用。 | 如果要在该目标上使用服务类能力，需要为非 systemd 环境提供替代执行方式，或明确能力不可用。 |
-| I-14 | 待讨论 | Web 的“设备”和“机器令牌”命名容易混淆。 | 用户建议后续改称「设备令牌」和「DSH 令牌」；暂不改代码。 |
-| I-15 | 待讨论 | `ssh_user` 同时是设备默认信息和 `authorized_keys.set` 能力参数；`ssh_host`/`ssh_port` 是设备连接元数据，不在能力 schema 中。 | 当前设计：前端/插件用设备记录生成 SSH 命令，`ssh_user` 仍进入能力参数；是否调整留待后续讨论。 |
-| I-16 | 未解决 | 目标机没有 `hostname` 命令。 | 只影响人工排查输出；可安装 `inetutils` 或后续忽略。 |
-| I-17 | 待处理 | SSH 先用 `root` 用户联调。 | 联调结束后改普通用户，并同步设备 `ssh_user` 与 `helper.json` 的 `allowed_ssh_users`。 |
+| I-12 | 暂缓 | 目标机没有 systemd，`service.status` / `service.control` 能力依赖 systemctl，无法使用。 | 用户决定当前不解决。后续设想：为能力增加说明和可用性检查；即使已授权，检查不通过也不应生效；可按“支持 systemd 的设备组”等环境属性配置能力。 |
+| I-15 | 暂缓 | `ssh_user` 同时是设备默认信息和 `authorized_keys.set` 能力参数；`ssh_host`/`ssh_port` 是设备连接元数据，不在能力 schema 中。 | 用户明确 `ssh_user` 应作为能力参数，让 DSH 按任务选择 root 或普通用户；这需要结构调整，和 I-17 一起后置。 |
+| I-16 | 暂缓 | 目标机没有 `hostname` 命令。 | 用户决定暂不处理，不安装 `inetutils`；排查时可用 `uname -n`。 |
+| I-17 | 暂缓 | SSH 先用 `root` 用户联调。 | 与 I-15 一起设计后再切普通用户；当前继续用 root SSH 完成联调。 |

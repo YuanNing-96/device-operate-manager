@@ -25,7 +25,7 @@ const tabs: Array<{ id: TabId; label: string }> = [
   { id: 'grants', label: '能力授权' },
   { id: 'resources', label: '受管资源' },
   { id: 'devices', label: '设备' },
-  { id: 'tokens', label: '机器令牌' },
+  { id: 'tokens', label: 'DSH 令牌' },
   { id: 'audit', label: '审计' },
 ]
 

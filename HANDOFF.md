@@ -1,6 +1,6 @@
 # 设备操作管理工具（DOM）— 交接文档
 
-> **版本**：v1.15 · **编写日期**：2026-12-24（Asia/Shanghai）
+> **版本**：v1.16 · **编写日期**：2026-12-24（Asia/Shanghai）
 > **交付对象**：接手后续**无人值守开发**的其他会话
 > **项目目录**：`device-operate-manager`
 > **沟通语言**：中文
@@ -25,6 +25,7 @@
 | 2026-12-24 | v1.13 | 记录 Arch Linux ARM chroot 真实部署、DSH profile 本地配置、无 systemd/nosuid Agent helperd 与首轮授权链路验证 |
 | 2026-12-24 | v1.14 | 联调推进：修正 `/opt` 属主、同步 Agent 启停脚本并受控验证、更新 `start-control.sh`、新增 24 小时直接 SSH 授权 |
 | 2026-12-24 | v1.15 | 加固 MySQL root 空密码；完成控制面冷启动验证，nginx 自动启动、Agent 自动重连 |
+| 2026-12-24 | v1.16 | Web 命名：机器令牌统一为 DSH 令牌；记录 I-12/I-15/I-16/I-17 的暂缓决定与后续设计方向 |
 
 ---
 
@@ -49,8 +50,8 @@
 
 ### 0.1 夜班交付摘要（2026-12-21）
 
-- **已落地**：Spring Boot 4.2.1 管控服务（认证 / 配对 / 设备 WS / M2 申请-审批-吊销-到期 / 机器令牌 / 审计）；Python Agent（心跳、指标、inventory、sandbox 与 helper key backend）；DSH MCP 插件（本地生成 ed25519，只上传公钥）；Vue 管理台（待审批、设备、密钥、机器令牌、审计）；podman/nginx/TLS/备份恢复/Agent 安装文件；Avalonia 12.2.2 桌面骨架（已编译并启动）。
-- **本机真实验证**：申请→审批→sandbox 写入→查询→吊销/到期清理；机器令牌吊销级联；Web 真浏览器五页签；server 5 个测试、agent 11 个测试、Web 构建、MCP smoke。证据见 `docs/implementation.md` §4。
+- **已落地**：Spring Boot 4.2.1 管控服务（认证 / 配对 / 设备 WS / M2 申请-审批-吊销-到期 / DSH 令牌 / 审计）；Python Agent（心跳、指标、inventory、sandbox 与 helper key backend）；DSH MCP 插件（本地生成 ed25519，只上传公钥）；Vue 管理台（待审批、设备、密钥、DSH 令牌、审计）；podman/nginx/TLS/备份恢复/Agent 安装文件；Avalonia 12.2.2 桌面骨架（已编译并启动）。
+- **本机真实验证**：申请→审批→sandbox 写入→查询→吊销/到期清理；DSH 令牌吊销级联；Web 真浏览器五页签；server 5 个测试、agent 11 个测试、Web 构建、MCP smoke。证据见 `docs/implementation.md` §4。
 - **当时未验证（2026-12-23 已补验真机 helper/sudoers/systemd/sshd、吊销与到期；见 §0.2）**：真实 GPU；podman/nginx/镜像；DSH 配置型 bundle 安装；ntfy、TOTP、JWT/会话控制（后置）。Avalonia 只验证到骨架编译启动，未接 API。
 - **注意**：本次没有修改用户 DSH profile；`mcp-plugin/dsh-bundle/` 只是可安装的配置型 bundle。私钥、管理员口令、令牌仍在 `.agent/`（gitignored），不得提交。
 
@@ -100,8 +101,9 @@
 - 解决了该环境的几个部署问题：`runuser` 的 PAM/session-keyring 错误、MySQL 客户端的 `libncurses.so.6`、首次 Spring Boot 启动约 168 秒导致 60 秒健康检查超时、根文件系统 `nosuid` 导致 sudo/setuid 无法提权。
 - Agent 保持 `dom-agent` 用户；新增 root `dom-helperd` 通过 `/run/dom-helper.sock` 接收签名请求，避免 setuid。无 systemd 时使用 `start-agent.sh` / `stop-agent.sh` / `status-agent.sh`。
 - 2026-12-24 晚联调：`/opt` 属主已修正为 `root:root`；目标机 Agent 启停脚本已同步到仓库版本，并实际执行停止/启动，Agent 与 helperd 恢复运行、设备重新在线；`start-control.sh` 已替换为 300 秒健康等待版本，并完成冷启动验证，nginx 自动启动；MySQL root 初始空密码已设置随机密码，凭据仅保存于目标机 `/opt/dom/mysql-root.env`（`0600 root:root`）；为后续联调新增了 24 小时直接 SSH root 授权。用户已确认健康等待保持 300 秒，不提高到 600 秒。
+- Web 管理台的“机器令牌”已统一为“DSH 令牌”；设备页和配对码名称不变；生产 Web 已重新构建部署并验证。内部 API 路径、数据库表、`MachineIdentity` 类和 `DOM_MACHINE_TOKEN` 环境变量保持兼容。
 - 已通过 DSH 发起 `authorized_keys.set` 请求、Web 审批、Agent root helperd 写入临时公钥，并从 DSH 主机以 `root` SSH 登录目标机；撤销后资源清理成功。`authorized_keys.remove` 的清理结果以服务端资源状态确认，未再做旧私钥登录拒绝复测。
-- 遗留问题见 `docs/known-issues.md`；其中重点包括无 systemd 目标上的服务能力、Web 命名与 SSH 连接元数据放置位置、缺少 `hostname` 命令和联调后切换普通 SSH 用户。
+- 遗留问题见 `docs/known-issues.md`；当前暂缓的项包括无 systemd 目标上的服务能力、`ssh_user` 多用户选择与切换普通 SSH 用户，以及缺少 `hostname` 命令（决定不处理）。
 - 本轮真实部署覆盖了 §0.4 的一部分“未验证”边界：DSH 插件真实安装、root SSH 登录、nginx/HTTPS 与授权密钥真机链路；`service.status`/`service.control` 在该目标上因无 systemd 仍不可用。
 
 ---
@@ -273,7 +275,7 @@ node <figure-studio>/scripts/fig.mjs finalize \
 |---|---|---|
 | 管控服务 | **Java + Spring Boot** | Java 先试最新版（JDK 26 于 2026-03 发布；JDK 27 状态需现场核对）；架构图标注 `Spring Boot 4.2 · JDK 27`；Spring Boot 最新稳定版 4.2.0（2026-11-19）。若 Spring Boot 与最新 JDK 不兼容，记录并选择最新可用组合 |
 | 设备 Agent | **Python（最新版）** | 3.15.3（2026-12-08）；本容器只有 Python 3.13.5。依赖 `psutil`、`websockets`，GPU 走 `nvidia-smi` / `rocm-smi`；systemd 托管 |
-| DSH 插件 | **Node / TypeScript** | MCP server，暴露 `request_access` / `list_keys` / `revoke_key`（草案）；独立机器令牌，权限收窄到只能申请 / 查询 / 吊销，不能审批 |
+| DSH 插件 | **Node / TypeScript** | MCP server，暴露 `request_access` / `list_keys` / `revoke_key`（草案）；独立 DSH 令牌，权限收窄到只能申请 / 查询 / 吊销，不能审批 |
 | 审批客户端 | **.NET + Avalonia** | 手机 + 桌面通用；.NET 最新（11 为 STS，2026-11-10 发布；10 为 LTS），以 Avalonia 支持的最新版为准并记录 |
 | Web 管理页 | **Vue（最新版）** | Vite 构建；由 nginx 托管静态文件；通过 nginx `/api` 访问后端 |
 | 数据库 | **MySQL 8** | podman 容器；备份与恢复纳入一期 |
@@ -335,7 +337,7 @@ node <figure-studio>/scripts/fig.mjs finalize \
 1. 人类用户：账号密码 + **TOTP 2FA**；登录后签发短效 JWT + 刷新令牌。
 2. 会话数控制：按客户端类型 `web` / `phone` / `desktop` 独立限制（默认各 1，可配置；0 表示不限）。
 3. 每次登录尝试（成功 / 失败 / 被踢）写入 `login_history`，记录设备指纹、设备信息（型号 / 系统 / App 版本）、IP、结果、时间；新设备自动登记。
-4. 机器身份：Agent 用配对码换设备令牌；DSH 插件用独立机器令牌（只能申请 / 查询 / 吊销，不能审批）。
+4. 机器身份：Agent 用配对码换设备令牌；DSH 插件用独立 DSH 令牌（只能申请 / 查询 / 吊销，不能审批）。
 
 **E. 虚拟麦克风（M5，一期资源调配）**
 1. 会话经管控服务批准 / 建立（控制面）；手机采集麦克风。

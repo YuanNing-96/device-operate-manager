@@ -71,7 +71,7 @@ onUnmounted(() => window.clearInterval(timer))
   <section class="panel">
     <div class="panel-heading">
       <div>
-        <h2>机器令牌</h2>
+        <h2>DSH 令牌</h2>
         <p class="muted">
           给 DSH 的 MCP 插件使用。令牌只能申请、查询和吊销自己的密钥，不能审批。
         </p>
@@ -99,7 +99,7 @@ onUnmounted(() => window.clearInterval(timer))
       </div>
     </div>
 
-    <div v-if="!identities.length" class="empty">还没有机器令牌。先创建一个给 DSH 插件。</div>
+    <div v-if="!identities.length" class="empty">还没有 DSH 令牌。先创建一个给 DSH 插件。</div>
     <div v-else class="list">
       <div v-for="identity in identities" :key="identity.id" class="list-row">
         <span>
