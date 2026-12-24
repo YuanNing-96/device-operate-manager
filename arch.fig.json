@@ -1,0 +1,317 @@
+{
+  "schema": 2,
+  "kind": "architecture",
+  "title": "设备操作管理工具 · 架构 v6",
+  "subtitle": "全栈最新版 · podman 部署 · 多端审批",
+  "lang": "zh-CN",
+  "caption": "编号 ①–⑤ 是一次授权从申请到连上的顺序。所有入口经 nginx 反向代理统一进入（HTTPS + Vue 静态托管 + /api 与 /ws 转发）。审批端三个：Avalonia 客户端、Web 页面（Vue）、手环（仅通知）。资源调配一期做虚拟麦克风，所有功能支持无痕回退。 管控服务到 DSH 插件的返回线为私钥一次性交付。",
+  "components": [
+    {
+      "id": "user",
+      "label": "你",
+      "role": "user",
+      "note": "点一下批准"
+    },
+    {
+      "id": "phone",
+      "label": "审批客户端",
+      "role": "frontend",
+      "note": "Avalonia · 手机 / 桌面",
+      "parent": "b_self"
+    },
+    {
+      "id": "web",
+      "label": "Web 管理页",
+      "role": "frontend",
+      "note": "Vue 最新版 · 浏览器访问",
+      "parent": "b_self"
+    },
+    {
+      "id": "nginx",
+      "label": "nginx 反向代理",
+      "role": "gateway",
+      "note": "统一入口 · HTTPS · 静态托管",
+      "side": "left"
+    },
+    {
+      "id": "watch",
+      "label": "小米手环 10",
+      "role": "external",
+      "note": "仅收通知，不能操作"
+    },
+    {
+      "id": "auth",
+      "label": "认证与 2FA",
+      "role": "security",
+      "note": "登录 + TOTP + 会话数控制",
+      "parent": "b_self"
+    },
+    {
+      "id": "ctrl",
+      "label": "管控服务",
+      "role": "backend",
+      "focal": true,
+      "note": "Spring Boot 4.2 · JDK 27",
+      "parent": "b_self"
+    },
+    {
+      "id": "res",
+      "label": "资源调配",
+      "role": "service",
+      "note": "虚拟麦克风 · 一期",
+      "parent": "b_self"
+    },
+    {
+      "id": "dsh",
+      "label": "DSH 接入插件",
+      "role": "service",
+      "note": "TypeScript · MCP 工具",
+      "parent": "b_self",
+      "side": "below"
+    },
+    {
+      "id": "db",
+      "label": "MySQL 8",
+      "role": "database",
+      "note": "podman 容器",
+      "parent": "b_reuse"
+    },
+    {
+      "id": "ntfy",
+      "label": "ntfy 推送",
+      "role": "external",
+      "note": "podman 容器",
+      "parent": "b_reuse"
+    },
+    {
+      "id": "agent",
+      "label": "设备 Agent",
+      "role": "service",
+      "note": "Python 3.15 · 采集 + 执行",
+      "parent": "b_dev"
+    },
+    {
+      "id": "host",
+      "label": "被管设备",
+      "role": "external",
+      "note": "小主机 / 笔记本 / 台式机",
+      "parent": "b_dev"
+    },
+    {
+      "id": "phone_dev",
+      "label": "安卓手机",
+      "role": "external",
+      "note": "被管端 · 虚拟麦克风 / 状态上报",
+      "parent": "b_dev"
+    }
+  ],
+  "boundaries": [
+    {
+      "id": "b_self",
+      "type": "group",
+      "label": "自研部分",
+      "members": [
+        "phone",
+        "web",
+        "auth",
+        "ctrl",
+        "res",
+        "dsh"
+      ]
+    },
+    {
+      "id": "b_reuse",
+      "type": "group",
+      "label": "复用开源组件",
+      "members": [
+        "db",
+        "ntfy"
+      ]
+    },
+    {
+      "id": "b_dev",
+      "type": "group",
+      "label": "你的设备（被管端）",
+      "members": [
+        "agent",
+        "host",
+        "phone_dev"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "dsh",
+      "to": "ctrl",
+      "label": "① 申请连接",
+      "kind": "emphasis"
+    },
+    {
+      "from": "ctrl",
+      "to": "ntfy",
+      "label": "② 发审批通知"
+    },
+    {
+      "from": "ntfy",
+      "to": "phone",
+      "label": "推送到客户端",
+      "kind": "async"
+    },
+    {
+      "from": "phone",
+      "to": "nginx",
+      "label": "③ 批准 / 拒绝 / 操作",
+      "kind": "security"
+    },
+    {
+      "from": "web",
+      "to": "nginx",
+      "label": "页面 / API"
+    },
+    {
+      "from": "nginx",
+      "to": "ctrl",
+      "label": "/api · /ws 转发",
+      "kind": "security"
+    },
+    {
+      "from": "phone",
+      "to": "watch",
+      "label": "通知转发",
+      "kind": "async"
+    },
+    {
+      "from": "ctrl",
+      "to": "agent",
+      "label": "④ 下发公钥 / 操作"
+    },
+    {
+      "from": "agent",
+      "to": "host",
+      "label": "写 authorized_keys"
+    },
+    {
+      "from": "dsh",
+      "to": "host",
+      "label": "⑤ SSH 直连（不经管控）",
+      "kind": "security"
+    },
+    {
+      "from": "ctrl",
+      "to": "db",
+      "label": "设备 / 工单 / 审计"
+    },
+    {
+      "from": "agent",
+      "to": "ctrl",
+      "label": "心跳 + 硬件信息",
+      "kind": "async"
+    },
+    {
+      "from": "ctrl",
+      "to": "dsh",
+      "kind": "return"
+    },
+    {
+      "from": "user",
+      "to": "nginx",
+      "label": "HTTPS 访问"
+    },
+    {
+      "from": "auth",
+      "to": "ctrl",
+      "label": "登录态校验",
+      "kind": "security"
+    },
+    {
+      "from": "res",
+      "to": "ctrl",
+      "label": "共享会话（一期）",
+      "kind": "async"
+    },
+    {
+      "from": "phone_dev",
+      "to": "ctrl",
+      "label": "状态上报（轻量 Agent）",
+      "kind": "async"
+    },
+    {
+      "from": "ctrl",
+      "to": "phone_dev",
+      "label": "虚拟麦克风会话"
+    }
+  ],
+  "mainPath": [
+    "dsh",
+    "ctrl",
+    "agent",
+    "host"
+  ],
+  "requirements": [
+    {
+      "need": "统一入口 / HTTPS（nginx）",
+      "by": [
+        "nginx"
+      ]
+    },
+    {
+      "need": "设备状态 / GPU / 硬件 / 软件采集",
+      "by": [
+        "agent->ctrl"
+      ]
+    },
+    {
+      "need": "多端审批（客户端 / Web / 手环通知）",
+      "by": [
+        "phone",
+        "web",
+        "watch"
+      ]
+    },
+    {
+      "need": "登录与 2FA 认证",
+      "by": [
+        "auth"
+      ]
+    },
+    {
+      "need": "资源调配（虚拟麦克风，一期）",
+      "by": [
+        "res"
+      ]
+    },
+    {
+      "need": "无痕回退（关闭即还原，无残留）",
+      "by": [
+        "ctrl->agent"
+      ]
+    },
+    {
+      "need": "密钥自动生成与销毁",
+      "by": [
+        "ctrl"
+      ]
+    },
+    {
+      "need": "人工远程操作（白名单动作）",
+      "by": [
+        "ctrl->agent"
+      ]
+    },
+    {
+      "need": "手机作为被管端（虚拟麦克风 / 状态上报）",
+      "by": [
+        "phone_dev"
+      ]
+    },
+    {
+      "need": "各端会话数控制 + 登录记录",
+      "by": [
+        "auth"
+      ]
+    },
+    {
+      "dropped": "哪吒 / Beszel 监控：自研心跳已覆盖，可选增强"
+    }
+  ]
+}

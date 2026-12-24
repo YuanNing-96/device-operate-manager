@@ -1,0 +1,69 @@
+package dev.dom.server.auth;
+
+import java.util.Map;
+
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/auth")
+public class AuthController {
+
+	private final AuthService authService;
+
+	public AuthController(AuthService authService) {
+		this.authService = authService;
+	}
+
+	@GetMapping("/status")
+	public Map<String, Object> status() {
+		return Map.of("setupRequired", authService.setupRequired());
+	}
+
+	@PostMapping("/setup")
+	public Map<String, Object> setup(@RequestBody SetupRequest request, HttpServletRequest http) {
+		AuthService.AuthResult result = authService.setup(request.setupToken(), request.username(),
+			request.password(), http.getRemoteAddr(), http.getHeader("User-Agent"));
+		return Map.of("token", result.token(), "user", Map.of("id", result.userId(), "username", result.username()));
+	}
+
+	@PostMapping("/login")
+	public Map<String, Object> login(@RequestBody LoginRequest request, HttpServletRequest http) {
+		AuthService.AuthResult result = authService.login(request.username(), request.password(),
+			request.clientType(), http.getRemoteAddr(), http.getHeader("User-Agent"));
+		return Map.of("token", result.token(), "user", Map.of("id", result.userId(), "username", result.username()));
+	}
+
+	@PostMapping("/logout")
+	public ResponseEntity<?> logout(Authentication authentication, HttpServletRequest http) {
+		AuthPrincipal principal = requireHuman(authentication);
+		authService.logout(principal.sessionId(), http.getRemoteAddr(), principal.name());
+		return ResponseEntity.noContent().build();
+	}
+
+	@GetMapping("/me")
+	public Map<String, Object> me(Authentication authentication) {
+		AuthPrincipal principal = requireHuman(authentication);
+		return Map.of("id", principal.id(), "username", principal.name());
+	}
+
+	private AuthPrincipal requireHuman(Authentication authentication) {
+		if (authentication == null || !(authentication.getPrincipal() instanceof AuthPrincipal principal)
+				|| principal.kind() != AuthPrincipal.Kind.HUMAN) {
+			throw dev.dom.server.common.ApiException.unauthorized("unauthorized", "需要登录");
+		}
+		return principal;
+	}
+
+	public record SetupRequest(String setupToken, String username, String password) {
+	}
+
+	public record LoginRequest(String username, String password, String clientType) {
+	}
+}

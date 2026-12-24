@@ -1,0 +1,50 @@
+{
+  "key": "service.status",
+  "name": "查询服务状态",
+  "summary": "查询指定 systemd 服务的加载、运行和单元文件状态",
+  "version": "1.0.0",
+  "source": "builtin",
+  "queryMode": "single",
+  "mutatesState": false,
+  "requiresSudo": false,
+  "manifest": {
+    "kind": "executable",
+    "entrypoint": "bin/run.sh",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "services": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.@-]*$"
+          },
+          "minItems": 1,
+          "maxItems": 32
+        }
+      },
+      "required": [
+        "services"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "services": {
+          "type": "array"
+        }
+      },
+      "required": [
+        "services"
+      ]
+    }
+  },
+  "files": [
+    {
+      "path": "bin/run.sh",
+      "executable": true,
+      "resource": "capabilities/service.status/bin/run.sh"
+    }
+  ]
+}

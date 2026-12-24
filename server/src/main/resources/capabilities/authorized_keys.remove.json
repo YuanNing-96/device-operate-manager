@@ -1,0 +1,71 @@
+{
+  "key": "authorized_keys.remove",
+  "name": "移除授权密钥",
+  "summary": "移除带指定 dom:<key_id> 标记的授权密钥条目；供过期/撤销清理与显式移除使用",
+  "version": "1.0.0",
+  "source": "builtin",
+  "queryMode": "single",
+  "mutatesState": true,
+  "requiresSudo": true,
+  "manifest": {
+    "kind": "executable",
+    "entrypoint": "bin/run.sh",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ssh_user": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,64}$"
+        },
+        "key_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "remove_empty_file": {
+          "type": "boolean"
+        },
+        "remove_empty_dir": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "ssh_user",
+        "key_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "removed_lines": {
+          "type": "integer"
+        },
+        "deleted_file": {
+          "type": "boolean"
+        },
+        "deleted_dir": {
+          "type": "boolean"
+        }
+      }
+    },
+    "undo": {
+      "strategy": "none",
+      "description": "移除后需要重新设置新的授权密钥；本能力通常由资源清理流程调用。"
+    }
+  },
+  "files": [
+    {
+      "path": "bin/run.sh",
+      "executable": true,
+      "resource": "capabilities/authorized_keys.remove/bin/run.sh"
+    },
+    {
+      "path": "lib/authorized_keys.py",
+      "executable": false,
+      "resource": "capabilities/authorized_keys/lib/authorized_keys.py"
+    }
+  ]
+}

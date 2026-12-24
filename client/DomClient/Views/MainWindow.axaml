@@ -1,0 +1,42 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="DomClient.Views.MainWindow"
+        Width="920" Height="620"
+        MinWidth="720" MinHeight="480"
+        Title="DOM 审批客户端">
+  <Grid RowDefinitions="Auto,*,Auto" Margin="24">
+    <StackPanel Orientation="Horizontal" Spacing="12">
+      <Border Width="44" Height="44" CornerRadius="12" Background="#0d6b62">
+        <TextBlock Text="DOM" Foreground="White" FontWeight="Bold"
+                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+      </Border>
+      <StackPanel VerticalAlignment="Center">
+        <TextBlock Text="设备操作管理" FontSize="22" FontWeight="SemiBold" />
+        <TextBlock Text="Avalonia 审批客户端 · M2 骨架" Opacity="0.65" />
+      </StackPanel>
+    </StackPanel>
+
+    <Grid Grid.Row="1" ColumnDefinitions="*,*" Margin="0,24,0,24">
+      <Border Grid.Column="0" Margin="0,0,12,0" Padding="18" CornerRadius="12"
+              BorderBrush="#dfe5ec" BorderThickness="1">
+        <StackPanel Spacing="10">
+          <TextBlock Text="待审批" FontSize="18" FontWeight="SemiBold" />
+          <TextBlock TextWrapping="Wrap" Opacity="0.7"
+                     Text="这里将展示 DSH 的 SSH 申请：设备、用途、有效期与公钥指纹；批准后平台自动下发公钥。" />
+          <Button Content="刷新（待接入 API）" IsEnabled="False" />
+        </StackPanel>
+      </Border>
+      <Border Grid.Column="1" Margin="12,0,0,0" Padding="18" CornerRadius="12"
+              BorderBrush="#dfe5ec" BorderThickness="1">
+        <StackPanel Spacing="10">
+          <TextBlock Text="设备" FontSize="18" FontWeight="SemiBold" />
+          <TextBlock TextWrapping="Wrap" Opacity="0.7"
+                     Text="M1/M2 的 Web 管理台已可用；原生桌面/手机端将在后续里程碑接入登录、审批与推送。" />
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <TextBlock Grid.Row="2" Opacity="0.5" HorizontalAlignment="Center"
+               Text="骨架已在 .NET 10 / Avalonia 12.2.2 下编译并启动；审批 API 将在后续接入。" />
+  </Grid>
+</Window>

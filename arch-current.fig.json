@@ -1,0 +1,256 @@
+{
+  "schema": 2,
+  "kind": "architecture",
+  "title": "DOM 现在做到哪了",
+  "subtitle": "2026-12-21 夜班交付 · 一条 SSH 授权的最小闭环 · 本机沙箱已验证",
+  "lang": "zh-CN",
+  "caption": "① DSH 插件本地生成 ed25519 密钥，只把公钥发给平台；② 你在 Web 管理台看申请并批准、拒绝或吊销；③ 管控服务通过 WebSocket 让设备 Agent 执行；④ Agent 只增删带 dom:<keyId> 标记的 authorized_keys 条目，最后一把密钥删除时清理自己创建的残留；⑤ DSH 用本地私钥直连 SSH，不经过管控服务。到期、人工吊销、机器令牌吊销都会触发清理。淡色节点是还没接入或还没在真实环境验证的部分。",
+  "components": [
+    {
+      "id": "user",
+      "label": "你",
+      "role": "user",
+      "note": "看申请 · 批准 / 拒绝 / 吊销"
+    },
+    {
+      "id": "web",
+      "label": "Web 管理台",
+      "role": "frontend",
+      "note": "Vue 3 · 待审批 / 设备 / 密钥 / 审计",
+      "tag": "本机已验证"
+    },
+    {
+      "id": "dsh",
+      "label": "DSH 插件",
+      "role": "service",
+      "note": "MCP 工具 · 本地生成密钥",
+      "tag": "只上传公钥"
+    },
+    {
+      "id": "server",
+      "label": "管控服务",
+      "role": "backend",
+      "focal": true,
+      "note": "Spring Boot 4.2 · Java 27",
+      "tag": "M1 + M2"
+    },
+    {
+      "id": "db",
+      "label": "MySQL",
+      "role": "database",
+      "note": "设备 / 申请 / 公钥 / 审计"
+    },
+    {
+      "id": "agent",
+      "label": "设备 Agent",
+      "role": "service",
+      "note": "Python · WebSocket · 心跳 / 执行",
+      "tag": "沙箱验证"
+    },
+    {
+      "id": "host",
+      "label": "目标设备",
+      "role": "external",
+      "note": "OpenSSH sshd · authorized_keys",
+      "tag": "真实 sshd 待验证"
+    },
+    {
+      "id": "ntfy",
+      "label": "ntfy 推送",
+      "role": "queue",
+      "note": "审批通知",
+      "tag": "M3"
+    },
+    {
+      "id": "totp",
+      "label": "TOTP / 会话",
+      "role": "security",
+      "note": "2FA · JWT · 各端会话控制",
+      "tag": "M3"
+    },
+    {
+      "id": "deploy",
+      "label": "nginx + podman",
+      "role": "infra",
+      "note": "TLS / 反向代理 / 容器",
+      "tag": "配置已写，未实跑"
+    },
+    {
+      "id": "client",
+      "label": "原生客户端",
+      "role": "frontend",
+      "note": "Avalonia 骨架 · Android 未开始",
+      "tag": "未接 API"
+    }
+  ],
+  "boundaries": [
+    {
+      "id": "approval",
+      "type": "group",
+      "label": "审批端",
+      "members": [
+        "user",
+        "web"
+      ]
+    },
+    {
+      "id": "control",
+      "type": "group",
+      "label": "管控服务（本机）",
+      "members": [
+        "server",
+        "db"
+      ]
+    },
+    {
+      "id": "device",
+      "type": "group",
+      "label": "被管设备（本机沙箱）",
+      "members": [
+        "agent",
+        "host"
+      ]
+    },
+    {
+      "id": "later",
+      "type": "group",
+      "label": "还没做 / 未验证",
+      "members": [
+        "ntfy",
+        "totp",
+        "deploy",
+        "client"
+      ],
+      "arrange": "row"
+    }
+  ],
+  "connections": [
+    {
+      "from": "dsh",
+      "to": "server",
+      "label": "① 申请（公钥）",
+      "kind": "emphasis"
+    },
+    {
+      "from": "user",
+      "to": "web",
+      "label": "② 审批"
+    },
+    {
+      "from": "web",
+      "to": "server",
+      "label": "审批 / 吊销",
+      "kind": "security"
+    },
+    {
+      "from": "server",
+      "to": "agent",
+      "label": "③ 命令",
+      "kind": "emphasis"
+    },
+    {
+      "from": "agent",
+      "to": "server",
+      "label": "心跳",
+      "kind": "async"
+    },
+    {
+      "from": "server",
+      "to": "db",
+      "label": "SQL"
+    },
+    {
+      "from": "agent",
+      "to": "host",
+      "label": "④ 授权条目"
+    },
+    {
+      "from": "dsh",
+      "to": "host",
+      "label": "⑤ SSH 直连（不经管控）",
+      "kind": "security"
+    }
+  ],
+  "tiers": [
+    [
+      "approval",
+      "dsh"
+    ],
+    [
+      "control"
+    ],
+    [
+      "device"
+    ],
+    [
+      "later"
+    ]
+  ],
+  "cards": [
+    {
+      "title": "现在能跑",
+      "items": [
+        "DSH 插件本地生成 ed25519，只把公钥发给平台。",
+        "Web 人工审批；设备、密钥、待审批和审计可查。",
+        "Agent 通过 WebSocket 收命令；写入带 expiry-time 的 dom:<keyId> 条目。",
+        "人工吊销 / 机器令牌吊销 / 到期自动清理；机器令牌吊销会级联。"
+      ]
+    },
+    {
+      "title": "本机验证边界",
+      "items": [
+        "设备端用 本机沙箱文件替代真实系统用户；真实 root helper、sudoers、systemd、sshd 还没验证。",
+        "5 个 Java 测试、11 个 Python 测试、Web 构建与浏览器检查、Avalonia 编译启动均通过。",
+        "nginx / podman / 容器 / 真实 GPU / 把 dsh-bundle 装进 DSH profile：未实跑或未安装。"
+      ]
+    },
+    {
+      "title": "接下来",
+      "items": [
+        "先验证真实 Linux 设备的 helper + sshd（最关键）。",
+        "然后 M3：ntfy 推送、TOTP、JWT、会话控制。",
+        "再补部署实跑、Avalonia 接真实 API、Android 和 M4/M5。"
+      ]
+    }
+  ],
+  "requirements": [
+    {
+      "need": "DSH 插件本地生成密钥，只上传公钥",
+      "by": [
+        "dsh"
+      ]
+    },
+    {
+      "need": "人工在 Web 审批",
+      "by": [
+        "web"
+      ]
+    },
+    {
+      "need": "Agent 自动写 / 删 authorized_keys",
+      "by": [
+        "agent->host"
+      ]
+    },
+    {
+      "need": "到期 / 吊销清理",
+      "by": [
+        "server->agent",
+        "agent->host"
+      ]
+    },
+    {
+      "need": "设备心跳 / 指标 / 审计",
+      "by": [
+        "agent->server",
+        "server->db"
+      ]
+    },
+    {
+      "need": "还没做 / 未验证的部分",
+      "by": [
+        "later"
+      ]
+    }
+  ]
+}

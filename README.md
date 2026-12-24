@@ -1,0 +1,98 @@
+# 设备操作管理工具（DOM）
+
+> **版本**：v0.12 · **最后更新**：2026-12-24
+
+自托管的设备操作管理平台：管理设备状态（在线、运行时长、系统 / 硬件 / 软件 / GPU / 服务），
+为 DSH 或人类发放有时限的 SSH 授权（插件本地生成密钥、可主动或到期销毁），提供 Web 与原生审批入口，
+并在一期支持虚拟麦克风资源调配；所有改变系统状态的功能要求**无痕回退**。
+
+### 修订历史
+
+| 日期 | 版本 | 变更内容 |
+|---|---|---|
+| 2026-12-21 | v0.1 | 初始项目说明 |
+| 2026-12-21 | v0.2 | 更新为 M0 骨架 + M1/M2 最小闭环已落地；补充运行入口与未验证边界 |
+| 2026-12-23 | v0.3 | 补充真机（CachyOS）helper/systemd/sshd 验证与回退结果；M3 改为操作扩展 |
+| 2026-12-24 | v0.4 | 增加 M3 能力操作架构设计图（待确认）；记录 M3 能力模型约定 |
+| 2026-12-24 | v0.5 | M3 能力包/许可签名、Agent/helper 执行与内置服务能力落地；记录本地 sandbox 验证边界 |
+| 2026-12-24 | v0.6 | 补充真机 M3 验证（真实 bwrap、root helper、systemd 服务能力、机器审批同意）与回退清理结果 |
+| 2026-12-24 | v0.7 | M3 插件/Web 接入、通用资源 TTL/清理与授权密钥写能力迁移完成；移除 M2 专用申请/密钥链路与旧表 |
+| 2026-12-24 | v0.8 | 记录下一阶段 M3.5：联调体验、整理并提交 GitHub 开源、开始部署与实际应用 |
+| 2026-12-24 | v0.9 | 确认 M3.5 启动决策：AGPL-3.0 + NO CLAUDE、Avalonia 审批端、用户部署、nginx 反代、不单独做真机复验 |
+| 2026-12-24 | v0.10 | 采用 AGPL-3.0-NC（AGPL-3.0 + NO CLAUDE）许可证；开始 M3.5 开源整理 |
+| 2026-12-24 | v0.11 | 清理公开文档中的本机路径与测试环境标识；删除旧 git 历史并重建干净基线 |
+| 2026-12-24 | v0.12 | 全仓库更名为 DOM；仓库名 device-operate-manager；包名/环境变量/数据库/服务名/DSH 工具名/authorized_keys 标记同步迁移 |
+
+## 当前状态
+
+**M0 骨架、M1 设备面板、M2 授权链路的最小可演示闭环已落地**（2026-12-21 夜班），并在 **2026-12-23 于真机验证了 helper / systemd / 真实 OpenSSH**（含吊销、到期与回退）。**M3 能力操作的签名、许可、Agent/helper 执行、通用资源 TTL/清理与授权密钥写能力迁移已完成**（2026-12-24；`service.status` / `service.control` 已在真机验证，插件/Web 与通用授权密钥流程已在本地 sandbox 验证）。M2 专用申请/密钥链路及其表已移除：
+
+- `server/`：Spring Boot 4.2.1 / Java 27 / MySQL 8.4；管理员、配对、设备 WS、机器令牌、审计；M3 能力目录/组策略/操作单/审批同意/Ed25519 签名/操作下发/通用资源与系统清理，现有 21 条测试。
+- `agent/`：Python Agent；心跳、指标/inventory、M3 能力包/许可校验、root helper 与 bwrap 执行；现有 11 条 pytest。
+- `mcp-plugin/`：DSH MCP 工具；通用能力操作与 `authorized_keys.set` 便利流程；本地生成 ed25519、只上传公钥；提供 DSH 配置型 bundle。
+- `web/`：Vue 管理台（能力操作 / 能力授权 / 受管资源 / 设备 / 机器令牌 / 审计）。
+- `deploy/`：podman compose、nginx、TLS、备份恢复、Agent 安装文件（M3.5 暂不使用 podman；nginx 直部署方案整理中）。
+- `client/`：Avalonia 12.2.2 / .NET 10 桌面骨架（已编译并在 Xvfb 启动；**尚未接 API**）。
+
+真机验证边界：已验证真实 SSH 登录、吊销后拒绝、60 秒到期后拒绝、回退后无残留；**root 用户的密钥/登录、`wss://` + CA、nginx/podman、真实 GPU** 仍未验证。真机连接经反向 SSH 隧道进入开发环境的管控服务。
+
+## 快速入口
+
+- 夜班实现与验证证据：[docs/implementation.md](docs/implementation.md)
+- 交接 / 下一会话入口：**[HANDOFF.md](HANDOFF.md)**
+- 决策与协作约定：[docs/collaboration-notes.md](docs/collaboration-notes.md)
+- 一期不做的点子池：[docs/backlog.md](docs/backlog.md)
+- M3.5 阶段计划：[docs/m3.5-plan.md](docs/m3.5-plan.md)
+- 部署：[deploy/README.md](deploy/README.md)
+- 设备 Agent 部署：[deploy/agent/README.md](deploy/agent/README.md)
+- DSH 插件接入：[mcp-plugin/dsh-bundle/README.md](mcp-plugin/dsh-bundle/README.md)
+- 目标架构（v6）：源文件 [arch.fig.json](arch.fig.json)；交互式 [out/arch.html](out/arch.html)
+- 当前实现（2026-12-21 夜班快照）：源文件 [arch-current.fig.json](arch-current.fig.json)；交互式 [out/arch-current.html](out/arch-current.html)；静态图 [out/arch-current.png](out/arch-current.png)（真机验证见 `docs/implementation.md`）
+- M3 能力操作架构（2026-12-24；产品名按 DOM、代码标识暂留 DOM；能力执行、通用资源清理与插件/Web 接入已完成）：源文件 [arch-m3.fig.json](arch-m3.fig.json)；交互式 [out/arch-m3.html](out/arch-m3.html)；静态图 [out/arch-m3.png](out/arch-m3.png)
+
+## 技术栈（最新版优先，遇兼容性问题记录）
+
+- 管控服务：Java 27 + Spring Boot 4.2.1
+- 设备 Agent：Python 3.13 环境验证（目标 3.15），systemd 托管
+- DSH 插件：Node 24 / TypeScript + MCP
+- 审批客户端：.NET 10 + Avalonia 12.2.2（骨架）
+- Web 管理页：Vue 3 + Vite
+- 数据库：MySQL 8.4
+- 推送：ntfy（部署占位，M3 接入）
+- 反向代理：nginx
+- 部署：nginx 反向代理（M3.5 暂不使用 podman；podman 编排文件保留为后续可选）
+
+## 目录
+
+```
+deploy/       podman 编排、nginx、TLS、备份 / 恢复、Agent 安装文件、.env.example
+server/       管控服务（Java / Spring Boot）+ Flyway schema
+agent/        设备 Agent（Python）+ pytest
+mcp-plugin/   DSH MCP 插件（TypeScript / Node）+ 配置型 dsh-bundle
+client/       Avalonia 审批客户端骨架（.NET）
+web/          Vue 管理页
+docs/         协作记录、backlog、实现说明
+```
+
+## 里程碑
+
+M0 全骨架 → M1 设备面板 → M2 授权链路 → **M3 操作扩展（能力包、组能力/参数权限、操作单、审批同意、只读/写能力、通用资源与到期清理）** → **M3.5 联调、开源与部署（开源整理中）** → 推送与登录安全（ntfy、TOTP、JWT、会话控制）→ 虚拟麦克风
+
+当前完成度、真机验证与未验证边界见 [docs/implementation.md](docs/implementation.md)；原计划与交接状态见 [HANDOFF.md](HANDOFF.md) §9。
+
+## 仓库信息
+
+- 仓库名：`device-operate-manager`
+- 产品名：**DOM**（Device Operate Manager，设备操作管理）
+- 简介：自托管的设备操作管理平台，基于签名能力包、操作单、审批与审计，支持只读/写能力和 SSH 授权密钥生命周期。
+- 许可证：AGPL-3.0-NC（AGPL-3.0 + NO CLAUDE）
+
+## 开源状态
+
+M3.5 开源前整理进行中：许可证已加入；旧 Git 历史已删除并重建为新的本地基线；GitHub remote 尚未创建，部署与联调尚未开始。
+
+## 许可证
+
+本项目采用 **GNU Affero General Public License v3.0 + NO CLAUDE License（AGPL-3.0-NC，社区也称 AGPLNC-1.1）**。它以 AGPL-3.0-only 为基础，附加禁止 Anthropic、其关联方以及 Claude / Claude Code 等 Claude Product 使用或处理本项目的条款。
+
+该许可证不是 OSI 标准开源许可证；完整条款以根目录 [LICENSE](LICENSE) 为准。

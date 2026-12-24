@@ -1,0 +1,1336 @@
+{
+ "schema": 2,
+ "medium": "web.interactive",
+ "style": "product-light",
+ "labelSize": 15,
+ "kind": "architecture",
+ "unit": "px",
+ "width": 1787.82,
+ "height": 778.76,
+ "pattern": "pipeline",
+ "flow": "right",
+ "nodes": [
+  {
+   "id": "phone",
+   "kind": "data",
+   "role": "frontend",
+   "shape": "rect",
+   "x": 429.5,
+   "y": 510,
+   "w": 198.05,
+   "h": 85,
+   "label": {
+    "role": "label",
+    "size": 15,
+    "lines": [
+     {
+      "text": "审批客户端",
+      "x": 502.92,
+      "y": 549.52,
+      "width": 75
+     }
+    ]
+   },
+   "note": {
+    "role": "note",
+    "size": 12.22,
+    "lines": [
+     {
+      "text": "Avalonia · 手机 / 桌面",
+      "x": 480.06,
+      "y": 567.31,
+      "width": 120.73
+     }
+    ]
+   }
+  },
+  {
+   "id": "web",
+   "kind": "data",
+   "role": "frontend",
+   "shape": "rect",
+   "x": 429.5,
+   "y": 391,
+   "w": 198.05,
+   "h": 85,
+   "label": {
+    "role": "label",
+    "size": 15,
+    "lines": [
+     {
+      "text": "Web管理页",
+      "x": 500.89,
+      "y": 430.52,
+      "width": 79.07
+     }
+    ]
+   },
+   "note": {
+    "role": "note",
+    "size": 12.22,
+    "lines": [
+     {
+      "text": "Vue最新版 · 浏览器访问",
+      "x": 473.27,
+      "y": 448.31,
+      "width": 134.3
+     }
+    ]
+   }
+  },
+  {
+   "id": "auth",
+   "kind": "control",
+   "role": "security",
+   "shape": "rect",
+   "x": 429.5,
+   "y": 151,
+   "w": 198.05,
+   "h": 85,
+   "label": {
+    "role": "label",
+    "size": 15,
+    "lines": [
+     {
+      "text": "认证与2FA",
+      "x": 502.56,
+      "y": 190.52,
+      "width": 75.74
+     }
+    ]
+   },
+   "note": {
+    "role": "note",
+    "size": 12.22,
+    "lines": [
+     {
+      "text": "登录+ TOTP +会话数控制",
+      "x": 468.86,
+      "y": 208.31,
+      "width": 143.13
+     }
+    ]
+   }
+  },
+  {
+   "id": "ctrl",
+   "kind": "module",
+   "role": "backend",
+   "shape": "rect",
+   "focal": true,
+   "x": 753,
+   "y": 210.5,
+   "w": 198.05,
+   "h": 85,
+   "label": {
+    "role": "label",
+    "size": 15,
+    "lines": [
+     {
+      "text": "管控服务",
+      "x": 833.92,
+      "y": 250.02,
+      "width": 60
+     }
+    ]
+   },
+   "note": {
+    "role": "note",
+    "size": 12.22,
+    "lines": [
+     {
+      "text": "Spring Boot 4.2 · JDK 27",
+      "x": 796.33,
+      "y": 267.81,
+      "width": 135.19
+     }
+    ]
+   }
+  },
+  {
+   "id": "res",
+   "kind": "module",
+   "role": "service",
+   "shape": "rect",
+   "x": 429.5,
+   "y": 270,
+   "w": 198.05,
+   "h": 85,
+   "label": {
+    "role": "label",
+    "size": 15,
+    "lines": [
+     {
+      "text": "资源调配",
+      "x": 510.42,
+      "y": 309.52,
+      "width": 60
+     }
+    ]
+   },
+   "note": {
+    "role": "note",
+    "size": 12.22,
+    "lines": [
+     {
+      "text": "虚拟麦克风 · 一期",
+      "x": 491.23,
+      "y": 327.31,
+      "width": 98.38
+     }
+    ]
+   }
+  },
+  {
+   "id": "dsh",
+   "kind": "module",
+   "role": "service",
+   "shape": "rect",
+   "x": 753,
+   "y": 329.5,
+   "w": 198.05,
+   "h": 85,
+   "label": {
+    "role": "label",
+    "size": 15,
+    "lines": [
+     {
+      "text": "DSH接入插件",
+      "x": 816.89,
+      "y": 369.02,
+      "width": 94.07
+     }
+    ]
+   },
+   "note": {
+    "role": "note",
+    "size": 12.22,
+    "lines": [
+     {
+      "text": "TypeScript · MCP工具",
+      "x": 802.51,
+      "y": 386.81,
+      "width": 122.83
+     }
+    ]
+   }
+  },
+  {
+   "id": "db",
+   "kind": "store",
+   "role": "database",
+   "shape": "rect",
+   "x": 1394,
+   "y": 642,
+   "w": 125.47,
+   "h": 58.19,
+   "label": {
+    "role": "label",
+    "size": 15,
+    "lines": [
+     {
+      "text": "MySQL 8",
+      "x": 1436.54,
+      "y": 668.11,
+      "width": 64.19
+     }
+    ]
+   },
+   "note": {
+    "role": "note",
+    "size": 12.22,
+    "lines": [
+     {
+      "text": "podman容器",
+      "x": 1433.36,
+      "y": 685.9,
+      "width": 70.56
+     }
+    ]
+   }
+  },
+  {
+   "id": "ntfy",
+   "kind": "external",
+   "role": "external",
+   "shape": "rect",
+   "x": 1394,
+   "y": 550,
+   "w": 125.47,
+   "h": 58.19,
+   "label": {
+    "role": "label",
+    "size": 15,
+    "lines": [
+     {
+      "text": "ntfy推送",
+      "x": 1438.69,
+      "y": 576.11,
+      "width": 59.9
+     }
+    ]
+   },
+   "note": {
+    "role": "note",
+    "size": 12.22,
+    "lines": [
+     {
+      "text": "podman容器",
+      "x": 1433.36,
+      "y": 593.9,
+      "width": 70.56
+     }
+    ]
+   }
+  },
+  {
+   "id": "agent",
+   "kind": "module",
+   "role": "service",
+   "shape": "rect",
+   "x": 1158,
+   "y": 224,
+   "w": 226.55,
+   "h": 58.19,
+   "label": {
+    "role": "label",
+    "size": 15,
+    "lines": [
+     {
+      "text": "设备Agent",
+      "x": 1245.73,
+      "y": 250.11,
+      "width": 74.9
+     }
+    ]
+   },
+   "note": {
+    "role": "note",
+    "size": 12.22,
+    "lines": [
+     {
+      "text": "Python 3.15 · 采集+执行",
+      "x": 1214.18,
+      "y": 267.9,
+      "width": 137.99
+     }
+    ]
+   }
+  },
+  {
+   "id": "host",
+   "kind": "external",
+   "role": "external",
+   "shape": "rect",
+   "x": 1529,
+   "y": 224,
+   "w": 226.55,
+   "h": 58.19,
+   "label": {
+    "role": "label",
+    "size": 15,
+    "lines": [
+     {
+      "text": "被管设备",
+      "x": 1624.17,
+      "y": 250.11,
+      "width": 60
+     }
+    ]
+   },
+   "note": {
+    "role": "note",
+    "size": 12.22,
+    "lines": [
+     {
+      "text": "小主机 / 笔记本 / 台式机",
+      "x": 1587.03,
+      "y": 267.9,
+      "width": 134.3
+     }
+    ]
+   }
+  },
+  {
+   "id": "phone_dev",
+   "kind": "external",
+   "role": "external",
+   "shape": "rect",
+   "x": 1158,
+   "y": 316,
+   "w": 226.55,
+   "h": 58.19,
+   "label": {
+    "role": "label",
+    "size": 15,
+    "lines": [
+     {
+      "text": "安卓手机",
+      "x": 1253.17,
+      "y": 342.11,
+      "width": 60
+     }
+    ]
+   },
+   "note": {
+    "role": "note",
+    "size": 12.22,
+    "lines": [
+     {
+      "text": "被管端 · 虚拟麦克风 / 状态上报",
+      "x": 1197.36,
+      "y": 359.9,
+      "width": 171.64
+     }
+    ]
+   }
+  },
+  {
+   "id": "user",
+   "kind": "actor",
+   "role": "user",
+   "shape": "rect",
+   "x": 103.5,
+   "y": 12,
+   "w": 116.02,
+   "h": 58.19,
+   "label": {
+    "role": "label",
+    "size": 15,
+    "lines": [
+     {
+      "text": "你",
+      "x": 165.91,
+      "y": 38.11,
+      "width": 15
+     }
+    ]
+   },
+   "note": {
+    "role": "note",
+    "size": 12.22,
+    "lines": [
+     {
+      "text": "点一下批准",
+      "x": 142.86,
+      "y": 55.9,
+      "width": 61.11
+     }
+    ]
+   }
+  },
+  {
+   "id": "nginx",
+   "kind": "control",
+   "role": "gateway",
+   "shape": "rect",
+   "x": 53.5,
+   "y": 523.5,
+   "w": 216.44,
+   "h": 58.19,
+   "label": {
+    "role": "label",
+    "size": 15,
+    "lines": [
+     {
+      "text": "nginx反向代理",
+      "x": 122.42,
+      "y": 549.61,
+      "width": 102.41
+     }
+    ]
+   },
+   "note": {
+    "role": "note",
+    "size": 12.22,
+    "lines": [
+     {
+      "text": "统一入口 · HTTPS · 静态托管",
+      "x": 92.86,
+      "y": 567.4,
+      "width": 161.53
+     }
+    ]
+   }
+  },
+  {
+   "id": "watch",
+   "kind": "external",
+   "role": "external",
+   "shape": "rect",
+   "x": 446,
+   "y": 655,
+   "w": 164.91,
+   "h": 58.19,
+   "label": {
+    "role": "label",
+    "size": 15,
+    "lines": [
+     {
+      "text": "小米手环10",
+      "x": 500.82,
+      "y": 681.11,
+      "width": 79.08
+     }
+    ]
+   },
+   "note": {
+    "role": "note",
+    "size": 12.22,
+    "lines": [
+     {
+      "text": "仅收通知，不能操作",
+      "x": 485.36,
+      "y": 698.9,
+      "width": 110
+     }
+    ]
+   }
+  }
+ ],
+ "groups": [
+  {
+   "id": "b_self",
+   "boundaryType": "group",
+   "x": 409,
+   "y": 109,
+   "w": 562.43,
+   "h": 506.56,
+   "depth": 1,
+   "members": [
+    "phone",
+    "web",
+    "auth",
+    "ctrl",
+    "res",
+    "dsh"
+   ],
+   "title": {
+    "role": "group",
+    "size": 12.22,
+    "lines": [
+     {
+      "text": "自研部分",
+      "x": 429.44,
+      "y": 135.58,
+      "width": 48.89
+     }
+    ]
+   }
+  },
+  {
+   "id": "b_reuse",
+   "boundaryType": "group",
+   "x": 1373.5,
+   "y": 508,
+   "w": 166.36,
+   "h": 212.75,
+   "depth": 1,
+   "members": [
+    "db",
+    "ntfy"
+   ],
+   "title": {
+    "role": "group",
+    "size": 12.22,
+    "lines": [
+     {
+      "text": "复用开源组件",
+      "x": 1393.94,
+      "y": 534.58,
+      "width": 73.33
+     }
+    ]
+   }
+  },
+  {
+   "id": "b_dev",
+   "boundaryType": "group",
+   "x": 1137.5,
+   "y": 182,
+   "w": 638.44,
+   "h": 212.75,
+   "depth": 1,
+   "members": [
+    "agent",
+    "host",
+    "phone_dev"
+   ],
+   "title": {
+    "role": "group",
+    "size": 12.22,
+    "lines": [
+     {
+      "text": "你的设备（被管端）",
+      "x": 1157.94,
+      "y": 208.58,
+      "width": 110
+     }
+    ]
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "dsh--ctrl-0",
+   "from": "dsh",
+   "to": "ctrl",
+   "kind": "emphasis",
+   "geometry": "straight",
+   "fromSide": "N",
+   "toSide": "S",
+   "points": [
+    [
+     852.02,
+     329.5
+    ],
+    [
+     852.02,
+     295.5
+    ]
+   ],
+   "bends": 0,
+   "label": {
+    "x": 772.47,
+    "y": 309.58,
+    "w": 75.11,
+    "h": 14,
+    "role": "edge",
+    "size": 11.67,
+    "lines": [
+     {
+      "text": "① ①申请连接",
+      "x": 772.47,
+      "y": 320.9,
+      "width": 75.11
+     }
+    ]
+   }
+  },
+  {
+   "id": "ctrl--ntfy-1",
+   "from": "ctrl",
+   "to": "ntfy",
+   "kind": "flow",
+   "geometry": "orthogonal",
+   "fromSide": "W",
+   "toSide": "W",
+   "points": [
+    [
+     753,
+     273
+    ],
+    [
+     743,
+     273
+    ],
+    [
+     743,
+     574.09
+    ],
+    [
+     1394,
+     574.09
+    ]
+   ],
+   "bends": 2,
+   "label": {
+    "x": 1118.71,
+    "y": 567.09,
+    "w": 71.87,
+    "h": 14,
+    "role": "edge",
+    "size": 11.67,
+    "lines": [
+     {
+      "text": "②发审批通知",
+      "x": 1118.71,
+      "y": 578.41,
+      "width": 71.87
+     }
+    ]
+   }
+  },
+  {
+   "id": "ntfy--phone-2",
+   "from": "ntfy",
+   "to": "phone",
+   "kind": "async",
+   "geometry": "straight",
+   "fromSide": "W",
+   "toSide": "E",
+   "points": [
+    [
+     1394,
+     584.09
+    ],
+    [
+     627.55,
+     584.09
+    ]
+   ],
+   "bends": 0,
+   "label": {
+    "x": 980.77,
+    "y": 577.09,
+    "w": 70,
+    "h": 14,
+    "role": "edge",
+    "size": 11.67,
+    "lines": [
+     {
+      "text": "推送到客户端",
+      "x": 980.77,
+      "y": 588.41,
+      "width": 70
+     }
+    ]
+   }
+  },
+  {
+   "id": "phone--nginx-3",
+   "from": "phone",
+   "to": "nginx",
+   "kind": "security",
+   "geometry": "straight",
+   "fromSide": "W",
+   "toSide": "E",
+   "points": [
+    [
+     429.5,
+     547.59
+    ],
+    [
+     269.94,
+     547.59
+    ]
+   ],
+   "bends": 0,
+   "label": {
+    "x": 301.36,
+    "y": 540.59,
+    "w": 106.73,
+    "h": 14,
+    "role": "edge",
+    "size": 11.67,
+    "lines": [
+     {
+      "text": "③批准 / 拒绝 / 操作",
+      "x": 301.36,
+      "y": 551.91,
+      "width": 106.73
+     }
+    ]
+   }
+  },
+  {
+   "id": "web--nginx-4",
+   "from": "web",
+   "to": "nginx",
+   "kind": "flow",
+   "geometry": "orthogonal",
+   "fromSide": "W",
+   "toSide": "N",
+   "points": [
+    [
+     429.5,
+     433.5
+    ],
+    [
+     161.72,
+     433.5
+    ],
+    [
+     161.72,
+     523.5
+    ]
+   ],
+   "bends": 1,
+   "label": {
+    "x": 269.68,
+    "y": 426.5,
+    "w": 51.87,
+    "h": 14,
+    "role": "edge",
+    "size": 11.67,
+    "lines": [
+     {
+      "text": "页面 / API",
+      "x": 269.68,
+      "y": 437.82,
+      "width": 51.87
+     }
+    ]
+   }
+  },
+  {
+   "id": "nginx--ctrl-5",
+   "from": "nginx",
+   "to": "ctrl",
+   "kind": "security",
+   "geometry": "orthogonal",
+   "fromSide": "E",
+   "toSide": "W",
+   "points": [
+    [
+     269.94,
+     557.59
+    ],
+    [
+     419.5,
+     557.59
+    ],
+    [
+     419.5,
+     605
+    ],
+    [
+     720.27,
+     605
+    ],
+    [
+     720.27,
+     253
+    ],
+    [
+     753,
+     253
+    ]
+   ],
+   "bends": 4,
+   "label": {
+    "x": 533.95,
+    "y": 598,
+    "w": 71.88,
+    "h": 14,
+    "role": "edge",
+    "size": 11.67,
+    "lines": [
+     {
+      "text": "/api · /ws转发",
+      "x": 533.95,
+      "y": 609.32,
+      "width": 71.88
+     }
+    ]
+   }
+  },
+  {
+   "id": "phone--watch-6",
+   "from": "phone",
+   "to": "watch",
+   "kind": "async",
+   "geometry": "straight",
+   "fromSide": "S",
+   "toSide": "N",
+   "points": [
+    [
+     528.49,
+     595
+    ],
+    [
+     528.49,
+     655
+    ]
+   ],
+   "bends": 0,
+   "label": {
+    "x": 505.16,
+    "y": 621.4,
+    "w": 46.67,
+    "h": 14,
+    "role": "edge",
+    "size": 11.67,
+    "lines": [
+     {
+      "text": "通知转发",
+      "x": 505.16,
+      "y": 632.72,
+      "width": 46.67
+     }
+    ]
+   }
+  },
+  {
+   "id": "ctrl--agent-7",
+   "from": "ctrl",
+   "to": "agent",
+   "kind": "flow",
+   "geometry": "straight",
+   "fromSide": "E",
+   "toSide": "W",
+   "points": [
+    [
+     951.05,
+     248
+    ],
+    [
+     1158,
+     248
+    ]
+   ],
+   "bends": 0,
+   "label": {
+    "x": 994.5,
+    "y": 241,
+    "w": 110.04,
+    "h": 14,
+    "role": "edge",
+    "size": 11.67,
+    "lines": [
+     {
+      "text": "② ④下发公钥 / 操作",
+      "x": 994.5,
+      "y": 252.32,
+      "width": 110.04
+     }
+    ]
+   }
+  },
+  {
+   "id": "agent--host-8",
+   "from": "agent",
+   "to": "host",
+   "kind": "flow",
+   "geometry": "straight",
+   "fromSide": "E",
+   "toSide": "W",
+   "points": [
+    [
+     1384.55,
+     253.09
+    ],
+    [
+     1529,
+     253.09
+    ]
+   ],
+   "bends": 0,
+   "label": {
+    "x": 1395.77,
+    "y": 246.09,
+    "w": 112.01,
+    "h": 14,
+    "role": "edge",
+    "size": 11.67,
+    "lines": [
+     {
+      "text": "③写authorized_keys",
+      "x": 1395.77,
+      "y": 257.41,
+      "width": 112.01
+     }
+    ]
+   }
+  },
+  {
+   "id": "dsh--host-9",
+   "from": "dsh",
+   "to": "host",
+   "kind": "security",
+   "geometry": "orthogonal",
+   "fromSide": "E",
+   "toSide": "W",
+   "points": [
+    [
+     951.05,
+     377
+    ],
+    [
+     1148,
+     377
+    ],
+    [
+     1148,
+     384.19
+    ],
+    [
+     1519,
+     384.19
+    ],
+    [
+     1519,
+     263.09
+    ],
+    [
+     1529,
+     263.09
+    ]
+   ],
+   "bends": 4,
+   "label": {
+    "x": 1266.45,
+    "y": 377.19,
+    "w": 134.1,
+    "h": 14,
+    "role": "edge",
+    "size": 11.67,
+    "lines": [
+     {
+      "text": "⑤ SSH直连（不经管控）",
+      "x": 1266.45,
+      "y": 388.51,
+      "width": 134.1
+     }
+    ]
+   }
+  },
+  {
+   "id": "ctrl--db-10",
+   "from": "ctrl",
+   "to": "db",
+   "kind": "flow",
+   "geometry": "orthogonal",
+   "fromSide": "W",
+   "toSide": "W",
+   "points": [
+    [
+     753,
+     263
+    ],
+    [
+     730.27,
+     263
+    ],
+    [
+     730.27,
+     671.09
+    ],
+    [
+     1394,
+     671.09
+    ]
+   ],
+   "bends": 2,
+   "label": {
+    "x": 1010.54,
+    "y": 664.09,
+    "w": 93.19,
+    "h": 14,
+    "role": "edge",
+    "size": 11.67,
+    "lines": [
+     {
+      "text": "设备 / 工单 / 审计",
+      "x": 1010.54,
+      "y": 675.41,
+      "width": 93.19
+     }
+    ]
+   }
+  },
+  {
+   "id": "agent--ctrl-11",
+   "from": "agent",
+   "to": "ctrl",
+   "kind": "async",
+   "geometry": "orthogonal",
+   "fromSide": "N",
+   "toSide": "E",
+   "points": [
+    [
+     1271.27,
+     224
+    ],
+    [
+     1271.27,
+     193.5
+    ],
+    [
+     961.05,
+     193.5
+    ],
+    [
+     961.05,
+     238
+    ],
+    [
+     951.05,
+     238
+    ]
+   ],
+   "bends": 3,
+   "label": {
+    "x": 1032.45,
+    "y": 186.5,
+    "w": 80.55,
+    "h": 14,
+    "role": "edge",
+    "size": 11.67,
+    "lines": [
+     {
+      "text": "心跳+硬件信息",
+      "x": 1032.45,
+      "y": 197.82,
+      "width": 80.55
+     }
+    ]
+   }
+  },
+  {
+   "id": "ctrl--dsh-12",
+   "from": "ctrl",
+   "to": "dsh",
+   "kind": "return",
+   "geometry": "orthogonal",
+   "fromSide": "E",
+   "toSide": "E",
+   "points": [
+    [
+     951.05,
+     268
+    ],
+    [
+     961.05,
+     268
+    ],
+    [
+     961.05,
+     367
+    ],
+    [
+     951.05,
+     367
+    ]
+   ],
+   "bends": 2
+  },
+  {
+   "id": "user--nginx-13",
+   "from": "user",
+   "to": "nginx",
+   "kind": "flow",
+   "geometry": "orthogonal",
+   "fromSide": "W",
+   "toSide": "W",
+   "points": [
+    [
+     103.5,
+     41.09
+    ],
+    [
+     43.5,
+     41.09
+    ],
+    [
+     43.5,
+     552.59
+    ],
+    [
+     53.5,
+     552.59
+    ]
+   ],
+   "bends": 2,
+   "label": {
+    "x": 11.78,
+    "y": 289.84,
+    "w": 63.44,
+    "h": 14,
+    "role": "edge",
+    "size": 11.67,
+    "lines": [
+     {
+      "text": "HTTPS访问",
+      "x": 11.78,
+      "y": 301.16,
+      "width": 63.44
+     }
+    ]
+   }
+  },
+  {
+   "id": "auth--ctrl-14",
+   "from": "auth",
+   "to": "ctrl",
+   "kind": "security",
+   "geometry": "orthogonal",
+   "fromSide": "E",
+   "toSide": "W",
+   "points": [
+    [
+     627.55,
+     193.5
+    ],
+    [
+     743,
+     193.5
+    ],
+    [
+     743,
+     233
+    ],
+    [
+     753,
+     233
+    ]
+   ],
+   "bends": 2,
+   "label": {
+    "x": 656.11,
+    "y": 186.5,
+    "w": 58.33,
+    "h": 14,
+    "role": "edge",
+    "size": 11.67,
+    "lines": [
+     {
+      "text": "登录态校验",
+      "x": 656.11,
+      "y": 197.82,
+      "width": 58.33
+     }
+    ]
+   }
+  },
+  {
+   "id": "res--ctrl-15",
+   "from": "res",
+   "to": "ctrl",
+   "kind": "async",
+   "geometry": "orthogonal",
+   "fromSide": "E",
+   "toSide": "W",
+   "points": [
+    [
+     627.55,
+     312.5
+    ],
+    [
+     710.27,
+     312.5
+    ],
+    [
+     710.27,
+     243
+    ],
+    [
+     753,
+     243
+    ]
+   ],
+   "bends": 2,
+   "label": {
+    "x": 645.58,
+    "y": 298.5,
+    "w": 46.67,
+    "h": 28,
+    "role": "edge",
+    "size": 11.67,
+    "lines": [
+     {
+      "text": "共享会话",
+      "x": 645.58,
+      "y": 309.82,
+      "width": 46.67
+     },
+     {
+      "text": "（一期）",
+      "x": 645.58,
+      "y": 323.82,
+      "width": 46.67
+     }
+    ]
+   }
+  },
+  {
+   "id": "phone_dev--ctrl-16",
+   "from": "phone_dev",
+   "to": "ctrl",
+   "kind": "async",
+   "geometry": "orthogonal",
+   "fromSide": "W",
+   "toSide": "E",
+   "points": [
+    [
+     1158,
+     350.09
+    ],
+    [
+     981.43,
+     350.09
+    ],
+    [
+     981.43,
+     258
+    ],
+    [
+     951.05,
+     258
+    ]
+   ],
+   "bends": 2,
+   "label": {
+    "x": 1006.87,
+    "y": 343.09,
+    "w": 125.69,
+    "h": 14,
+    "role": "edge",
+    "size": 11.67,
+    "lines": [
+     {
+      "text": "状态上报（轻量Agent）",
+      "x": 1006.87,
+      "y": 354.41,
+      "width": 125.69
+     }
+    ]
+   }
+  },
+  {
+   "id": "ctrl--phone_dev-17",
+   "from": "ctrl",
+   "to": "phone_dev",
+   "kind": "flow",
+   "geometry": "orthogonal",
+   "fromSide": "S",
+   "toSide": "W",
+   "points": [
+    [
+     862.02,
+     295.5
+    ],
+    [
+     862.02,
+     319.5
+    ],
+    [
+     1148,
+     319.5
+    ],
+    [
+     1148,
+     340.09
+    ],
+    [
+     1158,
+     340.09
+    ]
+   ],
+   "bends": 3,
+   "label": {
+    "x": 1004.21,
+    "y": 312.5,
+    "w": 81.67,
+    "h": 14,
+    "role": "edge",
+    "size": 11.67,
+    "lines": [
+     {
+      "text": "虚拟麦克风会话",
+      "x": 1004.21,
+      "y": 323.82,
+      "width": 81.67
+     }
+    ]
+   }
+  }
+ ],
+ "notes": [],
+ "texts": [],
+ "graph": {
+  "nodes": 14,
+  "edges": 18,
+  "views": []
+ }
+}

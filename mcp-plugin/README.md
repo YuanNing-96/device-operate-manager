@@ -1,0 +1,57 @@
+# DOM DSH MCP 插件
+
+把 DSH 会话里的 "想 SSH 到某台设备" 变成一次 DOM 能力操作。插件**本地生成**
+ed25519 密钥对，只把公钥作为 `authorized_keys.set` 能力的参数交给 DOM；服务端批准后
+生成带签名的操作单与许可，设备 Agent/helper 写入带过期时间的 `authorized_keys`，
+插件拿到生效资源后返回 SSH 命令。私钥从未离开 DSH 主机。
+
+## 构建
+
+```bash
+cd mcp-plugin
+npm install
+npm run build
+```
+
+## 环境变量
+
+| 变量 | 必填 | 说明 |
+|---|---|---|
+| `DOM_SERVER_URL` | 是 | REST 入口，例如 `https://dom.lan` |
+| `DOM_MACHINE_TOKEN` | 是 | 在 DOM Web 里创建的机器令牌（只显示一次） |
+| `DOM_PLUGIN_DATA_DIR` | 否 | 本地私钥与状态目录，默认 `~/.local/share/dom-dsh-plugin` |
+| `DOM_PROTOCOL_VERSION` | 否 | 默认 `1` |
+
+本地私钥只保存在 `DOM_PLUGIN_DATA_DIR/keys/`，权限 0600；吊销/到期时删除。
+使用自签 HTTPS 时，用 `NODE_EXTRA_CA_CERTS` 指向 CA 证书。
+
+## MCP 工具
+
+- `dom_list_devices`：列出可申请的设备。
+- `dom_list_capabilities`：列出设备的生效能力（含版本、输入 schema、读写/sudo 标记）。
+- `dom_request_operation` / `dom_wait_for_operation` / `dom_get_operation` /
+  `dom_list_operations`：通用能力操作单接口。
+- `dom_request_access`：按设备名/ID 创建 `authorized_keys.set` 操作单（带用途和 TTL）。
+- `dom_wait_for_access`：等待人工审批 + 设备安装；生效后返回 `ssh_command`。
+- `dom_get_access`：查询一次状态。
+- `dom_revoke_access`：请求撤销授权密钥资源并清理本地私钥。
+- `dom_list_keys`：列出机器身份名下的授权密钥资源。
+
+插件**不能审批**自己的操作；审批必须由人在 DOM Web 的“能力操作”页（或后续客户端）
+完成。设备需先在“能力授权”中允许 `authorized_keys.set`。
+
+## DSH 接入
+
+DSH 通过 `@deepseek-ai/dsh-mcp-client` 启动本插件（stdio）。仓库提供了配置型
+bundle：`dsh-bundle/`，其中 `cordis.patch.yml` 把 MCP 客户端指向本插件的
+`dist/index.js`。
+
+1. `npm ci && npm run build`
+2. 在 DOM Web 的“机器令牌”页创建令牌。
+3. 在启动 DSH 的环境里设置 `DOM_MACHINE_TOKEN`（必要时也设置
+   `DOM_SERVER_URL`），令牌不要写进对话或 git。
+4. 把 `dsh-bundle/` 作为插件包安装到当前 DSH profile。
+
+安装细节和路径调整见 `dsh-bundle/README.md`。插件不会修改你的 DSH profile；
+这一步由你决定何时接入。本地验证可用 `smoke.mjs`（授权密钥流程）与
+`smoke-m3.mjs`（通用能力操作）；两者都需要设置文件顶部列出的环境变量。

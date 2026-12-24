@@ -1,0 +1,12 @@
+.git
+.agent
+.tools
+.venv
+server/target
+web/node_modules
+web/dist
+mcp-plugin/node_modules
+mcp-plugin/dist
+agent/**/__pycache__
+deploy/secrets
+backups

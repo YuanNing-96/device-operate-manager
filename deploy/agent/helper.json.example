@@ -1,0 +1,12 @@
+{
+  "allowed_ssh_users": [
+    "root"
+  ],
+  "device_id": "",
+  "signing_key_id": "",
+  "signing_public_key": "",
+  "version_root": "/var/lib/dom-helper/versions",
+  "permit_state": "/var/lib/dom-helper/used-permits.json",
+  "bwrap_path": "/usr/bin/bwrap",
+  "capability_timeout_seconds": 30
+}

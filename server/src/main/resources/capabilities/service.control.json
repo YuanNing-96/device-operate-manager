@@ -1,0 +1,73 @@
+{
+  "key": "service.control",
+  "name": "控制服务",
+  "summary": "启动、停止或重启指定的 systemd 服务（受限白名单动作）",
+  "version": "1.0.0",
+  "source": "builtin",
+  "queryMode": "single",
+  "mutatesState": true,
+  "requiresSudo": true,
+  "manifest": {
+    "kind": "executable",
+    "entrypoint": "bin/run.sh",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "service": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.@-]*$"
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "start",
+            "stop",
+            "restart"
+          ]
+        }
+      },
+      "required": [
+        "service",
+        "action"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "service": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "activeState": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "service",
+        "action",
+        "activeState"
+      ]
+    },
+    "undo": {
+      "strategy": "manual",
+      "description": "start 与 stop 可互逆；restart 不提供自动回滚，需要人工确认当前服务状态。",
+      "inverse": {
+        "start": "stop",
+        "stop": "start"
+      },
+      "irreversible": [
+        "restart"
+      ]
+    }
+  },
+  "files": [
+    {
+      "path": "bin/run.sh",
+      "executable": true,
+      "resource": "capabilities/service.control/bin/run.sh"
+    }
+  ]
+}

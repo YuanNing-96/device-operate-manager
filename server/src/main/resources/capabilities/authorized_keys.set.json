@@ -1,0 +1,92 @@
+{
+  "key": "authorized_keys.set",
+  "name": "设置授权密钥",
+  "summary": "为指定 SSH 用户写入一条带过期时间的 DOM 管理公钥，并登记过期清理资源",
+  "version": "1.0.0",
+  "source": "builtin",
+  "queryMode": "single",
+  "mutatesState": true,
+  "requiresSudo": true,
+  "manifest": {
+    "kind": "executable",
+    "entrypoint": "bin/run.sh",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ssh_user": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,64}$"
+        },
+        "key_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "public_key": {
+          "type": "string",
+          "minLength": 20
+        },
+        "expires_at": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "ssh_user",
+        "key_id",
+        "public_key",
+        "expires_at"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "changed": {
+          "type": "boolean"
+        },
+        "created_file": {
+          "type": "boolean"
+        },
+        "created_dir": {
+          "type": "boolean"
+        }
+      }
+    },
+    "undo": {
+      "strategy": "capability",
+      "capabilityKey": "authorized_keys.remove",
+      "description": "通过 cleanup 能力移除带 dom:<key_id> 标记的条目，并在文件/目录为本平台创建时清理空文件/目录。"
+    },
+    "resource": {
+      "type": "authorized_key",
+      "idParam": "key_id",
+      "expiresAtParam": "expires_at",
+      "cleanup": {
+        "capabilityKey": "authorized_keys.remove",
+        "capabilityVersion": "1.0.0",
+        "params": [
+          "ssh_user",
+          "key_id"
+        ],
+        "paramsFromResult": {
+          "remove_empty_file": "created_file",
+          "remove_empty_dir": "created_dir"
+        }
+      }
+    }
+  },
+  "files": [
+    {
+      "path": "bin/run.sh",
+      "executable": true,
+      "resource": "capabilities/authorized_keys.set/bin/run.sh"
+    },
+    {
+      "path": "lib/authorized_keys.py",
+      "executable": false,
+      "resource": "capabilities/authorized_keys/lib/authorized_keys.py"
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+# Podman compose deployment. The build context is the repository root.
+# Copy .env.example to .env, fill in secrets, generate TLS, then:
+#   podman compose -f deploy/compose.yaml up -d --build
+services:
+  mysql:
+    image: docker.io/library/mysql:8.4
+    container_name: dom-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD in deploy/.env}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-dom}
+      MYSQL_USER: ${MYSQL_USER:-dom}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD in deploy/.env}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+    volumes:
+      - dom-mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - dom-internal
+
+  ntfy:
+    image: docker.io/binwiederhier/ntfy:latest
+    container_name: dom-ntfy
+    restart: unless-stopped
+    command: ["serve"]
+    environment:
+      NTFY_BASE_URL: http://${DOM_DOMAIN:-dom.local}:8085
+    ports:
+      - "8085:80"
+    volumes:
+      - dom-ntfy-cache:/var/cache/ntfy
+    networks:
+      - dom-internal
+
+  server:
+    build:
+      context: ..
+      dockerfile: server/Containerfile
+    container_name: dom-server
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DOM_DB_URL: "jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-dom}?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&allowPublicKeyRetrieval=true&useSSL=false&rewriteBatchedStatements=true"
+      DOM_DB_USER: ${MYSQL_USER:-dom}
+      DOM_DB_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD in deploy/.env}
+      DOM_SETUP_TOKEN_FILE: /var/lib/dom/setup-token
+    volumes:
+      - dom-server-data:/var/lib/dom
+    networks:
+      - dom-internal
+
+  web:
+    build:
+      context: ..
+      dockerfile: web/Containerfile
+    container_name: dom-web
+    restart: unless-stopped
+    depends_on:
+      - server
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./secrets/tls:/etc/nginx/tls:ro
+    networks:
+      - dom-internal
+
+volumes:
+  dom-mysql-data:
+  dom-server-data:
+  dom-ntfy-cache:
+
+networks:
+  dom-internal:
+    driver: bridge

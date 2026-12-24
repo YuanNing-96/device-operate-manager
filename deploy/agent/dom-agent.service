@@ -1,0 +1,21 @@
+[Unit]
+Description=Device Operate Manager Agent
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=dom-agent
+Group=dom-agent
+WorkingDirectory=/var/lib/dom-agent
+ExecStart=/opt/dom-agent/venv/bin/dom-agent run --config /var/lib/dom-agent/config.json
+Restart=always
+RestartSec=5
+Environment=PYTHONUNBUFFERED=1
+# The agent invokes the fixed root helper through sudo. Keep NoNewPrivileges off
+# and avoid ProtectHome/ProtectSystem settings that would block authorized_keys
+# writes in the target user's home.
+NoNewPrivileges=no
+
+[Install]
+WantedBy=multi-user.target
