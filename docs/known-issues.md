@@ -24,7 +24,7 @@
 | I-07 | 临时 SSH 授权在联调结束后未清理。 | 通过 `dom_revoke_access` 撤销，服务端资源为 `revoked`，清理成功并记录 `cleanedAt`；插件删除本地私钥。 |
 | I-08 | `stop-agent.sh` 曾因 `if` 误用 `done` 闭合而语法错误；`start-agent.sh` 曾在 Agent 已运行时直接退出，未启动 helperd。 | 两处均已修复并重新打包；目标机是否已安装最新版见 I-11。 |
 | I-09 | `/opt` 目录本身仍属于 UID 10514。 | 已确认 `/opt` 不是独立挂载点；在目标机执行 `chown root:root /opt`，验证为 `0:0 root:root 755 /opt`。 |
-| I-10 | 目标机 `start-control.sh` 仍为 60 秒健康等待的旧版，冷启动可能失败。 | 已替换为仓库 300 秒版本并备份旧版；受控冷启动验证：停止 133 秒、启动 313 秒，server 健康后 nginx 自动启动；容器内 `healthz` 返回 `database=true`，HTTPS 200，Agent 重新 `online`。本次 server 冷启动较慢，按进程启动与健康时间戳估算，300 秒窗口余量约 50 秒。 |
+| I-10 | 目标机 `start-control.sh` 仍为 60 秒健康等待的旧版，冷启动可能失败。 | 已替换为仓库 300 秒版本并备份旧版；受控冷启动验证：停止 133 秒、启动 313 秒，server 健康后 nginx 自动启动；容器内 `healthz` 返回 `database=true`，HTTPS 200，Agent 重新 `online`。本次 server 冷启动较慢，按进程启动与健康时间戳估算，300 秒窗口余量约 50 秒；用户确认保持 300 秒，不提高到 600 秒。 |
 | I-11 | 目标机 Agent 启停脚本落后：`stop-agent.sh` 第 30 行 `done` 语法错误；`start-agent.sh` 仍是旧启动顺序。 | 已备份旧脚本到 `/opt/dom-agent/backup-20261224/`，同步仓库当前版本并通过 `bash -n`；受控执行 `stop-agent.sh` → `start-agent.sh` 成功，Agent 与 helperd 均运行，DOM 设备状态重新为 `online`。 |
 | I-13 | MySQL root 是 `--initialize-insecure` 创建的，初始密码为空。 | 已确认 `root@localhost` 初始空密码可通过 socket 与 TCP 登录；已设置随机强密码，凭据仅保存在目标机 `/opt/dom/mysql-root.env`（`0600 root:root`）。验证空密码 socket/TCP 均被拒绝、密码 socket 登录成功；冷启动后密码仍有效，DOM `healthz` 返回 `database=true`。 |
 
