@@ -1,6 +1,6 @@
 # Arch Linux ARM chroot 真实部署记录（M3.5）
 
-> **版本**：v1.1 · **日期**：2026-12-24
+> **版本**：v1.2 · **日期**：2026-12-24
 > **验证目标**：Android 内核上的 Arch Linux ARM aarch64 chroot；无 systemd，根文件系统带 `nosuid`。
 > 本文使用 `dom.example.com`、`target.example.com` 作为占位；实际域名、设备名和令牌只保存在部署环境。
 
@@ -144,13 +144,15 @@ Agent enroll 的 SSH 字段：
 
 ## 6. 已知问题
 
-部署中发现的问题和后续处理记录在 [known-issues.md](known-issues.md)。当前最重要的几项：
+部署中发现的问题和后续处理记录在 [known-issues.md](known-issues.md)。已解决项和验证记录见该文件。当前仍未结束的事项：
 
-- 目标机 `start-control.sh` 已更新为 300 秒健康等待版本，旧版备份在 `/opt/dom/backup-20261224/`；尚未做完整冷启动复测；
 - 目标机没有 systemd，`service.status` / `service.control` 能力无法使用；
-- MySQL 本地 root 账号已确认当前为空密码，需要加固；
-- 目标机的 Agent 启停脚本已同步到仓库版本，并完成受控停启验证；
-- `/opt` 的 UID 10514 属主残留已修正为 `root:root`；
 - 目标机缺少 `hostname` 命令，影响人工排查输出；
 - 联调结束后需要从 root SSH 用户切换为普通用户，并同步设备 `ssh_user` 与 helper allowlist；
-- Web 的“设备 / 机器令牌”命名和 SSH 参数归属问题待讨论。
+- Web 的“设备 / 机器令牌”命名和 SSH 参数归属问题待讨论；
+- 300 秒冷启动健康等待已通过验证，但本次 server 冷启动较慢，按时间戳估算余量约 50 秒，后续可考虑进一步加大窗口。
+
+运维加固记录：
+
+- MySQL `root@localhost` 的初始空密码已替换为随机密码；凭据只保存在目标机 `/opt/dom/mysql-root.env`（`0600 root:root`），不写入文档或笔记；
+- 控制面已做一次完整冷启动：停止 133 秒、启动 313 秒，nginx 自动启动，`/healthz` 返回 `database=true`，HTTPS 200，Agent 重新 `online`。
