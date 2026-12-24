@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
+import socket
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -16,7 +18,43 @@ class CapabilityExecutionError(RuntimeError):
     pass
 
 
+def _call_helper_socket(
+    socket_path: str, payload: dict[str, Any], timeout: float
+) -> dict[str, Any]:
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
+            connection.settimeout(timeout)
+            connection.connect(socket_path)
+            connection.sendall(json.dumps(payload).encode("utf-8"))
+            connection.shutdown(socket.SHUT_WR)
+            chunks = []
+            while True:
+                chunk = connection.recv(65536)
+                if not chunk:
+                    break
+                chunks.append(chunk)
+    except (OSError, socket.Timeout) as exc:
+        raise CapabilityExecutionError(f"cannot reach dom-helperd: {exc}") from exc
+    raw = b"".join(chunks).decode("utf-8", errors="replace").strip()
+    try:
+        response = json.loads(raw) if raw else {}
+    except json.JSONDecodeError as exc:
+        raise CapabilityExecutionError(
+            f"dom-helperd returned non-JSON output: {raw[:200]}"
+        ) from exc
+    if not response.get("ok"):
+        error = response.get("error") or "dom-helperd failed"
+        raise CapabilityExecutionError(f"dom-helper failed: {error}")
+    result = response.get("result")
+    if not isinstance(result, dict):
+        raise CapabilityExecutionError("dom-helperd returned no result")
+    return result
+
+
 def call_helper(helper_path: str, payload: dict[str, Any], timeout: float = 60.0) -> dict[str, Any]:
+    helper_socket = os.environ.get("DOM_HELPER_SOCKET", "").strip()
+    if helper_socket:
+        return _call_helper_socket(helper_socket, payload, timeout)
     sudo = shutil.which("sudo") or "sudo"
     try:
         process = subprocess.run(

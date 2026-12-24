@@ -37,6 +37,9 @@ M2 的专用 `authorized_keys.install/remove` 命令路径已移除；授权密�
   root 通过 `deploy/agent/configure-helper-trust.sh` 固化。
 - `requires_sudo` 能力由 Agent 提交给 root helper；helper 独立验签、验许可、
   一次性消费 permit 后执行。其他能力由 Agent 自行执行，只读能力使用 bwrap。
+- 根文件系统为 `nosuid` 时 `sudo`/setuid helper 不可用；无 systemd 部署包会启动 root
+  `dom-helperd`（`/run/dom-helper.sock`），Agent 通过 `DOM_HELPER_SOCKET` 提交同一份
+  已签名请求，不调用 `sudo`。参见 `docs/arch-chroot-deployment.md`。
 - 本地开发可用 `--capability-backend sandbox` 让需要 sudo 的能力以当前用户执行，
   仅用于验证流程，不代表真实提权路径。只读能力仍需要可用的 bwrap（或测试用包装脚本）。
 - 能力包/许可的签名与哈希规范以 `dom_agent/capability.py` 和

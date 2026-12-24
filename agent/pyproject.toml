@@ -20,6 +20,7 @@ test = [
 [project.scripts]
 dom-agent = "dom_agent.cli:main"
 dom-helper = "dom_agent.helper:main"
+dom-helperd = "dom_agent.helper_daemon:main"
 
 [tool.setuptools.packages.find]
 include = ["dom_agent*"]

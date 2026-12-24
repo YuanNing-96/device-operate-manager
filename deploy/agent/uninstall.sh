@@ -95,6 +95,21 @@ fi
 
 echo "Stopping and disabling $SERVICE..."
 systemctl disable --now "$SERVICE" >/dev/null 2>&1 || true
+if [[ -f /var/lib/dom-helper/helperd.pid ]]; then
+  helper_pid="$(cat /var/lib/dom-helper/helperd.pid 2>/dev/null || true)"
+  if [[ "$helper_pid" =~ ^[0-9]+$ ]] && kill -0 "$helper_pid" 2>/dev/null; then
+    kill "$helper_pid" 2>/dev/null || true
+  fi
+  rm -f /var/lib/dom-helper/helperd.pid
+fi
+rm -f /run/dom-helper.sock
+if [[ -f /var/lib/dom-agent/agent.pid ]]; then
+  pid="$(cat /var/lib/dom-agent/agent.pid 2>/dev/null || true)"
+  if [[ "$pid" =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null; then
+    kill "$pid" 2>/dev/null || true
+  fi
+  rm -f /var/lib/dom-agent/agent.pid
+fi
 
 echo "Removing DOM-managed authorized_keys lines..."
 for user in "${ALLOWED_USERS[@]}"; do

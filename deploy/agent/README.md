@@ -1,9 +1,11 @@
 # 设备 Agent 部署（Linux）
 
-目标主机需要 Python 3.13+（项目目标 3.15）、OpenSSH 客户端、`sudo`、systemd，以及
-`bwrap`（bubblewrap；只读能力在 bwrap 只读沙箱中执行）。
-当前容器里没有 root、systemd、podman 或 .NET，因此以下安装脚本没有在本机实跑，
-需要在真实 Linux 设备上验证。
+目标主机需要 Python 3.13+（项目目标 3.15）、OpenSSH 客户端、`sudo`，以及
+`bwrap`（bubblewrap；只读能力在 bwrap 只读沙箱中执行）。systemd 可选；没有
+systemd 时使用 Agent 安装包里的 `start-agent.sh` / `stop-agent.sh` / `status-agent.sh`。
+安装脚本已在两类真机上验证：2026-12-23 的 systemd 环境（helper/sudoers/systemd/OpenSSH），
+以及 2026-12-24 的 Android Arch chroot（无 systemd、根文件系统 `nosuid`，使用 root
+`dom-helperd` socket 路径）。
 
 ```bash
 sudo deploy/agent/install.sh
@@ -17,6 +19,26 @@ sudo editor /etc/dom-agent/helper.json   # 加入允许写入 authorized_keys �
 sudo deploy/agent/configure-helper-trust.sh \
   /var/lib/dom-agent/config.json /etc/dom-agent/helper.json
 sudo systemctl start dom-agent
+```
+
+没有 systemd 时（例如 Android 上的 Arch chroot）：
+
+```bash
+/opt/dom-agent/start-agent.sh
+/opt/dom-agent/status-agent.sh
+/opt/dom-agent/stop-agent.sh
+```
+
+这些脚本使用 `setpriv`（或 `chroot --userspec`）切换到 `dom-agent`，不依赖
+`runuser`/PAM；Agent 日志在 `/var/lib/dom-agent/agent.log`。
+
+如果根文件系统挂载了 `nosuid`（某些 Android chroot 的 `/` 就是这样），`sudo`
+和普通 setuid helper 都无法提权。此时 `start-agent.sh` 会同时启动 root 的
+`dom-helperd`，它监听 `/run/dom-helper.sock`；Agent 通过该 socket 发送已签名请求，
+不再调用 `sudo`。helper 的验签、许可消费和文件校验逻辑不变。可用：
+
+```bash
+/opt/dom-agent/status-agent.sh   # 同时显示 dom-agent 和 dom-helperd
 ```
 
 `configure-helper-trust.sh` 只把 agent 配置里的 `device_id`、`signing_key_id`、
