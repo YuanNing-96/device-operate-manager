@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
 
-import { api, ApiError, formatDate, type CreatedMachineIdentity, type MachineIdentity } from '../api'
+import { api, ApiError, formatDate, type CreatedDshToken, type DshToken } from '../api'
 
-const identities = ref<MachineIdentity[]>([])
+const identities = ref<DshToken[]>([])
 const name = ref('')
-const created = ref<CreatedMachineIdentity | null>(null)
+const created = ref<CreatedDshToken | null>(null)
 const copied = ref(false)
 const busy = ref(false)
 const error = ref('')
@@ -13,7 +13,7 @@ let timer: number | undefined
 
 async function load() {
   try {
-    identities.value = await api.listMachineIdentities()
+    identities.value = await api.listDshTokens()
     error.value = ''
   } catch (caught) {
     error.value = caught instanceof ApiError ? caught.message : String(caught)
@@ -25,7 +25,7 @@ async function create() {
   error.value = ''
   created.value = null
   try {
-    created.value = await api.createMachineIdentity(name.value.trim())
+    created.value = await api.createDshToken(name.value.trim())
     name.value = ''
     await load()
   } catch (caught) {
@@ -35,10 +35,10 @@ async function create() {
   }
 }
 
-async function revoke(identity: MachineIdentity) {
+async function revoke(identity: DshToken) {
   error.value = ''
   try {
-    await api.revokeMachineIdentity(identity.id)
+    await api.revokeDshToken(identity.id)
     await load()
   } catch (caught) {
     error.value = caught instanceof ApiError ? caught.message : String(caught)
@@ -86,7 +86,7 @@ onUnmounted(() => window.clearInterval(timer))
           {{ busy ? '创建中…' : '创建令牌' }}
         </button>
       </form>
-      <p class="hint">令牌只在创建时显示一次；请填到 DSH 插件的 DOM_MACHINE_TOKEN 环境变量里。</p>
+      <p class="hint">令牌只在创建时显示一次；请填到 DSH 插件的 DOM_DSH_TOKEN 环境变量里。</p>
       <div v-if="created" class="token-reveal">
         <div class="card-head">
           <div>

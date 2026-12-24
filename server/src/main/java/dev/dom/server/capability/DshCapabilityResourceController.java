@@ -14,32 +14,32 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/machine/resources")
-public class MachineCapabilityResourceController {
+@RequestMapping("/api/dsh/resources")
+public class DshCapabilityResourceController {
 
 	private final CapabilityResourceService resourceService;
 
-	public MachineCapabilityResourceController(CapabilityResourceService resourceService) {
+	public DshCapabilityResourceController(CapabilityResourceService resourceService) {
 		this.resourceService = resourceService;
 	}
 
 	@GetMapping
 	public List<CapabilityResourceService.ResourceView> list(Authentication authentication) {
-		AuthPrincipal principal = AuthGuards.machine(authentication);
-		return resourceService.listForMachine(principal.id());
+		AuthPrincipal principal = AuthGuards.dsh(authentication);
+		return resourceService.listForDsh(principal.id());
 	}
 
 	@GetMapping("/{id}")
 	public CapabilityResourceService.ResourceView get(@PathVariable UUID id,
 			Authentication authentication) {
-		AuthPrincipal principal = AuthGuards.machine(authentication);
-		return resourceService.getForMachine(id, principal.id());
+		AuthPrincipal principal = AuthGuards.dsh(authentication);
+		return resourceService.getForDsh(id, principal.id());
 	}
 
 	@PostMapping("/{id}/revoke")
 	public CapabilityResourceService.ResourceView revoke(@PathVariable UUID id,
 			Authentication authentication, HttpServletRequest http) {
-		AuthPrincipal principal = AuthGuards.machine(authentication);
+		AuthPrincipal principal = AuthGuards.dsh(authentication);
 		return resourceService.revoke(id, principal, http.getRemoteAddr());
 	}
 }

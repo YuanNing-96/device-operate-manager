@@ -64,4 +64,4 @@
 - 2026-12-24：真机 M3 验证（真实 bwrap 0.13.1、离线 root helper、systemd `service.status`/`service.control`、限时/永久同意复用、卸载回退）。
 - 2026-12-24：通用资源 TTL/清理与系统清理操作；待审批操作过期；M2 专用密钥链路迁移并移除；DSH 插件/Web M3 接入。
 - 2026-12-24：真实 Arch Linux ARM chroot 部署；DSH profile 本地配置、无 systemd/nosuid Agent root helperd、`authorized_keys.set/remove` 全链路真实验证；临时授权撤销清理通过。
-- 2026-12-24：I-14 命名统一：Web “机器令牌”改为“DSH 令牌”；设备与配对码名称不变；内部 API 路径、数据库表、`MachineIdentity` 类和 `DOM_MACHINE_TOKEN` 环境变量保持兼容。
+- 2026-12-24：I-14 命名统一：Web “机器令牌”改为“DSH 令牌”；设备与配对码名称不变。后续 I-18 又把内部 API 路径、数据库表、类型、权限角色和环境变量统一为 DSH；旧 `dom_m_` 令牌前缀保留兼容。

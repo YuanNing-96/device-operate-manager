@@ -18,9 +18,9 @@ class TokensTests {
 
 	@Test
 	void randomTokensUsePrefixAndDiffer() {
-		String first = Tokens.random("dom_m_");
-		String second = Tokens.random("dom_m_");
-		assertTrue(first.startsWith("dom_m_"));
+		String first = Tokens.random("dom_dsh_");
+		String second = Tokens.random("dom_dsh_");
+		assertTrue(first.startsWith("dom_dsh_"));
 		assertNotEquals(first, second);
 		assertTrue(Tokens.pairingCode().matches("DOM-[0-9A-F]{4}-[0-9A-F]{4}"));
 	}

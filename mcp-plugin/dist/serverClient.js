@@ -7,14 +7,14 @@ export class DomApiError extends Error {
 }
 export class DomServerClient {
     baseUrl;
-    machineToken;
-    constructor(baseUrl, machineToken) {
+    dshToken;
+    constructor(baseUrl, dshToken) {
         this.baseUrl = baseUrl;
-        this.machineToken = machineToken;
+        this.dshToken = dshToken;
     }
     async request(method, path, body) {
         const headers = {
-            Authorization: `Bearer ${this.machineToken}`,
+            Authorization: `Bearer ${this.dshToken}`,
             Accept: "application/json",
         };
         if (body !== undefined) {
@@ -54,27 +54,27 @@ export class DomServerClient {
         return parsed;
     }
     listDevices() {
-        return this.request("GET", "/api/machine/devices");
+        return this.request("GET", "/api/dsh/devices");
     }
     listCapabilities(deviceId) {
-        return this.request("GET", `/api/machine/devices/${encodeURIComponent(deviceId)}/capabilities`);
+        return this.request("GET", `/api/dsh/devices/${encodeURIComponent(deviceId)}/capabilities`);
     }
     listOperations() {
-        return this.request("GET", "/api/machine/operations");
+        return this.request("GET", "/api/dsh/operations");
     }
     getOperation(id) {
-        return this.request("GET", `/api/machine/operations/${encodeURIComponent(id)}`);
+        return this.request("GET", `/api/dsh/operations/${encodeURIComponent(id)}`);
     }
     createOperation(payload) {
-        return this.request("POST", "/api/machine/operations", payload);
+        return this.request("POST", "/api/dsh/operations", payload);
     }
     listResources() {
-        return this.request("GET", "/api/machine/resources");
+        return this.request("GET", "/api/dsh/resources");
     }
     getResource(id) {
-        return this.request("GET", `/api/machine/resources/${encodeURIComponent(id)}`);
+        return this.request("GET", `/api/dsh/resources/${encodeURIComponent(id)}`);
     }
     revokeResource(id) {
-        return this.request("POST", `/api/machine/resources/${encodeURIComponent(id)}/revoke`);
+        return this.request("POST", `/api/dsh/resources/${encodeURIComponent(id)}/revoke`);
     }
 }

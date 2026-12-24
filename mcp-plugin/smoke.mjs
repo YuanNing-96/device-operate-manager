@@ -4,9 +4,9 @@ import fs from "node:fs";
 
 const apiUrl = process.env.DOM_SERVER_URL || "http://127.0.0.1:8080";
 const adminToken = process.env.DOM_ADMIN_TOKEN;
-const machineToken = process.env.DOM_MACHINE_TOKEN;
-if (!adminToken || !machineToken) {
-  throw new Error("DOM_ADMIN_TOKEN and DOM_MACHINE_TOKEN are required for the smoke test");
+const dshToken = process.env.DOM_DSH_TOKEN;
+if (!adminToken || !dshToken) {
+  throw new Error("DOM_ADMIN_TOKEN and DOM_DSH_TOKEN are required for the smoke test");
 }
 
 function decode(result) {
@@ -45,11 +45,11 @@ const transport = new StdioClientTransport({
   env: {
     ...getDefaultEnvironment(),
     DOM_SERVER_URL: apiUrl,
-    DOM_MACHINE_TOKEN: machineToken,
+    DOM_DSH_TOKEN: dshToken,
     DOM_PLUGIN_DATA_DIR: process.env.DOM_PLUGIN_DATA_DIR || "../.agent/plugin-data",
   },
 });
-const client = new Client({ name: "dom-smoke", version: "0.1.0" });
+const client = new Client({ name: "dom-smoke", version: "0.2.0" });
 await client.connect(transport);
 
 const deviceResult = decode(await client.callTool({ name: "dom_list_devices", arguments: {} }));

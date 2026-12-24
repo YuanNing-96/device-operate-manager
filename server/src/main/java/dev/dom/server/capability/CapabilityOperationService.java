@@ -145,23 +145,23 @@ public class CapabilityOperationService {
 	}
 
 	@Transactional
-	public OperationView createMachineOperation(OperationCreateRequest request, AuthPrincipal principal) {
-		requireKind(principal, AuthPrincipal.Kind.MACHINE);
+	public OperationView createDshOperation(OperationCreateRequest request, AuthPrincipal principal) {
+		requireKind(principal, AuthPrincipal.Kind.DSH);
 		OperationInput input = validateInput(request);
 		capabilityService.authorize(input.deviceId(), input.capabilityKey(), input.capabilityVersion(),
 			input.params());
 		Instant now = Instant.now();
 		UUID id = UUID.randomUUID();
-		ConsentView consent = findMatchingConsent("machine", principal.id().toString(), input.deviceId(),
+		ConsentView consent = findMatchingConsent("dsh", principal.id().toString(), input.deviceId(),
 			input.capabilityKey(), input.capabilityVersion(), input.paramsHash(), now);
 		if (consent != null) {
-			insertOperation(id, "machine", principal.id().toString(), input, consent.mode(), "queued",
+			insertOperation(id, "dsh", principal.id().toString(), input, consent.mode(), "queued",
 				consent.id(), null, now, "auto-approved by consent", null);
 			Map<String, Object> details = operationDetails(input, "queued", consent.mode());
 			details.put("consentId", consent.id().toString());
 			audit(principal, "capability_operation.auto_queued", "capability_operation", id.toString(), details);
 		} else {
-			insertOperation(id, "machine", principal.id().toString(), input, null, "pending", null,
+			insertOperation(id, "dsh", principal.id().toString(), input, null, "pending", null,
 				null, null, null, null);
 			Map<String, Object> details = operationDetails(input, "pending", null);
 			audit(principal, "capability_operation.requested", "capability_operation", id.toString(), details);
@@ -218,18 +218,18 @@ public class CapabilityOperationService {
 	}
 
 	@Transactional(readOnly = true)
-	public List<OperationView> listMachineOperations(AuthPrincipal principal) {
-		requireKind(principal, AuthPrincipal.Kind.MACHINE);
+	public List<OperationView> listDshOperations(AuthPrincipal principal) {
+		requireKind(principal, AuthPrincipal.Kind.DSH);
 		return jdbc.query("SELECT " + OPERATION_COLUMNS
-			+ " FROM capability_operations WHERE requester_type = 'machine' AND requester_id = ?"
+			+ " FROM capability_operations WHERE requester_type = 'dsh' AND requester_id = ?"
 			+ " ORDER BY created_at DESC", (rs, rowNum) -> operationView(rs), principal.id().toString());
 	}
 
 	@Transactional(readOnly = true)
-	public OperationView getMachineOperation(UUID id, AuthPrincipal principal) {
-		requireKind(principal, AuthPrincipal.Kind.MACHINE);
+	public OperationView getDshOperation(UUID id, AuthPrincipal principal) {
+		requireKind(principal, AuthPrincipal.Kind.DSH);
 		OperationView operation = getOperation(id);
-		if (!"machine".equals(operation.requesterType())
+		if (!"dsh".equals(operation.requesterType())
 				|| !principal.id().toString().equals(operation.requesterId())) {
 			throw ApiException.notFound("operation_not_found", "操作单不存在");
 		}
@@ -659,7 +659,7 @@ public class CapabilityOperationService {
 	private void audit(AuthPrincipal principal, String action, String targetType, String targetId,
 			Map<String, Object> details) {
 		String actorType = principal == null ? null
-			: principal.kind() == AuthPrincipal.Kind.MACHINE ? "machine" : "user";
+			: principal.kind() == AuthPrincipal.Kind.DSH ? "dsh" : "user";
 		audit.log(actorType, principal == null ? null : principal.id().toString(), action, targetType,
 			targetId, details, null);
 	}

@@ -112,22 +112,22 @@ public class CapabilityResourceService {
 	@Transactional
 	public ResourceView revoke(UUID resourceId, AuthPrincipal actor, String ip) {
 		if (actor == null || (actor.kind() != AuthPrincipal.Kind.HUMAN
-				&& actor.kind() != AuthPrincipal.Kind.MACHINE)) {
+				&& actor.kind() != AuthPrincipal.Kind.DSH)) {
 			throw ApiException.forbidden("forbidden", "当前身份不能撤销资源");
 		}
 		ResourceRow resource = lock(resourceId);
 		if (resource == null) {
 			throw ApiException.notFound("resource_not_found", "资源不存在");
 		}
-		if (actor.kind() == AuthPrincipal.Kind.MACHINE
-				&& !("machine".equals(resource.ownerType()) && actor.id().toString().equals(resource.ownerId()))) {
+		if (actor.kind() == AuthPrincipal.Kind.DSH
+				&& !("dsh".equals(resource.ownerType()) && actor.id().toString().equals(resource.ownerId()))) {
 			throw ApiException.notFound("resource_not_found", "资源不存在");
 		}
 		if (List.of("expired", "revoked", "cleaned").contains(resource.status())
 				|| "cleanup_queued".equals(resource.status())) {
 			return toView(resource);
 		}
-		String reason = actor.kind() == AuthPrincipal.Kind.MACHINE ? "machine" : "manual";
+		String reason = actor.kind() == AuthPrincipal.Kind.DSH ? "dsh" : "manual";
 		Instant now = Instant.now();
 		jdbc.update("""
 			UPDATE capability_resources
@@ -143,7 +143,7 @@ public class CapabilityResourceService {
 		details.put("resourceKey", resource.resourceKey());
 		details.put("deviceId", resource.deviceId().toString());
 		details.put("reason", reason);
-		audit.log(actor.kind() == AuthPrincipal.Kind.MACHINE ? "machine" : "user",
+		audit.log(actor.kind() == AuthPrincipal.Kind.DSH ? "dsh" : "user",
 			actor.id().toString(), "capability_resource.revoke_requested", "capability_resource",
 			resourceId.toString(), details, ip);
 		return get(resourceId);
@@ -157,11 +157,11 @@ public class CapabilityResourceService {
 	}
 
 	@Transactional(readOnly = true)
-	public List<ResourceView> listForMachine(UUID machineId) {
+	public List<ResourceView> listForDsh(UUID dshTokenId) {
 		return jdbc.query("SELECT " + RESOURCE_COLUMNS
-			+ " FROM capability_resources WHERE owner_type = 'machine' AND owner_id = ?"
+			+ " FROM capability_resources WHERE owner_type = 'dsh' AND owner_id = ?"
 			+ " ORDER BY created_at DESC LIMIT 500",
-			(rs, rowNum) -> toView(readRow(rs)), machineId.toString());
+			(rs, rowNum) -> toView(readRow(rs)), dshTokenId.toString());
 	}
 
 	@Transactional(readOnly = true)
@@ -174,10 +174,10 @@ public class CapabilityResourceService {
 	}
 
 	@Transactional(readOnly = true)
-	public ResourceView getForMachine(UUID resourceId, UUID machineId) {
+	public ResourceView getForDsh(UUID resourceId, UUID dshTokenId) {
 		ResourceRow row = find(resourceId);
-		if (row == null || !"machine".equals(row.ownerType())
-				|| !machineId.toString().equals(row.ownerId())) {
+		if (row == null || !"dsh".equals(row.ownerType())
+				|| !dshTokenId.toString().equals(row.ownerId())) {
 			throw ApiException.notFound("resource_not_found", "资源不存在");
 		}
 		return toView(row);

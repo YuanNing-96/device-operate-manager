@@ -23,7 +23,7 @@ function json(value: unknown): string {
 }
 
 function ownerLabel(resource: CapabilityResource): string {
-  return resource.ownerType === 'machine' ? 'DSH 令牌' : resource.ownerType === 'human' ? '管理员' : resource.ownerType
+  return resource.ownerType === 'dsh' ? 'DSH 令牌' : resource.ownerType === 'human' ? '管理员' : resource.ownerType
 }
 
 async function load() {

@@ -10,5 +10,5 @@
         cwd: !!js process.env.DOM_PLUGIN_CWD ?? process.cwd()
         env:
           DOM_SERVER_URL: !!js process.env.DOM_SERVER_URL ?? 'http://127.0.0.1:8080'
-          DOM_MACHINE_TOKEN: !!js process.env.DOM_MACHINE_TOKEN
+          DOM_DSH_TOKEN: !!js process.env.DOM_DSH_TOKEN
         failOnStartupError: true

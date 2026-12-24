@@ -9,18 +9,18 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/machine/devices")
-public class MachineDeviceController {
+@RequestMapping("/api/dsh/devices")
+public class DshDeviceController {
 
 	private final DeviceService deviceService;
 
-	public MachineDeviceController(DeviceService deviceService) {
+	public DshDeviceController(DeviceService deviceService) {
 		this.deviceService = deviceService;
 	}
 
 	@GetMapping
-	public List<DeviceService.MachineDeviceView> list(Authentication authentication) {
-		AuthGuards.machine(authentication);
-		return deviceService.listMachineDevices();
+	public List<DeviceService.DshDeviceView> list(Authentication authentication) {
+		AuthGuards.dsh(authentication);
+		return deviceService.listDshDevices();
 	}
 }

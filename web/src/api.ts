@@ -42,7 +42,7 @@ export interface Device {
   latestMetrics: Metric | null
 }
 
-export interface MachineIdentity {
+export interface DshToken {
   id: string
   name: string
   tokenPrefix: string
@@ -53,9 +53,9 @@ export interface MachineIdentity {
   revokedAt: string | null
 }
 
-export interface CreatedMachineIdentity {
+export interface CreatedDshToken {
   token: string
-  identity: MachineIdentity
+  identity: DshToken
 }
 
 export interface PairingCode {
@@ -275,10 +275,10 @@ export const api = {
   listDevices: () => request<Device[]>('GET', '/api/devices'),
   updateDevice: (id: string, patch: Partial<Pick<Device, 'name' | 'sshHost' | 'sshPort' | 'sshUser'>>) =>
     request<Device>('PATCH', `/api/devices/${id}`, patch),
-  listMachineIdentities: () => request<MachineIdentity[]>('GET', '/api/machine-identities'),
-  createMachineIdentity: (name: string) =>
-    request<CreatedMachineIdentity>('POST', '/api/machine-identities', { name }),
-  revokeMachineIdentity: (id: string) => request<void>('POST', `/api/machine-identities/${id}/revoke`),
+  listDshTokens: () => request<DshToken[]>('GET', '/api/dsh-tokens'),
+  createDshToken: (name: string) =>
+    request<CreatedDshToken>('POST', '/api/dsh-tokens', { name }),
+  revokeDshToken: (id: string) => request<void>('POST', `/api/dsh-tokens/${id}/revoke`),
   createPairingCode: (label: string) => request<PairingCode>('POST', '/api/pairing-codes', { label }),
   listAudit: (limit = 100) => request<AuditEntry[]>('GET', `/api/audit?limit=${limit}`),
   listCapabilities: () => request<Capability[]>('GET', '/api/capabilities'),

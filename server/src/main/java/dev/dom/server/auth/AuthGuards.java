@@ -12,8 +12,8 @@ public final class AuthGuards {
 		return require(authentication, AuthPrincipal.Kind.HUMAN);
 	}
 
-	public static AuthPrincipal machine(Authentication authentication) {
-		return require(authentication, AuthPrincipal.Kind.MACHINE);
+	public static AuthPrincipal dsh(Authentication authentication) {
+		return require(authentication, AuthPrincipal.Kind.DSH);
 	}
 
 	private static AuthPrincipal require(Authentication authentication, AuthPrincipal.Kind kind) {

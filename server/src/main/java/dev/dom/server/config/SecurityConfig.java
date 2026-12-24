@@ -38,12 +38,12 @@ public class SecurityConfig {
 				.requestMatchers(HttpMethod.GET, "/api/signing/public-key").permitAll()
 				.requestMatchers("/api/auth/status", "/api/auth/setup", "/api/auth/login",
 					"/api/agent/enroll", "/actuator/health", "/ws/agent").permitAll()
-				.requestMatchers("/api/machine/**").hasAuthority("MACHINE")
+				.requestMatchers("/api/dsh/**").hasAuthority("DSH")
 				.requestMatchers("/api/devices/**",
 					"/api/capabilities/**", "/api/device-groups/**",
 					"/api/operations/**", "/api/consents/**",
 					"/api/resources/**",
-					"/api/machine-identities/**", "/api/pairing-codes/**", "/api/auth/me",
+					"/api/dsh-tokens/**", "/api/pairing-codes/**", "/api/auth/me",
 					"/api/auth/logout", "/api/audit/**").hasAuthority("HUMAN")
 				.anyRequest().authenticated())
 			.exceptionHandling(ex -> ex.authenticationEntryPoint((request, response, authException) -> {

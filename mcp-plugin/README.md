@@ -18,7 +18,7 @@ npm run build
 | 变量 | 必填 | 说明 |
 |---|---|---|
 | `DOM_SERVER_URL` | 是 | REST 入口，例如 `https://dom.lan` |
-| `DOM_MACHINE_TOKEN` | 是 | 在 DOM Web 里创建的DSH 令牌（只显示一次） |
+| `DOM_DSH_TOKEN` | 是 | 在 DOM Web 里创建的 DSH 令牌（只显示一次） |
 | `DOM_PLUGIN_DATA_DIR` | 否 | 本地私钥与状态目录，默认 `~/.local/share/dom-dsh-plugin` |
 | `DOM_PROTOCOL_VERSION` | 否 | 默认 `1` |
 
@@ -35,7 +35,7 @@ npm run build
 - `dom_wait_for_access`：等待人工审批 + 设备安装；生效后返回 `ssh_command`。
 - `dom_get_access`：查询一次状态。
 - `dom_revoke_access`：请求撤销授权密钥资源并清理本地私钥。
-- `dom_list_keys`：列出机器身份名下的授权密钥资源。
+- `dom_list_keys`：列出 DSH 令牌名下的授权密钥资源。
 
 插件**不能审批**自己的操作；审批必须由人在 DOM Web 的“能力操作”页（或后续客户端）
 完成。设备需先在“能力授权”中允许 `authorized_keys.set`。
@@ -50,7 +50,7 @@ github:YuanNing-96/device-operate-manager
 ```
 
 1. 在 DOM Web 的“DSH 令牌”页创建令牌。
-2. 在启动 DSH 的环境里设置 `DOM_MACHINE_TOKEN`（必要时也设置
+2. 在启动 DSH 的环境里设置 `DOM_DSH_TOKEN`（必要时也设置
    `DOM_SERVER_URL`），令牌不要写进对话或 git。缺少 token 时 bundle 配置校验会失败。
 3. 在 DSH 插件管理中添加上述仓库地址。仓库已包含构建好的 `mcp-plugin/dist/`，
    安装时不需要再构建。
@@ -72,12 +72,12 @@ DSH profile** 内，并在 profile 的 `cordis.patch.yml` 中覆盖 `dom-mcp` �
     cwd: /path/to/profile/node_modules/device-operate-manager/mcp-plugin
     env:
       DOM_SERVER_URL: https://dom.example.com
-      DOM_MACHINE_TOKEN: !!js "process.getBuiltinModule('node:fs').readFileSync('/path/to/profile/dom-token.cfg','utf8').trim()"
+      DOM_DSH_TOKEN: !!js "process.getBuiltinModule('node:fs').readFileSync('/path/to/profile/dom-token.cfg','utf8').trim()"
       DOM_PLUGIN_DATA_DIR: /path/to/dom-plugin-data
     failOnStartupError: true
 ```
 
-- `dom-token.cfg` 只写DSH 令牌，权限 0600；
+- `dom-token.cfg` 只写 DSH 令牌，权限 0600；
 - `DOM_PLUGIN_DATA_DIR` 应位于挂载卷，插件生成的 SSH 私钥才不会随容器重建丢失；
 - DSH 的 web profile 启用 HMR 时会监听 profile patch；修改后无需重建容器。实际路径和验证方式见
   [docs/arch-chroot-deployment.md](../docs/arch-chroot-deployment.md)。

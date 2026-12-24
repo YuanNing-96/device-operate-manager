@@ -21,12 +21,12 @@
 3. 在启动 DSH 的环境里设置（不要写进对话、不要提交到 git）：
 
    ```bash
-   export DOM_MACHINE_TOKEN='dom_m_...'
+   export DOM_DSH_TOKEN='dom_dsh_...'
    export DOM_SERVER_URL='http://127.0.0.1:8080'   # 或 https://dom.example
    export DOM_PLUGIN_CWD='/path/to/device-operate-manager'  # 仓库根目录
    ```
 
-   bundle 里的 `!!js process.env.DOM_MACHINE_TOKEN` 会在 DSH Loader 里读取这个
+   bundle 里的 `!!js process.env.DOM_DSH_TOKEN` 会在 DSH Loader 里读取这个
    环境变量，再显式传给 MCP 子进程；DSH 不会读取插件代码里约定的密钥文件。
 
 4. 把本目录作为插件包安装到当前 DSH profile（DSH 设置里的插件管理/导入，或

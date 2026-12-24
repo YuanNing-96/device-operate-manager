@@ -66,11 +66,11 @@ public class DeviceService {
 		return rows.getFirst();
 	}
 
-	public List<MachineDeviceView> listMachineDevices() {
+	public List<DshDeviceView> listDshDevices() {
 		return jdbc.query("""
 			SELECT id, name, platform, status, ssh_host, ssh_port, ssh_user, last_heartbeat_at
 			FROM devices ORDER BY created_at
-			""", (rs, rowNum) -> new MachineDeviceView(
+			""", (rs, rowNum) -> new DshDeviceView(
 			UUID.fromString(rs.getString("id")),
 			rs.getString("name"),
 			rs.getString("platform"),
@@ -290,7 +290,7 @@ public class DeviceService {
 			Instant createdAt, Object osInfo, Object hardware, Object software, Map<String, Object> latestMetrics) {
 	}
 
-	public record MachineDeviceView(UUID id, String name, String platform, String status, String sshHost,
+	public record DshDeviceView(UUID id, String name, String platform, String status, String sshHost,
 			int sshPort, String sshUser, Instant lastHeartbeatAt) {
 	}
 }

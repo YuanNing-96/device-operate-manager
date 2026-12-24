@@ -9,17 +9,17 @@ function expandHome(value) {
 }
 export function loadConfig() {
     const serverUrl = process.env.DOM_SERVER_URL?.trim();
-    const machineToken = process.env.DOM_MACHINE_TOKEN?.trim();
+    const dshToken = process.env.DOM_DSH_TOKEN?.trim();
     if (!serverUrl) {
         throw new Error("DOM_SERVER_URL is required");
     }
-    if (!machineToken) {
-        throw new Error("DOM_MACHINE_TOKEN is required");
+    if (!dshToken) {
+        throw new Error("DOM_DSH_TOKEN is required");
     }
     const dataDir = expandHome(process.env.DOM_PLUGIN_DATA_DIR?.trim() || "~/.local/share/dom-dsh-plugin");
     return {
         serverUrl: serverUrl.replace(/\/+$/, ""),
-        machineToken,
+        dshToken,
         dataDir,
         protocolVersion: Number(process.env.DOM_PROTOCOL_VERSION || 1),
     };

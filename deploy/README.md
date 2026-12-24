@@ -38,7 +38,7 @@ podman exec dom-server cat /var/lib/dom/setup-token
 ## 3. DSH 接入
 
 1. Web → “DSH 令牌”创建令牌（只显示一次）。
-2. 按 `mcp-plugin/README.md` 把令牌填到 DSH 的 MCP 配置（`DOM_MACHINE_TOKEN`）。
+2. 按 `mcp-plugin/README.md` 把令牌填到 DSH 的 MCP 配置（`DOM_DSH_TOKEN`）。
 3. 在设备上按 `deploy/agent/README.md` 安装并配对 Agent。
 
 ## 4. 备份/恢复

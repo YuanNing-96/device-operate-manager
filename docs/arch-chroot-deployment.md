@@ -76,7 +76,7 @@ DSH 运行在容器中，Docker `environment` 需要重建容器才生效；为�
 
 - 确认 `$DSH_HOME` 是宿主挂载卷；
 - 将DSH 令牌写入 `$DSH_PROFILE_DIR/dom-token.cfg`，权限 `0600`；
-- 在 `$DSH_PROFILE_DIR/cordis.patch.yml` 中覆盖 `dom-mcp` 行的 config，让 `DOM_MACHINE_TOKEN` 从该文件读取；
+- 在 `$DSH_PROFILE_DIR/cordis.patch.yml` 中覆盖 `dom-mcp` 行的 config，让 `DOM_DSH_TOKEN` 从该文件读取；
 - `DOM_PLUGIN_DATA_DIR` 指向挂载卷内的目录，否则插件生成的 SSH 私钥会随容器重建丢失；
 - web profile 启用 HMR，改 profile patch 后可热重载，无需 `docker compose up -d`。
 
@@ -94,7 +94,7 @@ DSH 运行在容器中，Docker `environment` 需要重建容器才生效；为�
     cwd: /path/to/profile/node_modules/device-operate-manager/mcp-plugin
     env:
       DOM_SERVER_URL: https://dom.example.com
-      DOM_MACHINE_TOKEN: !!js "process.getBuiltinModule('node:fs').readFileSync('/path/to/profile/dom-token.cfg','utf8').trim()"
+      DOM_DSH_TOKEN: !!js "process.getBuiltinModule('node:fs').readFileSync('/path/to/profile/dom-token.cfg','utf8').trim()"
       DOM_PLUGIN_DATA_DIR: /path/to/dom-plugin-data
     failOnStartupError: true
 ```

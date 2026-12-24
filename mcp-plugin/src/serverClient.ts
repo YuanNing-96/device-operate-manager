@@ -79,12 +79,12 @@ export class DomApiError extends Error {
 export class DomServerClient {
   constructor(
     private readonly baseUrl: string,
-    private readonly machineToken: string,
+    private readonly dshToken: string,
   ) {}
 
   private async request<T>(method: string, path: string, body?: unknown): Promise<T> {
     const headers: Record<string, string> = {
-      Authorization: `Bearer ${this.machineToken}`,
+      Authorization: `Bearer ${this.dshToken}`,
       Accept: "application/json",
     };
     if (body !== undefined) {
@@ -124,24 +124,24 @@ export class DomServerClient {
   }
 
   listDevices(): Promise<DeviceView[]> {
-    return this.request<DeviceView[]>("GET", "/api/machine/devices");
+    return this.request<DeviceView[]>("GET", "/api/dsh/devices");
   }
 
   listCapabilities(deviceId: string): Promise<EffectiveCapabilityView[]> {
     return this.request<EffectiveCapabilityView[]>(
       "GET",
-      `/api/machine/devices/${encodeURIComponent(deviceId)}/capabilities`,
+      `/api/dsh/devices/${encodeURIComponent(deviceId)}/capabilities`,
     );
   }
 
   listOperations(): Promise<CapabilityOperationView[]> {
-    return this.request<CapabilityOperationView[]>("GET", "/api/machine/operations");
+    return this.request<CapabilityOperationView[]>("GET", "/api/dsh/operations");
   }
 
   getOperation(id: string): Promise<CapabilityOperationView> {
     return this.request<CapabilityOperationView>(
       "GET",
-      `/api/machine/operations/${encodeURIComponent(id)}`,
+      `/api/dsh/operations/${encodeURIComponent(id)}`,
     );
   }
 
@@ -152,24 +152,24 @@ export class DomServerClient {
     params: Record<string, unknown>;
     purpose?: string;
   }): Promise<CapabilityOperationView> {
-    return this.request<CapabilityOperationView>("POST", "/api/machine/operations", payload);
+    return this.request<CapabilityOperationView>("POST", "/api/dsh/operations", payload);
   }
 
   listResources(): Promise<CapabilityResourceView[]> {
-    return this.request<CapabilityResourceView[]>("GET", "/api/machine/resources");
+    return this.request<CapabilityResourceView[]>("GET", "/api/dsh/resources");
   }
 
   getResource(id: string): Promise<CapabilityResourceView> {
     return this.request<CapabilityResourceView>(
       "GET",
-      `/api/machine/resources/${encodeURIComponent(id)}`,
+      `/api/dsh/resources/${encodeURIComponent(id)}`,
     );
   }
 
   revokeResource(id: string): Promise<CapabilityResourceView> {
     return this.request<CapabilityResourceView>(
       "POST",
-      `/api/machine/resources/${encodeURIComponent(id)}/revoke`,
+      `/api/dsh/resources/${encodeURIComponent(id)}/revoke`,
     );
   }
 }

@@ -55,8 +55,8 @@ public class AuthService {
 		if (rawToken.startsWith("dom_h_")) {
 			return authenticateHuman(hash);
 		}
-		if (rawToken.startsWith("dom_m_")) {
-			return authenticateMachine(hash);
+		if (rawToken.startsWith("dom_dsh_") || rawToken.startsWith("dom_m_")) {
+			return authenticateDsh(hash);
 		}
 		return Optional.empty();
 	}
@@ -85,20 +85,20 @@ public class AuthService {
 		return Optional.of(new AuthPrincipal(AuthPrincipal.Kind.HUMAN, row.userId(), row.sessionId(), row.username()));
 	}
 
-	private Optional<AuthPrincipal> authenticateMachine(String hash) {
-		List<MachineRow> rows = jdbc.query("""
-			SELECT id, name FROM machine_identities
+	private Optional<AuthPrincipal> authenticateDsh(String hash) {
+		List<DshTokenRow> rows = jdbc.query("""
+			SELECT id, name FROM dsh_tokens
 			WHERE token_hash = ? AND status = 'active'
-			""", (rs, rowNum) -> new MachineRow(
+			""", (rs, rowNum) -> new DshTokenRow(
 				UUID.fromString(rs.getString("id")),
 				rs.getString("name")), hash);
 		if (rows.isEmpty()) {
 			return Optional.empty();
 		}
-		MachineRow row = rows.getFirst();
-		jdbc.update("UPDATE machine_identities SET last_used_at = ? WHERE id = ?",
-			Timestamp.from(Instant.now()), row.id());
-		return Optional.of(new AuthPrincipal(AuthPrincipal.Kind.MACHINE, row.id(), null, row.name()));
+		DshTokenRow row = rows.getFirst();
+		jdbc.update("UPDATE dsh_tokens SET last_used_at = ? WHERE id = ?",
+			Timestamp.from(Instant.now()), row.id().toString());
+		return Optional.of(new AuthPrincipal(AuthPrincipal.Kind.DSH, row.id(), null, row.name()));
 	}
 
 	public AuthResult login(String username, String password, String clientType, String ip, String userAgent) {
@@ -227,6 +227,6 @@ public class AuthService {
 			Instant revokedAt, String userStatus) {
 	}
 
-	private record MachineRow(UUID id, String name) {
+	private record DshTokenRow(UUID id, String name) {
 	}
 }

@@ -14,12 +14,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/machine/operations")
-public class MachineCapabilityOperationController {
+@RequestMapping("/api/dsh/operations")
+public class DshCapabilityOperationController {
 
 	private final CapabilityOperationService operationService;
 
-	public MachineCapabilityOperationController(CapabilityOperationService operationService) {
+	public DshCapabilityOperationController(CapabilityOperationService operationService) {
 		this.operationService = operationService;
 	}
 
@@ -27,20 +27,20 @@ public class MachineCapabilityOperationController {
 	public CapabilityOperationService.OperationView create(
 			@RequestBody CapabilityOperationService.OperationCreateRequest request,
 			Authentication authentication) {
-		AuthPrincipal principal = AuthGuards.machine(authentication);
-		return operationService.createMachineOperation(request, principal);
+		AuthPrincipal principal = AuthGuards.dsh(authentication);
+		return operationService.createDshOperation(request, principal);
 	}
 
 	@GetMapping
 	public List<CapabilityOperationService.OperationView> list(Authentication authentication) {
-		AuthPrincipal principal = AuthGuards.machine(authentication);
-		return operationService.listMachineOperations(principal);
+		AuthPrincipal principal = AuthGuards.dsh(authentication);
+		return operationService.listDshOperations(principal);
 	}
 
 	@GetMapping("/{id}")
 	public CapabilityOperationService.OperationView get(@PathVariable UUID id,
 			Authentication authentication) {
-		AuthPrincipal principal = AuthGuards.machine(authentication);
-		return operationService.getMachineOperation(id, principal);
+		AuthPrincipal principal = AuthGuards.dsh(authentication);
+		return operationService.getDshOperation(id, principal);
 	}
 }

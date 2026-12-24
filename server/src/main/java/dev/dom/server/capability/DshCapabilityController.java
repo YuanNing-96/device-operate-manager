@@ -11,19 +11,19 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/machine/devices/{deviceId}/capabilities")
-public class MachineCapabilityController {
+@RequestMapping("/api/dsh/devices/{deviceId}/capabilities")
+public class DshCapabilityController {
 
 	private final CapabilityService capabilityService;
 
-	public MachineCapabilityController(CapabilityService capabilityService) {
+	public DshCapabilityController(CapabilityService capabilityService) {
 		this.capabilityService = capabilityService;
 	}
 
 	@GetMapping
 	public List<CapabilityService.EffectiveCapabilityView> effective(@PathVariable UUID deviceId,
 			Authentication authentication) {
-		AuthGuards.machine(authentication);
+		AuthGuards.dsh(authentication);
 		return capabilityService.effectiveCapabilities(deviceId);
 	}
 }

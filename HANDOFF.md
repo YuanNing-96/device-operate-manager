@@ -1,6 +1,6 @@
 # 设备操作管理工具（DOM）— 交接文档
 
-> **版本**：v1.16 · **编写日期**：2026-12-24（Asia/Shanghai）
+> **版本**：v1.17 · **编写日期**：2026-12-24（Asia/Shanghai）
 > **交付对象**：接手后续**无人值守开发**的其他会话
 > **项目目录**：`device-operate-manager`
 > **沟通语言**：中文
@@ -26,6 +26,7 @@
 | 2026-12-24 | v1.14 | 联调推进：修正 `/opt` 属主、同步 Agent 启停脚本并受控验证、更新 `start-control.sh`、新增 24 小时直接 SSH 授权 |
 | 2026-12-24 | v1.15 | 加固 MySQL root 空密码；完成控制面冷启动验证，nginx 自动启动、Agent 自动重连 |
 | 2026-12-24 | v1.16 | Web 命名：机器令牌统一为 DSH 令牌；记录 I-12/I-15/I-16/I-17 的暂缓决定与后续设计方向 |
+| 2026-12-24 | v1.17 | 内部命名统一为 DSH：API、权限角色、类名、数据库表、环境变量和存储值；新增 V10 迁移；插件版本 0.2.0；修复 DSH 令牌 last_used_at 未更新 |
 
 ---
 
@@ -78,7 +79,7 @@
 - **已提交**：能力目录/组策略/参数权限、操作单与审批同意、Ed25519 能力包与操作许可签名、Agent 验签与执行、离线 root helper、内置 `service.status` / `service.control`、通用资源 TTL/清理、`authorized_keys.set/remove` 写能力、DSH 插件与 Web M3 页面。
 - **服务端**：Flyway V3–V9；`CapabilityService`、`CapabilityOperationService`、`CapabilityPermitService`、`CapabilityResourceService`、`SigningService`；启动时由 `BuiltinCapabilitySeeder` 从 classpath 发布内置能力；`manifest_canonical` 保存签名原文；通用资源表 + 系统清理操作；待审批操作带过期时间。
 - **设备侧**：纯 Python Ed25519 校验（RFC 8032 向量）；能力包文件 SHA-512 与清单哈希校验；只读能力 bwrap（`--ro-bind / /`、`--tmpfs /tmp`）；`requires_sudo` 包经 helper 独立验签、校验许可并一次性消费，复制到 root-only `/var/lib/dom-helper/versions` 后执行；`configure-helper-trust.sh` 写入 helper 信任信息。
-- **验证**：服务端 21 条测试、Agent 11 条测试通过；Java 签名由 Python 校验器与 `cryptography` 独立验证；本地 sandbox 端到端 `service.status`、授权密钥设置/清理、资源生命周期、DSH 插件两条 smoke 与 Web 页面均通过；真机已验证真实 bwrap 0.13.1、systemd 262.3、helper `capability.execute`、`service.status`、`service.control`、限时/永久同意与回退清理（详见 `docs/implementation.md` §7.2）。
+- **验证**：服务端 22 条测试、Agent 11 条测试通过；Java 签名由 Python 校验器与 `cryptography` 独立验证；本地 sandbox 端到端 `service.status`、授权密钥设置/清理、资源生命周期、DSH 插件两条 smoke 与 Web 页面均通过；真机已验证真实 bwrap 0.13.1、systemd 262.3、helper `capability.execute`、`service.status`、`service.control`、限时/永久同意与回退清理（详见 `docs/implementation.md` §7.2）。
 - **M2 迁移**：V9 删除 `access_requests` / `ssh_keys` / `operations`；旧 REST 控制器、`OperationService`、Agent 旧 `key_manager/state/authorized_keys` 命令路径、Web 旧“待审批/密钥”页签均移除。`dom_request_access` 等插件便利工具现走 `authorized_keys.set` 能力 + 通用资源。
 - **仍未验证 / 未实现**：新 `authorized_keys.set/remove` 能力尚未在真机复验（本地 sandbox 已通过，其 helper 路径已由 `service.control` 在真机验证）；写能力自动回滚；root SSH 登录、`wss://`+CA、nginx/podman、真实 GPU、DSH bundle 安装。
 - **下一步**：先完成笔记/文档整理；用户睡醒后进入 M3.5（见 §0.6）；真机授权密钥复验可放在 M3.5 联调中做。
@@ -101,7 +102,7 @@
 - 解决了该环境的几个部署问题：`runuser` 的 PAM/session-keyring 错误、MySQL 客户端的 `libncurses.so.6`、首次 Spring Boot 启动约 168 秒导致 60 秒健康检查超时、根文件系统 `nosuid` 导致 sudo/setuid 无法提权。
 - Agent 保持 `dom-agent` 用户；新增 root `dom-helperd` 通过 `/run/dom-helper.sock` 接收签名请求，避免 setuid。无 systemd 时使用 `start-agent.sh` / `stop-agent.sh` / `status-agent.sh`。
 - 2026-12-24 晚联调：`/opt` 属主已修正为 `root:root`；目标机 Agent 启停脚本已同步到仓库版本，并实际执行停止/启动，Agent 与 helperd 恢复运行、设备重新在线；`start-control.sh` 已替换为 300 秒健康等待版本，并完成冷启动验证，nginx 自动启动；MySQL root 初始空密码已设置随机密码，凭据仅保存于目标机 `/opt/dom/mysql-root.env`（`0600 root:root`）；为后续联调新增了 24 小时直接 SSH root 授权。用户已确认健康等待保持 300 秒，不提高到 600 秒。
-- Web 管理台的“机器令牌”已统一为“DSH 令牌”；设备页和配对码名称不变；生产 Web 已重新构建部署并验证。内部 API 路径、数据库表、`MachineIdentity` 类和 `DOM_MACHINE_TOKEN` 环境变量保持兼容。
+- Web 管理台的“机器令牌”已统一为“DSH 令牌”；设备页和配对码名称不变；生产 Web 已重新构建部署并验证。内部 API 路径、数据库表、类型、权限角色和 `DOM_DSH_TOKEN` 环境变量也已统一为 DSH；旧 `dom_m_` 令牌前缀仍兼容。
 - 已通过 DSH 发起 `authorized_keys.set` 请求、Web 审批、Agent root helperd 写入临时公钥，并从 DSH 主机以 `root` SSH 登录目标机；撤销后资源清理成功。`authorized_keys.remove` 的清理结果以服务端资源状态确认，未再做旧私钥登录拒绝复测。
 - 遗留问题见 `docs/known-issues.md`；当前暂缓的项包括无 systemd 目标上的服务能力、`ssh_user` 多用户选择与切换普通 SSH 用户，以及缺少 `hostname` 命令（决定不处理）。
 - 本轮真实部署覆盖了 §0.4 的一部分“未验证”边界：DSH 插件真实安装、root SSH 登录、nginx/HTTPS 与授权密钥真机链路；`service.status`/`service.control` 在该目标上因无 systemd 仍不可用。
@@ -133,7 +134,7 @@
 1. **设备管理**：Agent 注册 / 配对、心跳、在线状态、运行时长、OS / 内核、CPU / 内存 / 磁盘、**NVIDIA + AMD GPU** 占用与显存、硬件信息、软件清单、关键服务状态（含 sshd）。
 2. **授权链路**：DSH 申请 → 审批通知 → 客户端 / Web 审批 / 拒绝 → 自动生成 ed25519 密钥对 → 公钥下发至目标设备 `authorized_keys` → DSH 直连 SSH → 三种销毁触发（DSH 主动申请 / 用户手动 / 到期自动）。
 3. **人工远程操作**：审批客户端直接操作设备状态（如开启 sshd），采用**预定义动作白名单**（不是任意命令终端）。
-4. **认证与安全**：人类账号密码 + **TOTP 2FA**；短效 JWT + 刷新令牌；**各端会话数限制**（web / phone / desktop 各默认 1，可配）；所有登录尝试记录设备信息；Agent 配对令牌；DSH 插件机器身份令牌（权限收窄）。
+4. **认证与安全**：人类账号密码 + **TOTP 2FA**；短效 JWT + 刷新令牌；**各端会话数限制**（web / phone / desktop 各默认 1，可配）；所有登录尝试记录设备信息；Agent 配对令牌；DSH 插件DSH 令牌令牌（权限收窄）。
 5. **虚拟麦克风（一期资源调配）**：安卓手机采集麦克风 → 局域网传到 Linux 电脑 → PipeWire / PulseAudio 虚拟输入设备；对标 AndroidMic 思路但**代码原创**（避免 GPL-3.0 传染）；关闭即无痕回退。
 6. **基础设施**：nginx 统一入口（HTTPS + Vue 静态托管 + `/api`、`/ws` 转发）；podman 部署 MySQL 8、ntfy、nginx、管控服务；**备份与恢复**；**密钥管理约定**；**协议版本化**；**Agent 最小权限**；**自监控与自愈**。
 7. **客户端**：Avalonia 客户端（.NET，手机 + 桌面）、Vue Web 管理页、DSH MCP 插件（Node / TypeScript）、小米手环 10 通知（经手机转发）。
@@ -337,7 +338,7 @@ node <figure-studio>/scripts/fig.mjs finalize \
 1. 人类用户：账号密码 + **TOTP 2FA**；登录后签发短效 JWT + 刷新令牌。
 2. 会话数控制：按客户端类型 `web` / `phone` / `desktop` 独立限制（默认各 1，可配置；0 表示不限）。
 3. 每次登录尝试（成功 / 失败 / 被踢）写入 `login_history`，记录设备指纹、设备信息（型号 / 系统 / App 版本）、IP、结果、时间；新设备自动登记。
-4. 机器身份：Agent 用配对码换设备令牌；DSH 插件用独立 DSH 令牌（只能申请 / 查询 / 吊销，不能审批）。
+4. DSH 令牌：Agent 用配对码换设备令牌；DSH 插件用独立 DSH 令牌（只能申请 / 查询 / 吊销，不能审批）。
 
 **E. 虚拟麦克风（M5，一期资源调配）**
 1. 会话经管控服务批准 / 建立（控制面）；手机采集麦克风。

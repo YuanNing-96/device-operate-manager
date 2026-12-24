@@ -7,7 +7,7 @@ import { z } from "zod";
 import { loadConfig } from "./config.js";
 import { buildSshCommand, LocalKeyStore } from "./keyStore.js";
 import { DomApiError, DomServerClient, } from "./serverClient.js";
-const VERSION = "0.1.0";
+const VERSION = "0.2.0";
 const OPERATION_TERMINAL = new Set(["succeeded", "failed", "rejected", "expired", "cancelled"]);
 const ACCESS_CAPABILITY = "authorized_keys.set";
 function textResult(value, isError = false) {
@@ -42,7 +42,7 @@ async function resolveDevice(server, query) {
 }
 async function main() {
     const config = loadConfig();
-    const server = new DomServerClient(config.serverUrl, config.machineToken);
+    const server = new DomServerClient(config.serverUrl, config.dshToken);
     const keyStore = new LocalKeyStore(config.dataDir);
     keyStore.sweepExpired();
     const reconcileTimer = setInterval(() => {
@@ -163,7 +163,7 @@ async function main() {
         }
     });
     mcp.registerTool("dom_list_operations", {
-        description: "列出当前机器身份发起的能力操作单。",
+        description: "列出当前 DSH 令牌发起的能力操作单。",
         inputSchema: {},
     }, async () => {
         try {
@@ -354,7 +354,7 @@ async function main() {
         }
     });
     mcp.registerTool("dom_list_keys", {
-        description: "列出当前机器身份名下的授权密钥资源（M3 通用资源记录）。",
+        description: "列出当前 DSH 令牌名下的授权密钥资源（M3 通用资源记录）。",
         inputSchema: {},
     }, async () => {
         try {

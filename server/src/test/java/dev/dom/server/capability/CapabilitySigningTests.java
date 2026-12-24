@@ -100,8 +100,8 @@ class CapabilitySigningTests {
 	@Test
 	void issuesSignedPermitsOnlyForQueuedOperations() {
 		AuthPrincipal human = new AuthPrincipal(AuthPrincipal.Kind.HUMAN, UUID.randomUUID(), null, "human");
-		AuthPrincipal machine = new AuthPrincipal(AuthPrincipal.Kind.MACHINE, UUID.randomUUID(), null,
-			"machine");
+		AuthPrincipal dsh = new AuthPrincipal(AuthPrincipal.Kind.DSH, UUID.randomUUID(), null,
+			"dsh");
 		String suffix = suffix();
 		String key = "it.permit." + suffix;
 		UUID deviceId = UUID.randomUUID();
@@ -121,9 +121,9 @@ class CapabilitySigningTests {
 		capabilityService.putGroupPolicy(group.id(), key,
 			new CapabilityService.CapabilityPolicyRequest("allow", null), human);
 
-		CapabilityOperationService.OperationView pending = operationService.createMachineOperation(
+		CapabilityOperationService.OperationView pending = operationService.createDshOperation(
 			new CapabilityOperationService.OperationCreateRequest(deviceId, key, "1.0.0",
-				Map.of("target", "a"), "machine request"), machine);
+				Map.of("target", "a"), "DSH request"), dsh);
 		assertEquals("pending", pending.status());
 		assertNull(permitService.latest(pending.id()));
 

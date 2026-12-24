@@ -1,6 +1,6 @@
 # 设备操作管理工具（DOM）
 
-> **版本**：v0.14 · **最后更新**：2026-12-24
+> **版本**：v0.15 · **最后更新**：2026-12-24
 
 自托管的设备操作管理平台：管理设备状态（在线、运行时长、系统 / 硬件 / 软件 / GPU / 服务），
 为 DSH 或人类发放有时限的 SSH 授权（插件本地生成密钥、可主动或到期销毁），提供 Web 与原生审批入口，
@@ -24,6 +24,7 @@
 | 2026-12-24 | v0.12 | 全仓库更名为 DOM；仓库名 device-operate-manager；包名/环境变量/数据库/服务名/DSH 工具名/authorized_keys 标记同步迁移 |
 | 2026-12-24 | v0.13 | 记录 Arch Linux ARM chroot 真实部署与首轮联调；补充无 systemd/nosuid Agent helperd、DSH profile 本地配置和已知问题清单 |
 | 2026-12-24 | v0.14 | Web 管理台将“机器令牌”统一为“DSH 令牌”；记录 I-12/I-15/I-16/I-17 暂缓与后续设计方向 |
+| 2026-12-24 | v0.15 | 内部 API、权限角色、类名、数据库表和环境变量统一为 DSH 命名；新增 V10 迁移；插件版本升至 0.2.0；修复 DSH 令牌 last_used_at 未更新 |
 
 ## 当前状态
 
@@ -31,7 +32,7 @@
 
 **2026-12-24 真实部署与首轮联调**：在 Arch Linux ARM aarch64 chroot（无 systemd、根文件系统 `nosuid`）上部署控制面、DSH 插件和第一台 Agent。已通过 DSH → 审批 → Agent root helperd → `authorized_keys.set` → root SSH 登录的完整链路，并验证资源撤销后的清理。部署细节见 [docs/arch-chroot-deployment.md](docs/arch-chroot-deployment.md)，剩余问题见 [docs/known-issues.md](docs/known-issues.md)。
 
-- `server/`：Spring Boot 4.2.1 / Java 27 / MySQL 8.4；管理员、配对、设备 WS、DSH 令牌、审计；M3 能力目录/组策略/操作单/审批同意/Ed25519 签名/操作下发/通用资源与系统清理，现有 21 条测试。
+- `server/`：Spring Boot 4.2.1 / Java 27 / MySQL 8.4；管理员、配对、设备 WS、DSH 令牌、审计；M3 能力目录/组策略/操作单/审批同意/Ed25519 签名/操作下发/通用资源与系统清理，现有 22 条测试。
 - `agent/`：Python Agent；心跳、指标/inventory、M3 能力包/许可校验、root helper 与 bwrap 执行；现有 11 条 pytest。
 - `mcp-plugin/`：DSH MCP 工具；通用能力操作与 `authorized_keys.set` 便利流程；本地生成 ed25519、只上传公钥；提供 DSH 配置型 bundle。
 - `web/`：Vue 管理台（能力操作 / 能力授权 / 受管资源 / 设备 / DSH 令牌 / 审计）。
@@ -101,8 +102,8 @@ M0 全骨架 → M1 设备面板 → M2 授权链路 → **M3 操作扩展（能
 github:YuanNing-96/device-operate-manager
 ```
 
-在启动 DSH 前导出 `DOM_SERVER_URL` 与 `DOM_MACHINE_TOKEN`（在 DOM Web 中创建DSH 令牌），
-再在 DSH 插件管理中添加该地址；如果安装时进程环境里没有 `DOM_MACHINE_TOKEN`，bundle 配置校验会失败。
+在启动 DSH 前导出 `DOM_SERVER_URL` 与 `DOM_DSH_TOKEN`（在 DOM Web 中创建 DSH 令牌），
+再在 DSH 插件管理中添加该地址；如果安装时进程环境里没有 `DOM_DSH_TOKEN`，bundle 配置校验会失败。
 如果 DSH 运行在容器中、不希望为令牌重建容器，可在挂载的 profile `cordis.patch.yml` 中覆盖
 `dom-mcp` 配置，用 `!!js` 从 profile 内的 token 文件读取令牌，并把 `DOM_PLUGIN_DATA_DIR`
 放到挂载卷；做法和示例见 [docs/arch-chroot-deployment.md](docs/arch-chroot-deployment.md)。

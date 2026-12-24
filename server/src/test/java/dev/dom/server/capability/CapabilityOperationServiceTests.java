@@ -38,15 +38,15 @@ class CapabilityOperationServiceTests {
 	@Test
 	void operationUsesConsentOnlyAfterApprovalAndExactParams() {
 		Setup setup = setup("it.read.", false);
-		AuthPrincipal machine = new AuthPrincipal(AuthPrincipal.Kind.MACHINE,
-			UUID.randomUUID(), null, "machine");
+		AuthPrincipal dsh = new AuthPrincipal(AuthPrincipal.Kind.DSH,
+			UUID.randomUUID(), null, "dsh");
 		AuthPrincipal human = new AuthPrincipal(AuthPrincipal.Kind.HUMAN,
 			UUID.randomUUID(), null, "human");
 		Map<String, Object> params = Map.of("target", "a");
 
-		CapabilityOperationService.OperationView pending = operationService.createMachineOperation(
+		CapabilityOperationService.OperationView pending = operationService.createDshOperation(
 			new CapabilityOperationService.OperationCreateRequest(
-				setup.deviceId(), setup.capabilityKey(), "1.0.0", params, "test"), machine);
+				setup.deviceId(), setup.capabilityKey(), "1.0.0", params, "test"), dsh);
 		assertEquals("pending", pending.status());
 		assertNull(pending.approvalMode());
 
@@ -56,17 +56,17 @@ class CapabilityOperationServiceTests {
 		assertEquals("time_window", approved.approvalMode());
 		assertNotNull(approved.consentId());
 
-		CapabilityOperationService.OperationView auto = operationService.createMachineOperation(
+		CapabilityOperationService.OperationView auto = operationService.createDshOperation(
 			new CapabilityOperationService.OperationCreateRequest(
 				setup.deviceId(), setup.capabilityKey(), "1.0.0", Map.of("target", "a"), "repeat"),
-			machine);
+			dsh);
 		assertEquals("queued", auto.status());
 		assertEquals(approved.consentId(), auto.consentId());
 
-		CapabilityOperationService.OperationView different = operationService.createMachineOperation(
+		CapabilityOperationService.OperationView different = operationService.createDshOperation(
 			new CapabilityOperationService.OperationCreateRequest(
 				setup.deviceId(), setup.capabilityKey(), "1.0.0", Map.of("target", "b"), "different"),
-			machine);
+			dsh);
 		assertEquals("pending", different.status());
 		assertNull(different.consentId());
 
@@ -78,24 +78,24 @@ class CapabilityOperationServiceTests {
 		assertEquals("direct", direct.approvalMode());
 
 		operationService.revokeConsent(approved.consentId(), human);
-		CapabilityOperationService.OperationView afterRevoke = operationService.createMachineOperation(
+		CapabilityOperationService.OperationView afterRevoke = operationService.createDshOperation(
 			new CapabilityOperationService.OperationCreateRequest(
 				setup.deviceId(), setup.capabilityKey(), "1.0.0", Map.of("target", "a"), "after revoke"),
-			machine);
+			dsh);
 		assertEquals("pending", afterRevoke.status());
 	}
 
 	@Test
 	void writeCapabilityRejectsPermanentConsent() {
 		Setup setup = setup("it.write.", true);
-		AuthPrincipal machine = new AuthPrincipal(AuthPrincipal.Kind.MACHINE,
-			UUID.randomUUID(), null, "machine");
+		AuthPrincipal dsh = new AuthPrincipal(AuthPrincipal.Kind.DSH,
+			UUID.randomUUID(), null, "dsh");
 		AuthPrincipal human = new AuthPrincipal(AuthPrincipal.Kind.HUMAN,
 			UUID.randomUUID(), null, "human");
-		CapabilityOperationService.OperationView pending = operationService.createMachineOperation(
+		CapabilityOperationService.OperationView pending = operationService.createDshOperation(
 			new CapabilityOperationService.OperationCreateRequest(
 				setup.deviceId(), setup.capabilityKey(), "1.0.0", Map.of(), "write"),
-			machine);
+			dsh);
 		assertThrows(ApiException.class, () -> operationService.approve(pending.id(),
 			new CapabilityOperationService.ApprovalRequest("permanent", null, null), human));
 		CapabilityOperationService.OperationView single = operationService.approve(pending.id(),
@@ -111,14 +111,14 @@ class CapabilityOperationServiceTests {
 		capabilityService.putGroupPolicy(setup.groupId(), setup.capabilityKey(),
 			new CapabilityService.CapabilityPolicyRequest("allow",
 				Map.of("services", Map.of("allow", List.of("sshd")))), null);
-		AuthPrincipal machine = new AuthPrincipal(AuthPrincipal.Kind.MACHINE,
-			UUID.randomUUID(), null, "machine");
-		assertThrows(ApiException.class, () -> operationService.createMachineOperation(
+		AuthPrincipal dsh = new AuthPrincipal(AuthPrincipal.Kind.DSH,
+			UUID.randomUUID(), null, "dsh");
+		assertThrows(ApiException.class, () -> operationService.createDshOperation(
 			new CapabilityOperationService.OperationCreateRequest(setup.deviceId(), setup.capabilityKey(),
-				"1.0.0", Map.of("services", List.of("nginx")), "blocked"), machine));
-		CapabilityOperationService.OperationView allowed = operationService.createMachineOperation(
+				"1.0.0", Map.of("services", List.of("nginx")), "blocked"), dsh));
+		CapabilityOperationService.OperationView allowed = operationService.createDshOperation(
 			new CapabilityOperationService.OperationCreateRequest(setup.deviceId(), setup.capabilityKey(),
-				"1.0.0", Map.of("services", List.of("sshd")), "allowed"), machine);
+				"1.0.0", Map.of("services", List.of("sshd")), "allowed"), dsh);
 		assertTrue(List.of("pending", "queued").contains(allowed.status()));
 	}
 
@@ -152,12 +152,12 @@ class CapabilityOperationServiceTests {
 	@Test
 	void pendingOperationExpiresAfterApprovalWindow() {
 		Setup setup = setup("it.expiry.", false);
-		AuthPrincipal machine = new AuthPrincipal(AuthPrincipal.Kind.MACHINE, UUID.randomUUID(), null,
-			"machine");
+		AuthPrincipal dsh = new AuthPrincipal(AuthPrincipal.Kind.DSH, UUID.randomUUID(), null,
+			"dsh");
 		AuthPrincipal human = new AuthPrincipal(AuthPrincipal.Kind.HUMAN, UUID.randomUUID(), null, "human");
-		CapabilityOperationService.OperationView pending = operationService.createMachineOperation(
+		CapabilityOperationService.OperationView pending = operationService.createDshOperation(
 			new CapabilityOperationService.OperationCreateRequest(setup.deviceId(), setup.capabilityKey(),
-				"1.0.0", Map.of(), "expiry test"), machine);
+				"1.0.0", Map.of(), "expiry test"), dsh);
 		assertEquals("pending", pending.status());
 		assertNotNull(pending.expiresAt());
 		jdbc.update("UPDATE capability_operations SET expires_at = ? WHERE id = ?",

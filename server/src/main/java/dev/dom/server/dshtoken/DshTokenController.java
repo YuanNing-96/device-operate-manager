@@ -1,4 +1,4 @@
-package dev.dom.server.machine;
+package dev.dom.server.dshtoken;
 
 import java.util.List;
 import java.util.UUID;
@@ -15,24 +15,24 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/machine-identities")
-public class MachineIdentityController {
+@RequestMapping("/api/dsh-tokens")
+public class DshTokenController {
 
-	private final MachineIdentityService service;
+	private final DshTokenService service;
 
-	public MachineIdentityController(MachineIdentityService service) {
+	public DshTokenController(DshTokenService service) {
 		this.service = service;
 	}
 
 	@PostMapping
-	public MachineIdentityService.CreatedIdentity create(@RequestBody CreateRequest request,
+	public DshTokenService.CreatedDshToken create(@RequestBody CreateRequest request,
 			Authentication authentication) {
 		AuthPrincipal principal = AuthGuards.human(authentication);
 		return service.create(principal.id(), request.name());
 	}
 
 	@GetMapping
-	public List<MachineIdentityService.MachineIdentityView> list() {
+	public List<DshTokenService.DshTokenView> list() {
 		return service.list();
 	}
 

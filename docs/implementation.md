@@ -63,7 +63,7 @@ cd web
 npm run dev
 ```
 
-本机已有管理员 `admin`、本机测试设备、机器身份与管理员会话，凭据只保存在 `.agent/`（gitignored），不要复制进文档、日志或提交。
+本机已有管理员 `admin`、本机测试设备、DSH 令牌与管理员会话，凭据只保存在 `.agent/`（gitignored），不要复制进文档、日志或提交。
 
 ### 2.3 构建与测试
 
@@ -86,7 +86,7 @@ cd mcp-plugin
 npm run build
 # 冒烟（使用本机管理员 + DSH 令牌，变量只存在环境里）
 DOM_SERVER_URL=http://127.0.0.1:8080 \
-DOM_ADMIN_TOKEN="$(...)" DOM_MACHINE_TOKEN="$(...)" \
+DOM_ADMIN_TOKEN="$(...)" DOM_DSH_TOKEN="$(...)" \
 DOM_PLUGIN_DATA_DIR="$PWD/../.agent/plugin-data" node smoke.mjs
 ```
 
@@ -95,9 +95,9 @@ DOM_PLUGIN_DATA_DIR="$PWD/../.agent/plugin-data" node smoke.mjs
 ### 3.1 认证与身份
 
 - 首次启动生成一次性 setup token 文件（默认 `server/data/setup-token`，可用 `DOM_SETUP_TOKEN_FILE` 覆盖）；创建管理员后删除。
-- M2 用**服务端不透明 token + SHA-256 哈希存储**，前缀区分人类（`dom_h_`）、机器（`dom_m_`）、设备（`dom_d_`）。人类密码 BCrypt。
-- `client_sessions` / `machine_identities` 保存会话和机器身份；支持登出、DSH 令牌吊销。
-- 权限：`/api/machine/**` 只允许 MACHINE；`/api/requests|keys|devices|machine-identities|pairing-codes|audit` 与 `/api/auth/me|logout` 只允许 HUMAN。机器不能审批。
+- M2 用**服务端不透明 token + SHA-256 哈希存储**，前缀区分人类（`dom_h_`）、DSH（`dom_dsh_`）、设备（`dom_d_`）；既有 `dom_m_` DSH 令牌前缀仍兼容。人类密码 BCrypt。
+- `client_sessions` / `dsh_tokens` 保存会话和 DSH 令牌；支持登出、DSH 令牌吊销。V10 将 `machine_identities` 重命名为 `dsh_tokens` 并迁移旧存储值；旧 `dom_m_` 令牌前缀仍兼容。
+- 权限：`/api/dsh/**` 只允许 DSH；`/api/requests|keys|devices|dsh-tokens|pairing-codes|audit` 与 `/api/auth/me|logout` 只允许 HUMAN。DSH 令牌不能审批。
 - 设备通过配对码注册，得到 device token，并连接 `/ws/agent`；握手要求 `X-Protocol-Version: 1`。
 - **M2 暂未做** TOTP、JWT/refresh、各端会话数限制、登录历史完整策略；这些留给后续阶段。
 
@@ -109,7 +109,7 @@ DOM_PLUGIN_DATA_DIR="$PWD/../.agent/plugin-data" node smoke.mjs
 4. Agent 以 `dom:<keyId>` 为标记，只增删自己管理的行；条目形如：
    `restrict,pty,expiry-time="YYYYMMDDTHHMMSSZ" ssh-ed25519 AAAA... dom:<keyId>`
    保留用户原有 authorized_keys 行；拒绝 symlink；写前登记逆操作日志，最后一把密钥删除时清理本 Agent 创建的空文件/目录。
-5. 三种结束方式：人类主动吊销、DSH 令牌主动吊销、到期任务自动吊销。机器身份吊销会级联吊销该身份当前 active 的密钥。
+5. 三种结束方式：人类主动吊销、DSH 令牌主动吊销、到期任务自动吊销。DSH 令牌吊销会级联吊销该身份当前 active 的密钥。
 6. 吊销/到期成功后才把 `ssh_keys.status` 置 `revoked/expired`；`authorized_keys` 中键条目被移除。**不会中断已经建立的 SSH 会话**（密钥只阻止新登录）。
 
 ### 3.3 状态机
@@ -118,13 +118,13 @@ DOM_PLUGIN_DATA_DIR="$PWD/../.agent/plugin-data" node smoke.mjs
 
 - 待审批申请有 600 秒审批窗口；TTL 在创建时校验。
 - 到期/到期清理由服务端定时任务触发；Agent 离线时操作留在队列，上线后执行。
-- 审计动作包括 `access_request.created/approved/rejected`、`key.installed/revoked/expired/removed`、`machine_identity.revoked` 等；`/api/audit` 提供最近 200 条只读视图。
+- 审计动作包括 `access_request.created/approved/rejected`、`key.installed/revoked/expired/removed`、`dsh_token.revoked` 等；`/api/audit` 提供最近 200 条只读视图。
 
 ### 3.4 HTTP / WS 面
 
 - 认证：`GET /api/auth/status`、`POST /api/auth/setup|login|logout`、`GET /api/auth/me`。
-- 人类：`/api/devices`（列表/编辑）、`/api/pairing-codes`、`/api/requests`（列表/详情/approve/reject）、`/api/keys`（列表/revoke）、`/api/machine-identities`（创建/列表/吊销）、`/api/audit`。
-- 机器：`/api/machine/devices`、`/api/machine/access-requests`（创建/查询）、`/api/machine/keys`（列表/吊销）。
+- 人类：`/api/devices`（列表/编辑）、`/api/pairing-codes`、`/api/requests`（列表/详情/approve/reject）、`/api/keys`（列表/revoke）、`/api/dsh-tokens`（创建/列表/吊销）、`/api/audit`。
+- DSH：`/api/dsh/devices`、`/api/dsh/access-requests`（创建/查询）、`/api/dsh/keys`（列表/吊销）。
 - Agent：`POST /api/agent/enroll`；WS `/ws/agent`。
 - 每个 Agent WS 消息带 `protocolVersion`、`type`、`id`、`payload`；服务端接受心跳、inventory、命令结果，向 Agent 发送 install/remove 命令。
 
@@ -161,7 +161,7 @@ DOM_PLUGIN_DATA_DIR="$PWD/../.agent/plugin-data" node smoke.mjs
 - `ntfy`、TOTP、JWT/refresh、会话数限制、登录历史在 M3/后续；当前不存在自动推送。
 - podman compose、nginx 配置、容器镜像、TLS 脚本未实跑（本机无 podman / nginx）。
 - Avalonia 桌面骨架已编译并启动，但尚未接入 API、未做交互验收；Android 头未建立。
-- `mcp-plugin/dsh-bundle/` 未安装到用户 DSH profile；只提供配置。安装前需要设置 `DOM_MACHINE_TOKEN`。
+- `mcp-plugin/dsh-bundle/` 未安装到用户 DSH profile；只提供配置。安装前需要设置 `DOM_DSH_TOKEN`。
 - DSH 令牌吊销会级联 active 密钥，但不会主动清理该身份遗留的 pending 申请；到期任务会处理（后续可补）。
 - 现有运行中的 SSH 会话不会因撤销被踢；如需要强制下线，M4 再做。
 - 服务端 REST 尚无统一 `/api/v1` 版本前缀；WS 协议版本已带。
@@ -202,7 +202,7 @@ DOM_PLUGIN_DATA_DIR="$PWD/../.agent/plugin-data" node smoke.mjs
 | 真机安装（2026-12-24） | CachyOS / Linux 7.3.9 / Python 3.14.10 / systemd 262.3 / bwrap 0.13.1；用户以 root 执行 provision 脚本，Agent 安装、配对、helper 信任写入与 systemd 服务启动成功；设备 online |
 | 真机只读能力 | `service.status` 经 `capability_command` 下发，Agent 验签/验许可后在真实 bwrap 中执行 `systemctl show`；操作单 `succeeded`，结果 `inactive/dead`（临时单元未启动时）与 `active/running`（启动后）均正确 |
 | 真机写能力 | `service.control` 的 `start/restart/stop` 均经离线 root helper 执行成功；`restart` 前后 `MainPID` 由 41017 变为 41032；临时单元最终 `inactive/dead` |
-| 真机审批同意 | 机器身份创建后请求为 `pending`；人工批准 `time_window` 300 秒后执行成功；同参数再次请求复用同意自动执行；撤销后同参数回到 `pending` 并被拒绝。只读 `service.status` 使用 `permanent` 同意同样可复用，随后已撤销 |
+| 真机审批同意 | DSH 令牌创建后请求为 `pending`；人工批准 `time_window` 300 秒后执行成功；同参数再次请求复用同意自动执行；撤销后同参数回到 `pending` 并被拒绝。只读 `service.status` 使用 `permanent` 同意同样可复用，随后已撤销 |
 | 真机 helper 权限 | `/var/lib/dom-helper`、`versions` 均为 `root:root 700`；`used-permits.json` 为 `root:root 600`；`service.control/1.0.0/bin/run.sh` 为 `root:root 500`；清理前已消费 3 个 permitId，正好对应 start/restart/stop；Agent 侧 `service.status` 缓存文件为 `dom-agent:dom-agent 500` |
 | 真机回退 | `uninstall.sh --yes --remove-staging` 后复核：`/opt/dom-agent`、`/etc/dom-agent`、`/var/lib/dom-agent`、`/var/lib/dom-helper`、helper、sudoers、systemd unit、临时 `dom-m3-smoke.service`、`/tmp` 暂存文件与 `~/dom-m3-stage` 全部不存在；`dom-agent` 用户不存在；`authorized_keys` 仍为 1 行且 0 行 DOM 标记；无 DOM 单元或进程 |
 
@@ -225,8 +225,8 @@ DOM_PLUGIN_DATA_DIR="$PWD/../.agent/plugin-data" node smoke.mjs
 
 ### 8.2 M2 专用链路移除
 
-- 服务端删除 `AccessController` / `AccessService` / `MachineAccessController` / `SshPublicKeys` 与旧 `OperationService`；新增 `/api/resources`（人类）与 `/api/machine/resources`（机器）及 `POST .../{id}/revoke`。
-- Flyway V9 删除 `access_requests`、`ssh_keys`、`operations`；机器身份吊销改为级联撤销其所属受管资源。
+- 服务端删除 `AccessController` / `AccessService` / `MachineAccessController` / `SshPublicKeys` 与旧 `OperationService`；新增 `/api/resources`（人类）与 `/api/dsh/resources`（DSH）及 `POST .../{id}/revoke`。
+- Flyway V9 删除 `access_requests`、`ssh_keys`、`operations`；DSH 令牌吊销改为级联撤销其所属受管资源。
 - Agent 删除 `key_manager.py` / `state.py` / `authorized_keys.py` 与旧 `command` 消息路径；只保留通用能力命令与 journal 幂等。
 - Web 删除“待审批 / 密钥”旧页签与组件，新增“能力操作 / 能力授权 / 受管资源”页；插件新增通用 M3 工具，`dom_request_access` 等便利工具改为调用 `authorized_keys.set` 能力并等待资源生效。
 - 部署文档与 helper 配置说明同步：`allowed_ssh_users` 仍由 `authorized_keys.*` 能力脚本读取并校验。

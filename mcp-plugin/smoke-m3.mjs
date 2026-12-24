@@ -3,10 +3,10 @@ import { getDefaultEnvironment, StdioClientTransport } from "@modelcontextprotoc
 
 const apiUrl = process.env.DOM_SERVER_URL || "http://127.0.0.1:8080";
 const adminToken = process.env.DOM_ADMIN_TOKEN;
-const machineToken = process.env.DOM_MACHINE_TOKEN;
+const dshToken = process.env.DOM_DSH_TOKEN;
 const deviceName = process.env.DOM_M3_DEVICE;
-if (!adminToken || !machineToken || !deviceName) {
-  throw new Error("DOM_ADMIN_TOKEN, DOM_MACHINE_TOKEN and DOM_M3_DEVICE are required");
+if (!adminToken || !dshToken || !deviceName) {
+  throw new Error("DOM_ADMIN_TOKEN, DOM_DSH_TOKEN and DOM_M3_DEVICE are required");
 }
 const capabilityKey = process.env.DOM_M3_CAPABILITY || "service.status";
 const params = JSON.parse(process.env.DOM_M3_PARAMS || '{"services":["sshd"]}');
@@ -29,11 +29,11 @@ const transport = new StdioClientTransport({
   env: {
     ...getDefaultEnvironment(),
     DOM_SERVER_URL: apiUrl,
-    DOM_MACHINE_TOKEN: machineToken,
+    DOM_DSH_TOKEN: dshToken,
     DOM_PLUGIN_DATA_DIR: process.env.DOM_PLUGIN_DATA_DIR || "/tmp/dom-m3-plugin-data",
   },
 });
-const client = new Client({ name: "dom-m3-smoke", version: "0.1.0" });
+const client = new Client({ name: "dom-m3-smoke", version: "0.2.0" });
 await client.connect(transport);
 
 const capabilityResult = decode(
