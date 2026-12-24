@@ -1,6 +1,6 @@
 # Arch Linux ARM chroot 真实部署记录（M3.5）
 
-> **版本**：v1.3 · **日期**：2026-12-24
+> **版本**：v1.4 · **日期**：2026-12-24
 > **验证目标**：Android 内核上的 Arch Linux ARM aarch64 chroot；无 systemd，根文件系统带 `nosuid`。
 > 本文使用 `dom.example.com`、`target.example.com` 作为占位；实际域名、设备名和令牌只保存在部署环境。
 
@@ -157,3 +157,10 @@ Agent enroll 的 SSH 字段：
 - MySQL `root@localhost` 的初始空密码已替换为随机密码；凭据只保存在目标机 `/opt/dom/mysql-root.env`（`0600 root:root`），不写入文档或笔记；
 - 控制面已做一次完整冷启动：停止 133 秒、启动 313 秒，nginx 自动启动，`/healthz` 返回 `database=true`，HTTPS 200，Agent 重新 `online`；
 - Web 管理台已将“机器令牌”统一为“DSH 令牌”，设备页和配对码名称不变；生产静态资源已替换，验证线上 JS 含 5 处新名称、0 处旧名称。
+
+## 7. DSH 内部命名迁移部署（2026-12-24 晚）
+
+- 代码基线为 main 的 `1d1f0be`；DSH 插件版本 `0.2.0`，profile 以完整提交固定在 GitHub 远程 spec 上。安装后 HMR 重启 MCP；profile 环境变量从 `DOM_MACHINE_TOKEN` 切换到 `DOM_DSH_TOKEN`，切换时短暂同时保留，验证后删除旧变量。
+- 服务端和 Web 切换前已备份数据库、旧 jar 和旧 Web。服务端启动后 Flyway 最新版本为 10；`dsh_tokens` 保留原令牌，操作、资源和审计中的旧 `machine` 存储值已转为 `dsh`；旧 `dom_m_` 令牌前缀仍可认证。
+- 线上验证：`/healthz` 返回 `database=true`；Web 加载新脚本 `index-CAvGxRZA.js`，含 `/api/dsh-tokens` 与 `DOM_DSH_TOKEN`；DSH 插件 `dom_list_devices` 返回在线设备，`dom_list_operations` 返回的 `requesterType` 为 `dsh`；调用后 `dsh_tokens.last_used_at` 非空。
+- 服务端 22 条测试、本地 API smoke、Web 与插件构建均在切换前通过。回退材料保存在目标机 `/opt/dom/backup-20261224/`；本次验证成功，未触发回退。

@@ -1,6 +1,6 @@
 # 设备操作管理工具（DOM）— 交接文档
 
-> **版本**：v1.17 · **编写日期**：2026-12-24（Asia/Shanghai）
+> **版本**：v1.18 · **编写日期**：2026-12-24（Asia/Shanghai）
 > **交付对象**：接手后续**无人值守开发**的其他会话
 > **项目目录**：`device-operate-manager`
 > **沟通语言**：中文
@@ -27,6 +27,7 @@
 | 2026-12-24 | v1.15 | 加固 MySQL root 空密码；完成控制面冷启动验证，nginx 自动启动、Agent 自动重连 |
 | 2026-12-24 | v1.16 | Web 命名：机器令牌统一为 DSH 令牌；记录 I-12/I-15/I-16/I-17 的暂缓决定与后续设计方向 |
 | 2026-12-24 | v1.17 | 内部命名统一为 DSH：API、权限角色、类名、数据库表、环境变量和存储值；新增 V10 迁移；插件版本 0.2.0；修复 DSH 令牌 last_used_at 未更新 |
+| 2026-12-24 | v1.18 | 内部 DSH 命名迁移上线：V10、Web、插件 0.2.0 与 profile 环境变量切换完成；线上验证通过 |
 
 ---
 
@@ -102,7 +103,7 @@
 - 解决了该环境的几个部署问题：`runuser` 的 PAM/session-keyring 错误、MySQL 客户端的 `libncurses.so.6`、首次 Spring Boot 启动约 168 秒导致 60 秒健康检查超时、根文件系统 `nosuid` 导致 sudo/setuid 无法提权。
 - Agent 保持 `dom-agent` 用户；新增 root `dom-helperd` 通过 `/run/dom-helper.sock` 接收签名请求，避免 setuid。无 systemd 时使用 `start-agent.sh` / `stop-agent.sh` / `status-agent.sh`。
 - 2026-12-24 晚联调：`/opt` 属主已修正为 `root:root`；目标机 Agent 启停脚本已同步到仓库版本，并实际执行停止/启动，Agent 与 helperd 恢复运行、设备重新在线；`start-control.sh` 已替换为 300 秒健康等待版本，并完成冷启动验证，nginx 自动启动；MySQL root 初始空密码已设置随机密码，凭据仅保存于目标机 `/opt/dom/mysql-root.env`（`0600 root:root`）；为后续联调新增了 24 小时直接 SSH root 授权。用户已确认健康等待保持 300 秒，不提高到 600 秒。
-- Web 管理台的“机器令牌”已统一为“DSH 令牌”；设备页和配对码名称不变；生产 Web 已重新构建部署并验证。内部 API 路径、数据库表、类型、权限角色和 `DOM_DSH_TOKEN` 环境变量也已统一为 DSH；旧 `dom_m_` 令牌前缀仍兼容。
+- Web 管理台的“机器令牌”已统一为“DSH 令牌”；设备页和配对码名称不变；生产 Web 已重新构建部署并验证。内部 API 路径、数据库表、类型、权限角色和 `DOM_DSH_TOKEN` 环境变量也已统一为 DSH；2026-12-24 晚完成线上切换：服务端 V10、Web 与插件 0.2.0 上线，旧 `dom_m_` 令牌前缀仍兼容；验证见 `docs/arch-chroot-deployment.md` §7。
 - 已通过 DSH 发起 `authorized_keys.set` 请求、Web 审批、Agent root helperd 写入临时公钥，并从 DSH 主机以 `root` SSH 登录目标机；撤销后资源清理成功。`authorized_keys.remove` 的清理结果以服务端资源状态确认，未再做旧私钥登录拒绝复测。
 - 遗留问题见 `docs/known-issues.md`；当前暂缓的项包括无 systemd 目标上的服务能力、`ssh_user` 多用户选择与切换普通 SSH 用户，以及缺少 `hostname` 命令（决定不处理）。
 - 本轮真实部署覆盖了 §0.4 的一部分“未验证”边界：DSH 插件真实安装、root SSH 登录、nginx/HTTPS 与授权密钥真机链路；`service.status`/`service.control` 在该目标上因无 systemd 仍不可用。

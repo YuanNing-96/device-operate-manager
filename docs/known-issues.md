@@ -1,6 +1,6 @@
 # M3.5 部署联调已知问题
 
-> **版本**：v1.5 · **日期**：2026-12-24
+> **版本**：v1.6 · **日期**：2026-12-24
 > 记录真实部署与首轮联调中发现的问题。完成一项后更新状态并保留下方历史。
 > 相关部署记录：[arch-chroot-deployment.md](arch-chroot-deployment.md)。
 
@@ -29,6 +29,8 @@
 | I-11 | 目标机 Agent 启停脚本落后：`stop-agent.sh` 第 30 行 `done` 语法错误；`start-agent.sh` 仍是旧启动顺序。 | 已备份旧脚本到 `/opt/dom-agent/backup-20261224/`，同步仓库当前版本并通过 `bash -n`；受控执行 `stop-agent.sh` → `start-agent.sh` 成功，Agent 与 helperd 均运行，DOM 设备状态重新为 `online`。 |
 | I-13 | MySQL root 是 `--initialize-insecure` 创建的，初始密码为空。 | 已确认 `root@localhost` 初始空密码可通过 socket 与 TCP 登录；已设置随机强密码，凭据仅保存在目标机 `/opt/dom/mysql-root.env`（`0600 root:root`）。验证空密码 socket/TCP 均被拒绝、密码 socket 登录成功；冷启动后密码仍有效，DOM `healthz` 返回 `database=true`。 |
 | I-14 | Web 的“设备”和“机器令牌”命名容易混淆。 | 用户确认“设备”页与配对码不改，仅将“机器令牌”统一为“DSH 令牌”。已改 Web 页签、令牌页标题/空态、审计说明、受管资源所有者标签并同步文档；生产 Web 已重新构建部署。线上 JS 验证含 5 处 `DSH 令牌`、0 处旧名称。内部 API 路径、数据库表、`DshToken` 类和 `DOM_DSH_TOKEN` 环境变量另行统一，见 I-18。 |
+| I-18 | 代码内部曾使用 machine 命名（接口路径、权限角色、类型/类名、数据库表、环境变量和存储值）。 | 已统一为 DSH：`/api/dsh-tokens`、`/api/dsh/**`、`DSH` 权限、`DshToken` 类、`dsh_tokens` 表、`DOM_DSH_TOKEN` 环境变量和 `dsh` 存储值。2026-12-24 晚已上线：V10 迁移在生产应用（Flyway 最新版本 10），`dsh_tokens` 保留原令牌，操作/资源/审计存储值已转为 `dsh`；新服务端、Web 与插件 0.2.0 已切换，profile 环境变量只保留 `DOM_DSH_TOKEN`。线上验证 `dom_list_devices` 与 `dom_list_operations` 正常，requesterType 为 `dsh`。旧 `dom_m_` 令牌前缀仍兼容。 |
+| I-19 | DSH 令牌的 `last_used_at` 一直为空。 | 根因是 `AuthService` 更新时直接传 UUID 而非字符串；已改为传字符串，并新增 `AuthServiceTests` 覆盖新旧令牌前缀和 `last_used_at` 更新。22 条服务端测试通过；线上调用新接口后 `dsh_tokens.last_used_at` 已非空。 |
 
 ## 未解决 / 待验证 / 待讨论 / 暂缓
 
@@ -38,5 +40,3 @@
 | I-15 | 暂缓 | `ssh_user` 同时是设备默认信息和 `authorized_keys.set` 能力参数；`ssh_host`/`ssh_port` 是设备连接元数据，不在能力 schema 中。 | 用户明确 `ssh_user` 应作为能力参数，让 DSH 按任务选择 root 或普通用户；这需要结构调整，和 I-17 一起后置。 |
 | I-16 | 暂缓 | 目标机没有 `hostname` 命令。 | 用户决定暂不处理，不安装 `inetutils`；排查时可用 `uname -n`。 |
 | I-17 | 暂缓 | SSH 先用 `root` 用户联调。 | 与 I-15 一起设计后再切普通用户；当前继续用 root SSH 完成联调。 |
-| I-18 | 待验证 | 代码内部仍使用 machine 命名（接口路径、权限角色、类型/类名、数据库表、环境变量和存储值）。 | 已改为 DSH 命名：`/api/dsh-tokens`、`/api/dsh/**`、`DSH` 权限、`DshToken` 类、`dsh_tokens` 表、`DOM_DSH_TOKEN` 环境变量和 `dsh` 存储值；新增 V10 迁移，旧 `dom_m_` 令牌前缀仍兼容。Server 22 条测试通过，本地 API smoke 验证新路径/权限/令牌创建，Web 与插件构建通过；待推送后更新插件并部署线上。 |
-| I-19 | 待验证 | DSH 令牌的 `last_used_at` 一直为空。 | 根因是 `AuthService` 更新时直接传 UUID 而非字符串；已改为传字符串，并新增 `AuthServiceTests` 覆盖新旧令牌前缀和 `last_used_at` 更新。Server 22 条测试通过；待部署验证。 |
