@@ -55,6 +55,33 @@ github:YuanNing-96/device-operate-manager
 3. 在 DSH 插件管理中添加上述仓库地址。仓库已包含构建好的 `mcp-plugin/dist/`，
    安装时不需要再构建。
 
+### 不使用 Docker 环境变量的本地方案
+
+如果 DSH 运行在容器中，改容器 `environment` 需要重建容器，可以把令牌放到**挂载的
+DSH profile** 内，并在 profile 的 `cordis.patch.yml` 中覆盖 `dom-mcp` 行：
+
+```yaml
+- id: dom-mcp
+  name: '@deepseek-ai/dsh-mcp-client'
+  config:
+    serverName: dom
+    transport: stdio
+    command: node
+    args:
+      - /path/to/profile/node_modules/device-operate-manager/mcp-plugin/dist/index.js
+    cwd: /path/to/profile/node_modules/device-operate-manager/mcp-plugin
+    env:
+      DOM_SERVER_URL: https://dom.example.com
+      DOM_MACHINE_TOKEN: !!js "process.getBuiltinModule('node:fs').readFileSync('/path/to/profile/dom-token.cfg','utf8').trim()"
+      DOM_PLUGIN_DATA_DIR: /path/to/dom-plugin-data
+    failOnStartupError: true
+```
+
+- `dom-token.cfg` 只写机器令牌，权限 0600；
+- `DOM_PLUGIN_DATA_DIR` 应位于挂载卷，插件生成的 SSH 私钥才不会随容器重建丢失；
+- DSH 的 web profile 启用 HMR 时会监听 profile patch；修改后无需重建容器。实际路径和验证方式见
+  [docs/arch-chroot-deployment.md](../docs/arch-chroot-deployment.md)。
+
 `dsh-bundle/` 仍保留为本地开发/手动配置方式。插件不会修改你的 DSH profile；
 这一步由你决定何时接入。本地验证可用 `smoke.mjs`（授权密钥流程）与
 `smoke-m3.mjs`（通用能力操作）；两者都需要设置文件顶部列出的环境变量。

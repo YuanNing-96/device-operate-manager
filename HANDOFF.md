@@ -1,6 +1,6 @@
 # 设备操作管理工具（DOM）— 交接文档
 
-> **版本**：v1.12 · **编写日期**：2026-12-24（Asia/Shanghai）
+> **版本**：v1.13 · **编写日期**：2026-12-24（Asia/Shanghai）
 > **交付对象**：接手后续**无人值守开发**的其他会话
 > **项目目录**：`device-operate-manager`
 > **沟通语言**：中文
@@ -22,6 +22,7 @@
 | 2026-12-24 | v1.10 | 确认单仓库结构；许可证采用 AGPL-3.0-NC（AGPLNC-1.1 同名演进版），开始开源前整理 |
 | 2026-12-24 | v1.11 | 清理公开文档中的本机路径与测试主机标识；已删除旧 Git 历史并重建干净仓库 |
 | 2026-12-24 | v1.12 | 全仓库更名为 DOM；包名、环境变量、数据库、服务名、DSH 工具名与 authorized_keys 标记迁移；仓库名 device-operate-manager |
+| 2026-12-24 | v1.13 | 记录 Arch Linux ARM chroot 真实部署、DSH profile 本地配置、无 systemd/nosuid Agent helperd 与首轮授权链路验证 |
 
 ---
 
@@ -33,6 +34,8 @@
    - `docs/implementation.md`（夜班实现、运行命令、验证证据、未验证边界）
    - `docs/collaboration-notes.md`（协作约定 + 完整决策表 + 开放问题）
    - `docs/backlog.md`（一期不做、以后可能做的点子）
+   - `docs/arch-chroot-deployment.md`（真实 chroot 部署与无 systemd/nosuid 适配）
+   - `docs/known-issues.md`（部署联调已知问题）
    - `arch.fig.json`（架构图唯一源文件）；渲染结果在 `out/arch.html`
    - `git log --oneline` 和 `git status`
 3. **无人值守开发原则**：
@@ -87,6 +90,16 @@
 4. **M4 及后续**：等 M3.5 结束再讨论范围。
 
 详细工作包与启动前待确认项见 `docs/m3.5-plan.md`。2026-12-24 12:04 进一步确认：许可证用 AGPL-3.0 + NO CLAUDE 附加限制（非 OSI 标准开源）；Avalonia 审批端纳入方向；插件从 GitHub 远程安装；由用户在其他机器上部署，M3.5 不用 podman，使用 nginx 反向代理；首轮不单独做真机复验，直接在真实部署联调中处理问题。2026-12-24 12:16 确认：仓库先用单仓库 monorepo；许可证采用 chuyiyue/AGPLNC 的 AGPL-3.0-NC（曾名 AGPLNC-1.1）；以后需要时再按端拆分，届时可保留本仓库做插件仓库。
+
+### 0.7 2026-12-24 真实部署与首轮联调
+
+- 在 Arch Linux ARM aarch64 chroot（无 systemd、根文件系统 f2fs 挂载 `nosuid`）上部署了控制面、MySQL、nginx 和第一台 Agent（与控制面同机）。
+- DSH 插件通过 GitHub 远程安装；没有修改 Docker `environment`。令牌放在挂载的 profile 内，通过 `cordis.patch.yml` 的 `dom-mcp` 覆盖读取；`DOM_PLUGIN_DATA_DIR` 也在挂载卷。web profile HMR 热加载。详见 `docs/arch-chroot-deployment.md`。
+- 解决了该环境的几个部署问题：`runuser` 的 PAM/session-keyring 错误、MySQL 客户端的 `libncurses.so.6`、首次 Spring Boot 启动约 168 秒导致 60 秒健康检查超时、根文件系统 `nosuid` 导致 sudo/setuid 无法提权。
+- Agent 保持 `dom-agent` 用户；新增 root `dom-helperd` 通过 `/run/dom-helper.sock` 接收签名请求，避免 setuid。无 systemd 时使用 `start-agent.sh` / `stop-agent.sh` / `status-agent.sh`。
+- 已通过 DSH 发起 `authorized_keys.set` 请求、Web 审批、Agent root helperd 写入临时公钥，并从 DSH 主机以 `root` SSH 登录目标机；撤销后资源清理成功。`authorized_keys.remove` 的清理结果以服务端资源状态确认，未再做旧私钥登录拒绝复测。
+- 遗留问题见 `docs/known-issues.md`；其中重点包括 `/opt` 的 10514 属主残留、目标机旧 `start-control.sh`、无 systemd 目标上的服务能力、MySQL root 初始密码、目标机 Agent 启停脚本版本、Web 命名与 SSH 连接元数据放置位置。
+- 本轮真实部署覆盖了 §0.4 的一部分“未验证”边界：DSH 插件真实安装、root SSH 登录、nginx/HTTPS 与授权密钥真机链路；`service.status`/`service.control` 在该目标上因无 systemd 仍不可用。
 
 ---
 
@@ -172,11 +185,12 @@ device-operate-manager/
 
 ### 2.2 git 状态
 
-- 分支：`main`，无 remote。
+- 分支：`main`；`origin` 已配置（GitHub `YuanNing-96/device-operate-manager`）。
 - 旧开发历史已删除；当前仓库从新的公开基线开始。
 - 接手前先 `git status` 确认工作区干净。
-- 本地 git 身份：`DOM Developer <dom@local>`。
-- `.gitignore`：`node_modules/`、`target/`、`__pycache__/`、`*.pyc`、`.env`、`.dist/`、`.agent/`、`.tools/`、`.venv/`、`dist/`、`build/`、`data/`、`deploy/secrets/`、`backups/`、`client/**/bin|obj/`、`out/*.receipt.json`。
+- 本地 git 身份：`YuanNingAgent <sxyn_749@163.com>`。
+- `.gitignore`：`node_modules/`、`target/`、`__pycache__/`、`*.pyc`、`.env`、`.dist/`、`.agent/`、`.tools/`、`.venv/`、`dist/`、`build/`、`data/`、`deploy/secrets/`、`backups/`、`client/**/bin|obj/`、`out/*.receipt.json`、以及生成的控制面/Agent 部署包（`out/dom-deploy*`、`out/dom-agent-deploy*`）。
+- 2026-12-24 真实部署适配提交：`21a7fe0 feat(agent): support no-systemd and nosuid deployments`；之后的文档与问题清单提交见 `git log`。本次提交尚未推送。
 
 ### 2.3 架构图（v6）
 

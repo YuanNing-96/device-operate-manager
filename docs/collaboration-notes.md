@@ -2,7 +2,7 @@
 
 > 记录人机协作的工作流约定与设计原则。持续更新。
 
-**版本**：v1.8 · **最后更新**：2026-12-24
+**版本**：v1.9 · **最后更新**：2026-12-24
 
 ### 修订历史
 
@@ -17,6 +17,7 @@
 | 2026-12-24 | v1.6 | 记录真机 M3 验证：bwrap、root helper、systemd 服务能力、审批同意复用与卸载清理 |
 | 2026-12-24 | v1.7 | 记录 M3 插件/Web 接入、通用资源 TTL/清理与 M2 专用密钥链路迁移/移除的决策和验证边界 |
 | 2026-12-24 | v1.8 | 完成全仓库更名为 DOM；明确仓库名 device-operate-manager |
+| 2026-12-24 | v1.9 | 记录真实 chroot 部署、DSH profile 本地配置、nosuid 环境的 root helperd 方案及待讨论项 |
 
 ### 2026-12-24 M3 收尾与 M2 迁移决策
 
@@ -156,3 +157,17 @@
 - [ ] 真实 GPU 采集验证（NVIDIA / AMD）
 - [ ] 会话超限策略：无人值守默认 **A（拒绝新登录）**，待用户确认
 - [ ] 手机轻量 Agent 深度：无人值守默认「状态上报 + 接收虚拟麦克风会话指令」，待用户确认
+
+## 2026-12-24 部署联调新增决策与待讨论
+
+### 已实施
+- **DSH 插件本地配置**：DSH 容器不通过 Docker `environment` 传令牌；令牌放在挂载的 profile 目录内，通过 `cordis.patch.yml` 的 `dom-mcp` 覆盖用 `!!js` 读取文件。插件数据目录也必须放在挂载卷。web profile 使用 HMR，修改 profile 配置不需要重建容器。实际部署记录见 `docs/arch-chroot-deployment.md`。
+- **nosuid 环境的 root helper**：目标机根文件系统为 f2fs 且挂载 `nosuid`，`sudo`/setuid 无法提权。Agent 仍以 `dom-agent` 运行；`dom-helperd` 由 root 启动并通过 `/run/dom-helper.sock` 接收已签名请求，Agent 不获得 root。该路径已通过真实 `authorized_keys.set` → root SSH 登录验证。
+- **无 systemd 安装**：Agent 安装包增加手动启停脚本；无 systemd 时跳过 systemd unit。首次 `authorized_keys.set/remove` 真机链路与资源撤销清理验证通过。
+
+### 待讨论
+- Web 上“设备”（设备接入）和“机器令牌”（给 DSH 的令牌）名称容易混淆；用户建议改为“设备令牌”和“DSH 令牌”，暂不改代码。
+- `ssh_user` 同时是 `authorized_keys.set` 能力参数和设备默认连接信息；`ssh_host`/`ssh_port` 是设备连接元数据，不属于能力参数。是否调整边界留待后续讨论。
+- 无 systemd 目标上的 `service.status` / `service.control` 目前不可用；如需支持，需要另定执行方式。
+
+部署联调已发现问题的完整清单见 `docs/known-issues.md`。

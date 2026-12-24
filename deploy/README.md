@@ -6,6 +6,9 @@
 > M3.5 联调阶段暂不使用 podman；实际部署按目标机器的 nginx 反向代理方式执行。
 > 本目录的 podman 编排保留为后续可选方案。
 
+Arch Linux ARM chroot（无 systemd / nosuid）的真实部署记录见
+[docs/arch-chroot-deployment.md](../docs/arch-chroot-deployment.md)。
+
 ## 1. 准备
 
 ```bash

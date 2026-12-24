@@ -1,6 +1,6 @@
 # DOM 最小闭环实现说明（2026-12-21 夜班 + 2026-12-23 真机验证）
 
-> **版本**：v1.5 · **最后更新**：2026-12-24
+> **版本**：v1.6 · **最后更新**：2026-12-24
 > 本文记录 2026-12-21 无人值守夜班落地的 M0 骨架、M1/M2 最小闭环，以及 2026-12-23 在真机上的实机验证与回退结果。
 
 ### 修订历史
@@ -13,6 +13,7 @@
 | 2026-12-24 | v1.3 | 补充真机 M3 验证：真实 bwrap、root helper、systemd 服务能力、机器审批同意与回退清理 |
 | 2026-12-24 | v1.4 | 完成插件/Web M3 接入、通用资源 TTL/清理，并迁移授权密钥写能力；移除 M2 专用链路与旧表 |
 | 2026-12-24 | v1.5 | 全仓库更名为 DOM；服务端/Agent 测试与插件/Web/客户端构建通过 |
+| 2026-12-24 | v1.6 | 记录 Arch Linux ARM chroot 真实部署：控制面、DSH profile 本地配置、无 systemd/nosuid Agent helperd 与 authorized_keys 全链路验证 |
 
 ## 1. 当前状态
 
@@ -22,11 +23,13 @@
 | 设备 Agent | `agent/` | 本机 sandbox（Python 3.13）验证；2026-12-23 在真机（CachyOS、Python 3.14.10、systemd 262、OpenSSH）以 helper 后端实机验证成功 |
 | DSH MCP 插件 | `mcp-plugin/` | `dom_*` 工具；通用能力操作与 `authorized_keys.set` 便利流程；本地生成 ed25519 密钥，只向服务端发送公钥 |
 | Web 管理台 | `web/` | Vue + TypeScript；能力操作 / 能力授权 / 受管资源 / 设备 / 机器令牌 / 审计 |
-| 部署 | `deploy/` | podman compose、nginx、TLS 脚本、备份恢复、Agent install/systemd/sudoers；M3.5 暂不使用 podman；未实跑 |
+| 部署 | `deploy/` | podman compose、nginx、TLS 脚本、备份恢复、Agent install/systemd/sudoers；M3.5 暂不使用 podman；已补充 Arch chroot（无 systemd/nosuid）真实部署，见 `docs/arch-chroot-deployment.md` |
 | 原生审批客户端 | `client/` | Avalonia 12.2.2 / .NET 10 桌面骨架；已用 .NET 10.0.405 编译并在 Xvfb 启动 |
 | DSH 配置型 bundle | `mcp-plugin/dsh-bundle/` | 已提供；本次未安装到任何 DSH profile |
 
-**M0 骨架**、**M1**（配对、心跳、采集、设备面板）与 **M2**（申请→审批→公钥下发→吊销/到期）的最小闭环已落地；**M3 能力操作核心**已完成（详见 §7/§8），M2 专用密钥链路已移除。2026-12-23 在真机上验证了真实 root helper、sudoers、systemd 与真实 OpenSSH；root 登录、wss+CA、nginx、真实 GPU 与生产部署仍未验证。M3.5 正在做开源清理与部署准备；M4/M5 未开始。
+**M0 骨架**、**M1**（配对、心跳、采集、设备面板）与 **M2**（申请→审批→公钥下发→吊销/到期）的最小闭环已落地；**M3 能力操作核心**已完成（详见 §7/§8），M2 专用密钥链路已移除。2026-12-23 在真机上验证了真实 root helper、sudoers、systemd 与真实 OpenSSH；2026-12-24 完成首个 Arch chroot 部署与授权密钥全链路（见下）。M3.5 正在处理部署联调问题；M4/M5 未开始。
+
+> **2026-12-24 部署更新**：已在 Arch Linux ARM chroot（无 systemd、根文件系统 `nosuid`）上完成真实控制面部署、DSH 插件本地 profile 配置、第一台 Agent 接入，并验证 DSH → 审批 → Agent `dom-helperd` → `authorized_keys.set` → root SSH 登录及撤销清理。部署细节见 [arch-chroot-deployment.md](arch-chroot-deployment.md)，遗留问题见 [known-issues.md](known-issues.md)。本节早先的“未验证”边界中，root SSH 登录与真实 nginx/OpenSSH 现已补验；`service.status`/`service.control` 在该无 systemd 目标上不可用。
 
 > 阅读提示：§3–§6 保留 2026-12-21 M2 链路的历史实现说明；M2 专用链路已于 2026-12-24 移除。现行能力操作、通用资源和授权密钥流程见 §7、§8。
 

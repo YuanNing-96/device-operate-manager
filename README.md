@@ -1,6 +1,6 @@
 # 设备操作管理工具（DOM）
 
-> **版本**：v0.12 · **最后更新**：2026-12-24
+> **版本**：v0.13 · **最后更新**：2026-12-24
 
 自托管的设备操作管理平台：管理设备状态（在线、运行时长、系统 / 硬件 / 软件 / GPU / 服务），
 为 DSH 或人类发放有时限的 SSH 授权（插件本地生成密钥、可主动或到期销毁），提供 Web 与原生审批入口，
@@ -22,10 +22,13 @@
 | 2026-12-24 | v0.10 | 采用 AGPL-3.0-NC（AGPL-3.0 + NO CLAUDE）许可证；开始 M3.5 开源整理 |
 | 2026-12-24 | v0.11 | 清理公开文档中的本机路径与测试环境标识；删除旧 git 历史并重建干净基线 |
 | 2026-12-24 | v0.12 | 全仓库更名为 DOM；仓库名 device-operate-manager；包名/环境变量/数据库/服务名/DSH 工具名/authorized_keys 标记同步迁移 |
+| 2026-12-24 | v0.13 | 记录 Arch Linux ARM chroot 真实部署与首轮联调；补充无 systemd/nosuid Agent helperd、DSH profile 本地配置和已知问题清单 |
 
 ## 当前状态
 
-**M0 骨架、M1 设备面板、M2 授权链路的最小可演示闭环已落地**（2026-12-21 夜班），并在 **2026-12-23 于真机验证了 helper / systemd / 真实 OpenSSH**（含吊销、到期与回退）。**M3 能力操作的签名、许可、Agent/helper 执行、通用资源 TTL/清理与授权密钥写能力迁移已完成**（2026-12-24；`service.status` / `service.control` 已在真机验证，插件/Web 与通用授权密钥流程已在本地 sandbox 验证）。M2 专用申请/密钥链路及其表已移除：
+**M0 骨架、M1 设备面板、M2 授权链路的最小可演示闭环已落地**（2026-12-21 夜班），并在 **2026-12-23 于真机验证了 helper / systemd / 真实 OpenSSH**（含吊销、到期与回退）。**M3 能力操作的签名、许可、Agent/helper 执行、通用资源 TTL/清理与授权密钥写能力迁移已完成**（2026-12-24；`service.status` / `service.control` 已在真机验证，插件/Web 与通用授权密钥流程已在本地 sandbox 验证）。M2 专用申请/密钥链路及其表已移除。
+
+**2026-12-24 真实部署与首轮联调**：在 Arch Linux ARM aarch64 chroot（无 systemd、根文件系统 `nosuid`）上部署控制面、DSH 插件和第一台 Agent。已通过 DSH → 审批 → Agent root helperd → `authorized_keys.set` → root SSH 登录的完整链路，并验证资源撤销后的清理。部署细节见 [docs/arch-chroot-deployment.md](docs/arch-chroot-deployment.md)，剩余问题见 [docs/known-issues.md](docs/known-issues.md)。
 
 - `server/`：Spring Boot 4.2.1 / Java 27 / MySQL 8.4；管理员、配对、设备 WS、机器令牌、审计；M3 能力目录/组策略/操作单/审批同意/Ed25519 签名/操作下发/通用资源与系统清理，现有 21 条测试。
 - `agent/`：Python Agent；心跳、指标/inventory、M3 能力包/许可校验、root helper 与 bwrap 执行；现有 11 条 pytest。
@@ -44,6 +47,8 @@
 - 一期不做的点子池：[docs/backlog.md](docs/backlog.md)
 - M3.5 阶段计划：[docs/m3.5-plan.md](docs/m3.5-plan.md)
 - 部署：[deploy/README.md](deploy/README.md)
+- Arch chroot 真实部署记录：[docs/arch-chroot-deployment.md](docs/arch-chroot-deployment.md)
+- 部署联调已知问题：[docs/known-issues.md](docs/known-issues.md)
 - 设备 Agent 部署：[deploy/agent/README.md](deploy/agent/README.md)
 - DSH 插件安装：[见下文](#dsh-插件安装)；本地开发型 bundle 见 [mcp-plugin/dsh-bundle/README.md](mcp-plugin/dsh-bundle/README.md)
 - 目标架构（v6）：源文件 [arch.fig.json](arch.fig.json)；交互式 [out/arch.html](out/arch.html)
@@ -53,7 +58,7 @@
 ## 技术栈（最新版优先，遇兼容性问题记录）
 
 - 管控服务：Java 27 + Spring Boot 4.2.1
-- 设备 Agent：Python 3.13 环境验证（目标 3.15），systemd 托管
+- 设备 Agent：Python 3.13 环境验证（目标 3.15）；常规系统 systemd/sudo，无 systemd 或 `nosuid` 环境使用手动脚本与 root helperd socket
 - DSH 插件：Node 24 / TypeScript + MCP
 - 审批客户端：.NET 10 + Avalonia 12.2.2（骨架）
 - Web 管理页：Vue 3 + Vite
@@ -71,7 +76,7 @@ agent/        设备 Agent（Python）+ pytest
 mcp-plugin/   DSH MCP 插件（TypeScript / Node）+ 配置型 dsh-bundle
 client/       Avalonia 审批客户端骨架（.NET）
 web/          Vue 管理页
-docs/         协作记录、backlog、实现说明
+docs/         协作记录、backlog、实现说明、部署记录与已知问题
 ```
 
 ## 里程碑
@@ -97,6 +102,9 @@ github:YuanNing-96/device-operate-manager
 
 在启动 DSH 前导出 `DOM_SERVER_URL` 与 `DOM_MACHINE_TOKEN`（在 DOM Web 中创建机器令牌），
 再在 DSH 插件管理中添加该地址；如果安装时进程环境里没有 `DOM_MACHINE_TOKEN`，bundle 配置校验会失败。
+如果 DSH 运行在容器中、不希望为令牌重建容器，可在挂载的 profile `cordis.patch.yml` 中覆盖
+`dom-mcp` 配置，用 `!!js` 从 profile 内的 token 文件读取令牌，并把 `DOM_PLUGIN_DATA_DIR`
+放到挂载卷；做法和示例见 [docs/arch-chroot-deployment.md](docs/arch-chroot-deployment.md)。
 安装后工具名形如 `mcp__dom__dom_list_devices`。
 
 仓库已包含构建好的 `mcp-plugin/dist/`，安装时不需要再执行 TypeScript 构建；修改
@@ -104,7 +112,7 @@ github:YuanNing-96/device-operate-manager
 
 ## 开源状态
 
-M3.5 开源前整理进行中：许可证已加入；旧 Git 历史已删除并重建为新的本地基线；GitHub remote 尚未创建，部署与联调尚未开始。
+许可证已加入；旧 Git 历史已删除并重建为新的公开基线；GitHub 仓库和 remote 已创建，DSH 插件通过远程地址安装；首个真实部署和联调已完成，当前继续处理 `docs/known-issues.md` 中的问题。
 
 ## 许可证
 

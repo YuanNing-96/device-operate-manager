@@ -16,3 +16,7 @@ client/**/bin/
 client/**/obj/
 
 out/*.receipt.json
+out/dom-deploy/
+out/dom-deploy.tar.gz
+out/dom-agent-deploy/
+out/dom-agent-deploy.tar.gz
