@@ -1,6 +1,6 @@
 # M3.5 部署联调已知问题
 
-> **版本**：v1.0 · **日期**：2026-12-24
+> **版本**：v1.1 · **日期**：2026-12-24
 > 记录真实部署与首轮联调中发现的问题。完成一项后更新状态并保留下方历史。
 > 相关部署记录：[arch-chroot-deployment.md](arch-chroot-deployment.md)。
 
@@ -23,14 +23,14 @@
 | I-06 | Agent 原安装脚本依赖 systemd。 | 增加无 systemd 检测、手动启停脚本和回退处理；在控制面同机部署验证通过。 |
 | I-07 | 临时 SSH 授权在联调结束后未清理。 | 通过 `dom_revoke_access` 撤销，服务端资源为 `revoked`，清理成功并记录 `cleanedAt`；插件删除本地私钥。 |
 | I-08 | `stop-agent.sh` 曾因 `if` 误用 `done` 闭合而语法错误；`start-agent.sh` 曾在 Agent 已运行时直接退出，未启动 helperd。 | 两处均已修复并重新打包；目标机是否已安装最新版见 I-11。 |
+| I-09 | `/opt` 目录本身仍属于 UID 10514。 | 已确认 `/opt` 不是独立挂载点；在目标机执行 `chown root:root /opt`，验证为 `0:0 root:root 755 /opt`。 |
+| I-11 | 目标机 Agent 启停脚本落后：`stop-agent.sh` 第 30 行 `done` 语法错误；`start-agent.sh` 仍是旧启动顺序。 | 已备份旧脚本到 `/opt/dom-agent/backup-20261224/`，同步仓库当前版本并通过 `bash -n`；受控执行 `stop-agent.sh` → `start-agent.sh` 成功，Agent 与 helperd 均运行，DOM 设备状态重新为 `online`。 |
 
 ## 未解决 / 待验证 / 待讨论
 
 | ID | 状态 | 问题 | 影响与建议 |
 |---|---|---|---|
-| I-09 | 未解决 | `/opt` 仍属于 UID 10514。 | 与 systemd-tmpfiles 检查有关；确认 `/opt` 不是挂载点后，按 chroot 属主修复范围补 chown 目录本身，不要 chown 普通文件。 |
-| I-10 | 未解决 | 目标机仍使用手头旧版 `start-control.sh`（60 秒健康等待），未替换仓库中 300 秒版本。 | 下次冷启动后可能再次出现后端已启动但 nginx 未启动；可先手动 `start-control.sh nginx`，或后续替换脚本。 |
-| I-11 | 待验证 | 目标机是否已安装最新版 `start-agent.sh`（先启动 helperd、再判断 Agent 已运行）和修复版 `stop-agent.sh`。 | 需要核对 `/opt/dom-agent/start-agent.sh` 与仓库版本；不一致时重新安装最新 Agent 部署包。 |
+| I-10 | 待验证 | 目标机 `start-control.sh` 已替换为仓库 300 秒健康等待版本并备份旧版。 | 已核对目标机脚本哈希与仓库一致、`bash -n` 通过；尚未做一次完整冷启动复测，下次重启时验证 nginx 自动启动。 |
 | I-12 | 未解决 | 目标机没有 systemd，`service.status` / `service.control` 能力依赖 systemctl，无法使用。 | 如果要在该目标上使用服务类能力，需要为非 systemd 环境提供替代执行方式，或明确能力不可用。 |
 | I-13 | 待确认 | MySQL root 是 `--initialize-insecure` 创建的，可能仍为空密码。 | 安全加固：设置本地 root 密码并记录保管方式；不影响当前 DOM 的 `dom` 数据库用户。 |
 | I-14 | 待讨论 | Web 的“设备”和“机器令牌”命名容易混淆。 | 用户建议后续改称「设备令牌」和「DSH 令牌」；暂不改代码。 |
