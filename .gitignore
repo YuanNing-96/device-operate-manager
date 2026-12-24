@@ -7,7 +7,7 @@ __pycache__/
 .agent/
 .tools/
 .venv/
-dist/
+web/dist/
 build/
 data/
 deploy/secrets/

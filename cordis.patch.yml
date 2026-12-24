@@ -1,0 +1,14 @@
+- insert:
+    - id: dom-mcp
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: dom
+        transport: stdio
+        command: node
+        args:
+          - !!js "(process.env.DSH_PROFILE_DIR || ((process.env.DSH_HOME || (process.env.HOME + '/.dsh')) + '/profiles/' + (process.env.DSH_PROFILE || 'web'))) + '/node_modules/device-operate-manager/mcp-plugin/dist/index.js'"
+        cwd: !!js "(process.env.DSH_PROFILE_DIR || ((process.env.DSH_HOME || (process.env.HOME + '/.dsh')) + '/profiles/' + (process.env.DSH_PROFILE || 'web'))) + '/node_modules/device-operate-manager/mcp-plugin'"
+        env:
+          DOM_SERVER_URL: !!js process.env.DOM_SERVER_URL ?? 'http://127.0.0.1:8080'
+          DOM_MACHINE_TOKEN: !!js process.env.DOM_MACHINE_TOKEN
+        failOnStartupError: true

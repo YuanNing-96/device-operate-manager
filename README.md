@@ -45,7 +45,7 @@
 - M3.5 阶段计划：[docs/m3.5-plan.md](docs/m3.5-plan.md)
 - 部署：[deploy/README.md](deploy/README.md)
 - 设备 Agent 部署：[deploy/agent/README.md](deploy/agent/README.md)
-- DSH 插件接入：[mcp-plugin/dsh-bundle/README.md](mcp-plugin/dsh-bundle/README.md)
+- DSH 插件安装：[见下文](#dsh-插件安装)；本地开发型 bundle 见 [mcp-plugin/dsh-bundle/README.md](mcp-plugin/dsh-bundle/README.md)
 - 目标架构（v6）：源文件 [arch.fig.json](arch.fig.json)；交互式 [out/arch.html](out/arch.html)
 - 当前实现（2026-12-21 夜班快照）：源文件 [arch-current.fig.json](arch-current.fig.json)；交互式 [out/arch-current.html](out/arch-current.html)；静态图 [out/arch-current.png](out/arch-current.png)（真机验证见 `docs/implementation.md`）
 - M3 能力操作架构（2026-12-24；产品名按 DOM、代码标识暂留 DOM；能力执行、通用资源清理与插件/Web 接入已完成）：源文件 [arch-m3.fig.json](arch-m3.fig.json)；交互式 [out/arch-m3.html](out/arch-m3.html)；静态图 [out/arch-m3.png](out/arch-m3.png)
@@ -86,6 +86,21 @@ M0 全骨架 → M1 设备面板 → M2 授权链路 → **M3 操作扩展（能
 - 产品名：**DOM**（Device Operate Manager，设备操作管理）
 - 简介：自托管的设备操作管理平台，基于签名能力包、操作单、审批与审计，支持只读/写能力和 SSH 授权密钥生命周期。
 - 许可证：AGPL-3.0-NC（AGPL-3.0 + NO CLAUDE）
+
+## DSH 插件安装
+
+仓库根目录本身就是 DSH MCP bundle，直接用仓库地址安装：
+
+```text
+github:YuanNing-96/device-operate-manager
+```
+
+在启动 DSH 前导出 `DOM_SERVER_URL` 与 `DOM_MACHINE_TOKEN`（在 DOM Web 中创建机器令牌），
+再在 DSH 插件管理中添加该地址；如果安装时进程环境里没有 `DOM_MACHINE_TOKEN`，bundle 配置校验会失败。
+安装后工具名形如 `mcp__dom__dom_list_devices`。
+
+仓库已包含构建好的 `mcp-plugin/dist/`，安装时不需要再执行 TypeScript 构建；修改
+`mcp-plugin/src/` 后需运行 `npm --prefix mcp-plugin run build` 并提交 `dist`。
 
 ## 开源状态
 

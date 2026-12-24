@@ -1,0 +1,27 @@
+{
+  "name": "device-operate-manager",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "DOM — self-hosted device operations manager (installable DSH MCP bundle)",
+  "license": "SEE LICENSE IN LICENSE",
+  "engines": {
+    "node": ">=24"
+  },
+  "files": [
+    "cordis.patch.yml",
+    "mcp-plugin/dist",
+    "mcp-plugin/package.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "zod": "4.6.7"
+  }
+}

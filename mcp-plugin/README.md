@@ -42,16 +42,19 @@ npm run build
 
 ## DSH 接入
 
-DSH 通过 `@deepseek-ai/dsh-mcp-client` 启动本插件（stdio）。仓库提供了配置型
-bundle：`dsh-bundle/`，其中 `cordis.patch.yml` 把 MCP 客户端指向本插件的
-`dist/index.js`。
+DSH 通过 `@deepseek-ai/dsh-mcp-client` 启动本插件（stdio）。仓库根目录本身就是
+一个配置型 DSH bundle，正式安装直接用仓库地址：
 
-1. `npm ci && npm run build`
-2. 在 DOM Web 的“机器令牌”页创建令牌。
-3. 在启动 DSH 的环境里设置 `DOM_MACHINE_TOKEN`（必要时也设置
-   `DOM_SERVER_URL`），令牌不要写进对话或 git。
-4. 把 `dsh-bundle/` 作为插件包安装到当前 DSH profile。
+```text
+github:YuanNing-96/device-operate-manager
+```
 
-安装细节和路径调整见 `dsh-bundle/README.md`。插件不会修改你的 DSH profile；
+1. 在 DOM Web 的“机器令牌”页创建令牌。
+2. 在启动 DSH 的环境里设置 `DOM_MACHINE_TOKEN`（必要时也设置
+   `DOM_SERVER_URL`），令牌不要写进对话或 git。缺少 token 时 bundle 配置校验会失败。
+3. 在 DSH 插件管理中添加上述仓库地址。仓库已包含构建好的 `mcp-plugin/dist/`，
+   安装时不需要再构建。
+
+`dsh-bundle/` 仍保留为本地开发/手动配置方式。插件不会修改你的 DSH profile；
 这一步由你决定何时接入。本地验证可用 `smoke.mjs`（授权密钥流程）与
 `smoke-m3.mjs`（通用能力操作）；两者都需要设置文件顶部列出的环境变量。

@@ -1,7 +1,11 @@
-# DSH 配置型 Bundle（DOM MCP）
+# DSH 配置型 Bundle（DOM MCP，本地开发用）
 
 这是给 DSH 的**配置型 bundle**：不包含 Host/Client 入口，只把已安装的
 `@deepseek-ai/dsh-mcp-client` 指向本仓库的 `mcp-plugin/dist/index.js`。
+
+> 正式安装请直接使用仓库根地址 `github:YuanNing-96/device-operate-manager`；
+> 仓库根已提供 `package.json`、`cordis.patch.yml` 和构建好的 `mcp-plugin/dist/`。
+> 本目录仅作为本地开发或手动安装方式保留。
 
 ## 使用前
 
