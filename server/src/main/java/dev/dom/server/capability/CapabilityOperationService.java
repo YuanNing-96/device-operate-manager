@@ -24,6 +24,7 @@ import dev.dom.server.audit.AuditService;
 import dev.dom.server.auth.AuthPrincipal;
 import dev.dom.server.common.ApiException;
 import dev.dom.server.config.DomProperties;
+import dev.dom.server.device.DeviceService;
 import dev.dom.server.signing.CanonicalJson;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -58,11 +59,12 @@ public class CapabilityOperationService {
 	private final AgentConnectionRegistry registry;
 	private final DomProperties properties;
 	private final ApplicationEventPublisher eventPublisher;
+	private final DeviceService deviceService;
 
 	public CapabilityOperationService(JdbcTemplate jdbc, Gson gson, AuditService audit,
 			CapabilityService capabilityService, CapabilityPermitService permitService,
 			AgentConnectionRegistry registry, DomProperties properties,
-			ApplicationEventPublisher eventPublisher) {
+			ApplicationEventPublisher eventPublisher, DeviceService deviceService) {
 		this.jdbc = jdbc;
 		this.gson = gson;
 		this.audit = audit;
@@ -71,6 +73,7 @@ public class CapabilityOperationService {
 		this.registry = registry;
 		this.properties = properties;
 		this.eventPublisher = eventPublisher;
+		this.deviceService = deviceService;
 	}
 
 	public record OperationCreateRequest(
@@ -108,7 +111,8 @@ public class CapabilityOperationService {
 		String error,
 		Instant finishedAt,
 		Instant createdAt,
-		Instant updatedAt) {
+		Instant updatedAt,
+		List<String> warnings) {
 	}
 
 	public record ConsentView(
@@ -152,18 +156,26 @@ public class CapabilityOperationService {
 			input.params());
 		Instant now = Instant.now();
 		UUID id = UUID.randomUUID();
-		ConsentView consent = findMatchingConsent("dsh", principal.id().toString(), input.deviceId(),
-			input.capabilityKey(), input.capabilityVersion(), input.paramsHash(), now);
+		List<String> warnings = sshUserWarnings(input.deviceId(), input.capabilityKey(), input.params());
+		ConsentView consent = warnings.isEmpty() ? findMatchingConsent("dsh",
+			principal.id().toString(), input.deviceId(), input.capabilityKey(),
+			input.capabilityVersion(), input.paramsHash(), now) : null;
 		if (consent != null) {
 			insertOperation(id, "dsh", principal.id().toString(), input, consent.mode(), "queued",
 				consent.id(), null, now, "auto-approved by consent", null);
 			Map<String, Object> details = operationDetails(input, "queued", consent.mode());
 			details.put("consentId", consent.id().toString());
+			if (!warnings.isEmpty()) {
+				details.put("warnings", warnings);
+			}
 			audit(principal, "capability_operation.auto_queued", "capability_operation", id.toString(), details);
 		} else {
 			insertOperation(id, "dsh", principal.id().toString(), input, null, "pending", null,
 				null, null, null, null);
 			Map<String, Object> details = operationDetails(input, "pending", null);
+			if (!warnings.isEmpty()) {
+				details.put("warnings", warnings);
+			}
 			audit(principal, "capability_operation.requested", "capability_operation", id.toString(), details);
 		}
 		return getOperation(id);
@@ -426,9 +438,14 @@ public class CapabilityOperationService {
 			Timestamp.from(now), note, Timestamp.from(now), id.toString());
 		permitService.issue(id, operation.deviceId(), operation.capabilityKey(),
 			operation.capabilityVersion(), operation.params());
+		List<String> warnings = sshUserWarnings(operation.deviceId(), operation.capabilityKey(),
+			operation.params());
 		Map<String, Object> details = new LinkedHashMap<>();
 		details.put("mode", mode);
 		details.put("consentId", consentId == null ? null : consentId.toString());
+		if (!warnings.isEmpty()) {
+			details.put("warnings", warnings);
+		}
 		audit(principal, "capability_operation.approved", "capability_operation", id.toString(), details);
 		return getOperation(id);
 	}
@@ -591,14 +608,32 @@ public class CapabilityOperationService {
 		UUID consentId = rs.getString("consent_id") == null ? null : UUID.fromString(rs.getString("consent_id"));
 		UUID resourceId = rs.getString("resource_id") == null ? null : UUID.fromString(rs.getString("resource_id"));
 		UUID decidedBy = rs.getString("decided_by") == null ? null : UUID.fromString(rs.getString("decided_by"));
+		UUID deviceId = UUID.fromString(rs.getString("device_id"));
+		Map<String, Object> params = map(rs.getString("params"));
 		return new OperationView(UUID.fromString(rs.getString("id")), rs.getString("requester_type"),
-			rs.getString("requester_id"), UUID.fromString(rs.getString("device_id")),
+			rs.getString("requester_id"), deviceId,
 			rs.getString("capability_key"), rs.getString("capability_version"),
-			map(rs.getString("params")), rs.getString("purpose"), rs.getString("status"),
+			params, rs.getString("purpose"), rs.getString("status"),
 			rs.getString("approval_mode"), consentId, resourceId, instant(rs, "expires_at"),
 			decidedBy, instant(rs, "decided_at"),
 			rs.getString("decision_note"), map(rs.getString("result")), rs.getString("error_text"),
-			instant(rs, "finished_at"), instant(rs, "created_at"), instant(rs, "updated_at"));
+			instant(rs, "finished_at"), instant(rs, "created_at"), instant(rs, "updated_at"),
+			sshUserWarnings(deviceId, rs.getString("capability_key"), params));
+	}
+
+	private List<String> sshUserWarnings(UUID deviceId, String capabilityKey, Map<String, Object> params) {
+		if (!"authorized_keys.set".equals(capabilityKey) || params == null) {
+			return List.of();
+		}
+		Object raw = params.get("ssh_user");
+		if (!(raw instanceof String sshUser) || sshUser.isBlank()) {
+			return List.of();
+		}
+		if (!deviceService.isSshUserBlocked(deviceId, sshUser)) {
+			return List.of();
+		}
+		return List.of("SSH 用户 " + sshUser
+			+ " 已被服务端禁止；批准后仍会下发，设备 helper 还会校验本地白名单。");
 	}
 
 	private ConsentView consentView(java.sql.ResultSet rs) throws java.sql.SQLException {

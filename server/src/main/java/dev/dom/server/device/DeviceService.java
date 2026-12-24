@@ -5,15 +5,19 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.reflect.TypeToken;
 import dev.dom.server.audit.AuditService;
 import dev.dom.server.auth.Tokens;
 import dev.dom.server.common.ApiException;
@@ -26,9 +30,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class DeviceService {
 
 	private static final String DEVICE_COLUMNS = """
-		id, name, platform, hostname, ssh_host, ssh_port, ssh_user, status,
+		id, name, platform, hostname, ssh_host, ssh_port, ssh_users, ssh_blocked_users, status,
 		last_heartbeat_at, last_ip, agent_version, created_at, os_info, hardware, software
 		""";
+	private static final Pattern SSH_USER_PATTERN = Pattern.compile("^[A-Za-z0-9_.-]{1,64}$");
+	private static final int MAX_SSH_USERS = 256;
 
 	private final JdbcTemplate jdbc;
 	private final Gson gson;
@@ -68,7 +74,8 @@ public class DeviceService {
 
 	public List<DshDeviceView> listDshDevices() {
 		return jdbc.query("""
-			SELECT id, name, platform, status, ssh_host, ssh_port, ssh_user, last_heartbeat_at
+			SELECT id, name, platform, status, ssh_host, ssh_port, ssh_users, ssh_blocked_users,
+				last_heartbeat_at
 			FROM devices ORDER BY created_at
 			""", (rs, rowNum) -> new DshDeviceView(
 			UUID.fromString(rs.getString("id")),
@@ -77,7 +84,8 @@ public class DeviceService {
 			rs.getString("status"),
 			rs.getString("ssh_host"),
 			rs.getInt("ssh_port"),
-			rs.getString("ssh_user"),
+			effectiveSshUsers(parseSshUsers(rs.getString("ssh_users")),
+				parseBlockedUsers(rs.getString("ssh_blocked_users"))),
 			instant(rs, "last_heartbeat_at")));
 	}
 
@@ -95,19 +103,26 @@ public class DeviceService {
 	}
 
 	@Transactional
-	public void recordHeartbeat(UUID deviceId, JsonObject metrics, String ip) {
+	public void recordHeartbeat(UUID deviceId, JsonObject metrics, JsonElement sshUsers, String ip) {
 		Instant now = Instant.now();
-		jdbc.update("""
-			INSERT INTO device_metrics(device_id, collected_at, cpu_percent, mem_percent, disk_percent,
-				uptime_seconds, gpu, services)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-			""", deviceId.toString(), Timestamp.from(now),
-			number(metrics, "cpu_percent"), number(metrics, "mem_percent"), number(metrics, "disk_percent"),
-			longNumber(metrics, "uptime_seconds"), jsonString(metrics, "gpu"), jsonString(metrics, "services"));
+		if (metrics != null) {
+			jdbc.update("""
+				INSERT INTO device_metrics(device_id, collected_at, cpu_percent, mem_percent, disk_percent,
+					uptime_seconds, gpu, services)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+				""", deviceId.toString(), Timestamp.from(now),
+				number(metrics, "cpu_percent"), number(metrics, "mem_percent"), number(metrics, "disk_percent"),
+				longNumber(metrics, "uptime_seconds"), jsonString(metrics, "gpu"), jsonString(metrics, "services"));
+		}
 		jdbc.update("""
 			UPDATE devices SET status = 'online', last_heartbeat_at = ?, last_ip = ?, updated_at = ?
 			WHERE id = ?
 			""", Timestamp.from(now), ip, Timestamp.from(now), deviceId.toString());
+		String sshUsersJson = sanitizeSshUsers(sshUsers);
+		if (sshUsersJson != null) {
+			jdbc.update("UPDATE devices SET ssh_users = ?, updated_at = ? WHERE id = ?",
+				sshUsersJson, Timestamp.from(now), deviceId.toString());
+		}
 	}
 
 	@Transactional
@@ -126,7 +141,7 @@ public class DeviceService {
 
 	public void updateDevice(UUID deviceId, DeviceUpdate update, UUID actorId, String actorName) {
 		if (update == null || (update.name() == null && update.sshHost() == null
-				&& update.sshPort() == null && update.sshUser() == null)) {
+				&& update.sshPort() == null)) {
 			throw ApiException.badRequest("empty_update", "没有可更新的字段");
 		}
 		List<String> assignments = new ArrayList<>();
@@ -158,15 +173,6 @@ public class DeviceService {
 			params.add(update.sshPort());
 			auditDetails.put("sshPort", update.sshPort());
 		}
-		if (update.sshUser() != null) {
-			String user = update.sshUser().trim();
-			if (user.length() > 64) {
-				throw ApiException.badRequest("invalid_ssh_user", "SSH 用户名过长");
-			}
-			assignments.add("ssh_user = ?");
-			params.add(user.isEmpty() ? null : user);
-			auditDetails.put("sshUser", user);
-		}
 		assignments.add("updated_at = ?");
 		params.add(Timestamp.from(Instant.now()));
 		params.add(deviceId.toString());
@@ -177,6 +183,48 @@ public class DeviceService {
 		}
 		audit.log("user", actorId == null ? null : actorId.toString(), "device.updated", "device",
 			deviceId.toString(), auditDetails, null);
+	}
+
+	@Transactional
+	public DeviceView updateSshBlockedUsers(UUID deviceId, List<String> users, UUID actorId) {
+		if (users == null) {
+			throw ApiException.badRequest("invalid_ssh_blocked_users", "SSH 禁止名单不能为空");
+		}
+		if (users.size() > MAX_SSH_USERS) {
+			throw ApiException.badRequest("too_many_ssh_blocked_users", "SSH 禁止名单用户过多");
+		}
+		LinkedHashSet<String> normalized = new LinkedHashSet<>();
+		for (String value : users) {
+			if (value == null) {
+				throw ApiException.badRequest("invalid_ssh_user", "SSH 用户名无效");
+			}
+			String user = value.trim();
+			if (user.isEmpty() || !SSH_USER_PATTERN.matcher(user).matches()
+					|| ".".equals(user) || "..".equals(user)) {
+				throw ApiException.badRequest("invalid_ssh_user", "SSH 用户名无效");
+			}
+			normalized.add(user);
+		}
+		List<String> stored = normalized.stream().sorted().toList();
+		int updated = jdbc.update("UPDATE devices SET ssh_blocked_users = ?, updated_at = ? WHERE id = ?",
+			gson.toJson(stored), Timestamp.from(Instant.now()), deviceId.toString());
+		if (updated == 0) {
+			throw ApiException.notFound("device_not_found", "设备不存在");
+		}
+		Map<String, Object> details = new LinkedHashMap<>();
+		details.put("sshBlockedUsers", stored);
+		audit.log("user", actorId == null ? null : actorId.toString(),
+			"device.ssh_blocked_users.updated", "device", deviceId.toString(), details, null);
+		return getDevice(deviceId);
+	}
+
+	public boolean isSshUserBlocked(UUID deviceId, String sshUser) {
+		if (sshUser == null || sshUser.isBlank()) {
+			return false;
+		}
+		List<String> rows = jdbc.query("SELECT ssh_blocked_users FROM devices WHERE id = ?",
+			(rs, rowNum) -> rs.getString("ssh_blocked_users"), deviceId.toString());
+		return !rows.isEmpty() && parseBlockedUsers(rows.getFirst()).contains(sshUser);
 	}
 
 	public List<Map<String, Object>> metricsHistory(UUID deviceId, int limit) {
@@ -199,6 +247,8 @@ public class DeviceService {
 
 	private DeviceView toView(ResultSet rs) throws SQLException {
 		UUID deviceId = UUID.fromString(rs.getString("id"));
+		List<SshUserView> sshUsers = parseSshUsers(rs.getString("ssh_users"));
+		List<String> sshBlockedUsers = parseBlockedUsers(rs.getString("ssh_blocked_users"));
 		return new DeviceView(
 			deviceId,
 			rs.getString("name"),
@@ -206,7 +256,9 @@ public class DeviceService {
 			rs.getString("hostname"),
 			rs.getString("ssh_host"),
 			rs.getInt("ssh_port"),
-			rs.getString("ssh_user"),
+			sshUsers,
+			effectiveSshUsers(sshUsers, sshBlockedUsers),
+			sshBlockedUsers,
 			rs.getString("status"),
 			instant(rs, "last_heartbeat_at"),
 			rs.getString("last_ip"),
@@ -238,6 +290,90 @@ public class DeviceService {
 
 	private Object parseJson(String json) {
 		return json == null ? null : gson.fromJson(json, Object.class);
+	}
+
+	private String sanitizeSshUsers(JsonElement element) {
+		if (element == null || element.isJsonNull()) {
+			return null;
+		}
+		if (!element.isJsonArray()) {
+			return null;
+		}
+		List<SshUserView> users = new ArrayList<>();
+		for (JsonElement item : element.getAsJsonArray()) {
+			if (!item.isJsonObject() || users.size() >= MAX_SSH_USERS) {
+				continue;
+			}
+			JsonObject object = item.getAsJsonObject();
+			String username = stringValue(object, "username");
+			if (username == null || username.isBlank() || !SSH_USER_PATTERN.matcher(username).matches()
+					|| ".".equals(username) || "..".equals(username)) {
+				continue;
+			}
+			Integer uid = intValue(object, "uid");
+			boolean allowed = booleanValue(object, "allowed");
+			users.add(new SshUserView(username, uid == null ? -1 : uid,
+				stringValue(object, "home"), stringValue(object, "shell"), allowed));
+		}
+		return gson.toJson(users);
+	}
+
+	private String stringValue(JsonObject object, String key) {
+		JsonElement value = object.get(key);
+		return value != null && value.isJsonPrimitive() ? value.getAsString() : null;
+	}
+
+	private Integer intValue(JsonObject object, String key) {
+		JsonElement value = object.get(key);
+		return value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber()
+			? value.getAsInt() : null;
+	}
+
+	private boolean booleanValue(JsonObject object, String key) {
+		JsonElement value = object.get(key);
+		return value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isBoolean()
+			&& value.getAsBoolean();
+	}
+
+	private List<SshUserView> parseSshUsers(String json) {
+		if (json == null || json.isBlank()) {
+			return List.of();
+		}
+		try {
+			List<SshUserView> rows = gson.fromJson(json,
+				new TypeToken<List<SshUserView>>() { }.getType());
+			return rows == null ? List.of() : List.copyOf(rows);
+		}
+		catch (RuntimeException ex) {
+			return List.of();
+		}
+	}
+
+	private List<String> parseBlockedUsers(String json) {
+		if (json == null || json.isBlank()) {
+			return List.of();
+		}
+		try {
+			List<String> rows = gson.fromJson(json, new TypeToken<List<String>>() { }.getType());
+			if (rows == null) {
+				return List.of();
+			}
+			return rows.stream().filter(value -> value != null && !value.isBlank()).distinct().toList();
+		}
+		catch (RuntimeException ex) {
+			return List.of();
+		}
+	}
+
+	private List<String> effectiveSshUsers(List<SshUserView> users, List<String> blocked) {
+		Set<String> blockedSet = Set.copyOf(blocked);
+		LinkedHashSet<String> allowed = new LinkedHashSet<>();
+		for (SshUserView user : users) {
+			if (user.allowed() && !blockedSet.contains(user.username())) {
+				allowed.add(user.username());
+			}
+		}
+		return List.copyOf(allowed);
 	}
 
 	private String jsonString(JsonObject object, String key) {
@@ -282,15 +418,20 @@ public class DeviceService {
 	public record AuthenticatedDevice(UUID id, String name) {
 	}
 
-	public record DeviceUpdate(String name, String sshHost, Integer sshPort, String sshUser) {
+	public record DeviceUpdate(String name, String sshHost, Integer sshPort) {
 	}
 
 	public record DeviceView(UUID id, String name, String platform, String hostname, String sshHost, int sshPort,
-			String sshUser, String status, Instant lastHeartbeatAt, String lastIp, String agentVersion,
-			Instant createdAt, Object osInfo, Object hardware, Object software, Map<String, Object> latestMetrics) {
+			List<SshUserView> sshUsers, List<String> sshAllowedUsers, List<String> sshBlockedUsers,
+			String status, Instant lastHeartbeatAt, String lastIp, String agentVersion,
+			Instant createdAt, Object osInfo, Object hardware, Object software,
+			Map<String, Object> latestMetrics) {
 	}
 
 	public record DshDeviceView(UUID id, String name, String platform, String status, String sshHost,
-			int sshPort, String sshUser, Instant lastHeartbeatAt) {
+			int sshPort, List<String> sshAllowedUsers, Instant lastHeartbeatAt) {
+	}
+
+	public record SshUserView(String username, int uid, String home, String shell, boolean allowed) {
 	}
 }

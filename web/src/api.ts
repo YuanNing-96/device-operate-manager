@@ -23,6 +23,14 @@ export interface GpuInfo {
   amd?: Array<Record<string, unknown>>
 }
 
+export interface SshUser {
+  username: string
+  uid: number
+  home: string | null
+  shell: string | null
+  allowed: boolean
+}
+
 export interface Device {
   id: string
   name: string
@@ -30,7 +38,9 @@ export interface Device {
   hostname: string | null
   sshHost: string | null
   sshPort: number
-  sshUser: string | null
+  sshUsers: SshUser[]
+  sshAllowedUsers: string[]
+  sshBlockedUsers: string[]
   status: string
   lastHeartbeatAt: string | null
   lastIp: string | null
@@ -156,6 +166,7 @@ export interface CapabilityOperation {
   expiresAt: string | null
   createdAt: string
   updatedAt: string
+  warnings: string[]
 }
 
 export interface CapabilityConsent {
@@ -273,8 +284,10 @@ export const api = {
   me: () => request<User>('GET', '/api/auth/me'),
   logout: () => request<void>('POST', '/api/auth/logout'),
   listDevices: () => request<Device[]>('GET', '/api/devices'),
-  updateDevice: (id: string, patch: Partial<Pick<Device, 'name' | 'sshHost' | 'sshPort' | 'sshUser'>>) =>
+  updateDevice: (id: string, patch: Partial<Pick<Device, 'name' | 'sshHost' | 'sshPort'>>) =>
     request<Device>('PATCH', `/api/devices/${id}`, patch),
+  setSshBlockedUsers: (id: string, users: string[]) =>
+    request<Device>('PUT', `/api/devices/${id}/ssh-blocked-users`, { users }),
   listDshTokens: () => request<DshToken[]>('GET', '/api/dsh-tokens'),
   createDshToken: (name: string) =>
     request<CreatedDshToken>('POST', '/api/dsh-tokens', { name }),

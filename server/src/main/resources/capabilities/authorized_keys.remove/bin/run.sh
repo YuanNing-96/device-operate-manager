@@ -2,7 +2,6 @@
 """Remove a DOM-managed authorized_keys entry for a local SSH user."""
 
 import json
-import os
 import pwd
 import sys
 from pathlib import Path
@@ -16,22 +15,6 @@ def fail(message):
     raise SystemExit(2)
 
 
-def allowed_users():
-    path = Path(os.environ.get("DOM_HELPER_CONFIG", "/etc/dom-agent/helper.json"))
-    if not path.exists():
-        return None
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
-        fail(f"invalid helper config: {exc}")
-    users = data.get("allowed_ssh_users")
-    if users is None:
-        return None
-    if not isinstance(users, list) or not all(isinstance(item, str) for item in users):
-        fail("helper config allowed_ssh_users must be an array of strings")
-    return set(users)
-
-
 try:
     params = json.load(sys.stdin)
 except json.JSONDecodeError as exc:
@@ -43,9 +26,6 @@ try:
     key_id = validate_key_id(str(params.get("key_id", "")))
 except KeyEditError as exc:
     fail(str(exc))
-allowed = allowed_users()
-if allowed is not None and ssh_user not in allowed:
-    fail("ssh user is not in the helper allowlist")
 try:
     account = pwd.getpwnam(ssh_user)
 except KeyError:

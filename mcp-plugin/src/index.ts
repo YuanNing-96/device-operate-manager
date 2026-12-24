@@ -15,7 +15,7 @@ import {
   type DeviceView,
 } from "./serverClient.js";
 
-const VERSION = "0.2.0";
+const VERSION = "0.3.0";
 const OPERATION_TERMINAL = new Set(["succeeded", "failed", "rejected", "expired", "cancelled"]);
 const ACCESS_CAPABILITY = "authorized_keys.set";
 
@@ -94,6 +94,28 @@ async function main(): Promise<void> {
         const device = await resolveDevice(server, args.device);
         const capabilities = await server.listCapabilities(device.id);
         return textResult({ device, capabilities });
+      } catch (error) {
+        return textResult(errorMessage(error), true);
+      }
+    },
+  );
+
+  mcp.registerTool(
+    "dom_list_ssh_users",
+    {
+      description:
+        "列出某台设备当前可由 DSH 申请 SSH 登录的用户：设备本地白名单减去服务端禁止名单。",
+      inputSchema: {
+        device: z.string().min(1).describe("设备名称或设备 ID（先调 dom_list_devices）"),
+      },
+    },
+    async (args) => {
+      try {
+        const device = await resolveDevice(server, args.device);
+        return textResult({
+          device: { id: device.id, name: device.name, status: device.status },
+          allowed_ssh_users: device.sshAllowedUsers ?? [],
+        });
       } catch (error) {
         return textResult(errorMessage(error), true);
       }
@@ -230,6 +252,11 @@ async function main(): Promise<void> {
         "向 DOM 申请一台设备的临时 SSH 密钥。使用通用 authorized_keys.set 能力操作单，只生成请求；需人工在 Web/客户端批准，本工具不会批准自己。",
       inputSchema: {
         device: z.string().min(1).describe("设备名称或设备 ID（先调 dom_list_devices）"),
+        ssh_user: z
+          .string()
+          .min(1)
+          .max(64)
+          .describe("本次要登录的 SSH 用户，先调用 dom_list_ssh_users 获取可用名单"),
         purpose: z.string().min(1).max(255).describe("用途，会展示给审批人"),
         ttl_seconds: z
           .number()
@@ -243,12 +270,6 @@ async function main(): Promise<void> {
     async (args) => {
       try {
         const device = await resolveDevice(server, args.device);
-        if (!device.sshUser) {
-          return textResult(
-            `设备 ${device.name} 尚未配置 SSH 登录用户，无法设置授权密钥。`,
-            true,
-          );
-        }
         const capabilities = await server.listCapabilities(device.id);
         const capability = capabilities.find((item) => item.capabilityKey === ACCESS_CAPABILITY);
         if (!capability) {
@@ -267,7 +288,7 @@ async function main(): Promise<void> {
             capabilityKey: capability.capabilityKey,
             capabilityVersion: capability.version,
             params: {
-              ssh_user: device.sshUser,
+              ssh_user: args.ssh_user,
               key_id: keyId,
               public_key: generated.publicKey,
               expires_at: expiresAt,
@@ -290,7 +311,7 @@ async function main(): Promise<void> {
             expiresAt,
             sshHost: device.sshHost,
             sshPort: device.sshPort,
-            sshUser: device.sshUser,
+            sshUser: args.ssh_user,
           });
           return textResult({
             request_id: created.id,
@@ -303,6 +324,7 @@ async function main(): Promise<void> {
             key_id: keyId,
             ttl_seconds: ttlSeconds,
             expires_at: expiresAt,
+            warnings: created.warnings ?? [],
             next_step:
               created.status === "pending"
                 ? "请审批人在 DOM Web 的“能力操作”页批准，然后用 dom_wait_for_access 等待结果。"

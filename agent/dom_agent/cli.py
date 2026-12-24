@@ -31,7 +31,6 @@ def main(argv: list[str] | None = None) -> int:
     enroll.add_argument("--name")
     enroll.add_argument("--ssh-host")
     enroll.add_argument("--ssh-port", type=int, default=22)
-    enroll.add_argument("--ssh-user")
     enroll.add_argument("--data-dir")
     enroll.add_argument("--helper-path", default="/usr/local/libexec/dom-helper")
     enroll.add_argument("--capability-backend", choices=["helper", "sandbox"], default="helper")
@@ -66,7 +65,6 @@ def enroll_device(args: argparse.Namespace) -> int:
         "hostname": socket.gethostname(),
         "sshHost": args.ssh_host,
         "sshPort": args.ssh_port,
-        "sshUser": args.ssh_user,
         "agentVersion": __version__,
         "osInfo": collect_os_info(),
     }
@@ -98,7 +96,6 @@ def enroll_device(args: argparse.Namespace) -> int:
         "name": request["name"],
         "ssh_host": args.ssh_host,
         "ssh_port": args.ssh_port,
-        "ssh_user": args.ssh_user,
         "helper_path": args.helper_path,
         "capability_backend": args.capability_backend,
         "bwrap_path": args.bwrap_path,

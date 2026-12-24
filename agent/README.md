@@ -16,12 +16,15 @@ PYTHONPATH=agent .venv/bin/python -m dom_agent enroll \
   --server-url http://127.0.0.1:8080 \
   --pairing-code DOM-XXXX-XXXX \
   --name "local test host" \
-  --ssh-user domtest --ssh-host 127.0.0.1 --ssh-port 22 \
+  --ssh-host 127.0.0.1 --ssh-port 22 \
   --config ../.agent/agent-config.json \
   --data-dir ../.agent/agent-data
 
 PYTHONPATH=agent .venv/bin/python -m dom_agent run --config ../.agent/agent-config.json
 ```
+
+Agent 心跳会上报本机可登录用户和 `/etc/dom-agent/ssh-users.json` 中的本地 SSH 白名单；
+服务端据此分发用户列表。
 
 M2 的专用 `authorized_keys.install/remove` 命令路径已移除；授权密钥由
 `authorized_keys.set` 能力包（`requires_sudo=true`）经通用操作单写入。

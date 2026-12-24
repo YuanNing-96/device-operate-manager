@@ -114,6 +114,26 @@ button:disabled {
   font-size: 0.9rem;
 }
 
+.warning {
+  margin: 0.7rem 0;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid #f0dcab;
+  border-radius: 8px;
+  color: var(--warn);
+  background: var(--warn-soft);
+  font-size: 0.9rem;
+}
+
+.ssh-user-box {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.ssh-user-box .list {
+  margin-top: 0.5rem;
+}
+
 .login-shell {
   display: grid;
   min-height: 100vh;

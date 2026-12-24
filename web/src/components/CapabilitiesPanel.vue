@@ -267,6 +267,7 @@ onUnmounted(() => window.clearInterval(timer))
           <span class="badge badge-pending">待审批</span>
         </div>
         <p class="purpose">{{ operation.purpose || '未填写用途' }}</p>
+        <p v-for="warning in operation.warnings || []" :key="warning" class="warning">{{ warning }}</p>
         <dl class="kv">
           <div><dt>设备</dt><dd>{{ deviceName(operation.deviceId) }}</dd></div>
           <div><dt>能力</dt><dd class="mono">{{ operation.capabilityKey }}@{{ operation.capabilityVersion }}</dd></div>
@@ -336,6 +337,7 @@ onUnmounted(() => window.clearInterval(timer))
           <span class="badge" :class="`status-${operation.status}`">{{ statusLabel(operation.status) }}</span>
           <span class="muted">{{ modeLabel(operation.approvalMode) }}</span>
         </div>
+        <p v-for="warning in operation.warnings || []" :key="warning" class="warning">{{ warning }}</p>
         <pre v-if="operation.result" class="command">{{ json(operation.result) }}</pre>
         <p v-if="operation.error" class="error">{{ operation.error }}</p>
       </article>

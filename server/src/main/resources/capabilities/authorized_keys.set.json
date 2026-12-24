@@ -2,7 +2,7 @@
   "key": "authorized_keys.set",
   "name": "设置授权密钥",
   "summary": "为指定 SSH 用户写入一条带过期时间的 DOM 管理公钥，并登记过期清理资源",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "source": "builtin",
   "queryMode": "single",
   "mutatesState": true,
@@ -65,7 +65,7 @@
       "expiresAtParam": "expires_at",
       "cleanup": {
         "capabilityKey": "authorized_keys.remove",
-        "capabilityVersion": "1.0.0",
+        "capabilityVersion": "1.1.0",
         "params": [
           "ssh_user",
           "key_id"

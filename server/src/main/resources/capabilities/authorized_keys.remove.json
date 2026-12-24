@@ -2,7 +2,7 @@
   "key": "authorized_keys.remove",
   "name": "移除授权密钥",
   "summary": "移除带指定 dom:<key_id> 标记的授权密钥条目；供过期/撤销清理与显式移除使用",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "source": "builtin",
   "queryMode": "single",
   "mutatesState": true,

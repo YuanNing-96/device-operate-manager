@@ -88,7 +88,6 @@ def _permit(operation_id: str, device_id: str, package, params: str):
 
 def _config(tmp_path, bwrap_path="/bin/false"):
     return HelperConfig(
-        allowed_ssh_users=(),
         device_id="device-1",
         signing_key_id=KEY_ID,
         signing_public_key=base64.b64encode(PUBLIC).decode(),

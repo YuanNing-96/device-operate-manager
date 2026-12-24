@@ -32,8 +32,6 @@ except (OSError, json.JSONDecodeError) as exc:
     raise SystemExit(f"cannot read helper config {helper_path}: {exc}")
 if not isinstance(helper, dict):
     raise SystemExit("helper config must be a JSON object")
-if not isinstance(helper.get("allowed_ssh_users"), list):
-    raise SystemExit("helper config must contain allowed_ssh_users")
 helper["device_id"] = agent["device_id"]
 helper["signing_key_id"] = agent["signing_key_id"]
 helper["signing_public_key"] = agent["signing_public_key"]

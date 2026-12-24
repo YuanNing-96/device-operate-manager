@@ -1,6 +1,6 @@
 # M3.5 部署联调已知问题
 
-> **版本**：v1.6 · **日期**：2026-12-24
+> **版本**：v1.7 · **日期**：2026-12-24
 > 记录真实部署与首轮联调中发现的问题。完成一项后更新状态并保留下方历史。
 > 相关部署记录：[arch-chroot-deployment.md](arch-chroot-deployment.md)。
 
@@ -37,6 +37,6 @@
 | ID | 状态 | 问题 | 影响与建议 |
 |---|---|---|---|
 | I-12 | 暂缓 | 目标机没有 systemd，`service.status` / `service.control` 能力依赖 systemctl，无法使用。 | 用户决定当前不解决。后续设想：为能力增加说明和可用性检查；即使已授权，检查不通过也不应生效；可按“支持 systemd 的设备组”等环境属性配置能力。 |
-| I-15 | 暂缓 | `ssh_user` 同时是设备默认信息和 `authorized_keys.set` 能力参数；`ssh_host`/`ssh_port` 是设备连接元数据，不在能力 schema 中。 | 用户明确 `ssh_user` 应作为能力参数，让 DSH 按任务选择 root 或普通用户；这需要结构调整，和 I-17 一起后置。 |
+| I-15 | 待验证 | `ssh_user` 同时是设备默认信息和 `authorized_keys.set` 能力参数；`ssh_host`/`ssh_port` 是设备连接元数据，不在能力 schema 中。 | 已实现设备 ssh_user 删除：设备只保留 sshHost/sshPort；DSH 每次申请必须显式传 `ssh_user`，插件新增 `dom_list_ssh_users`。Agent 上报 `/etc/dom-agent/ssh-users.json` 本地白名单与登录用户；服务端维护按设备黑名单，黑名单用户请求强制人工审批并显示黄色警告。待部署复测。 |
 | I-16 | 暂缓 | 目标机没有 `hostname` 命令。 | 用户决定暂不处理，不安装 `inetutils`；排查时可用 `uname -n`。 |
-| I-17 | 暂缓 | SSH 先用 `root` 用户联调。 | 与 I-15 一起设计后再切普通用户；当前继续用 root SSH 完成联调。 |
+| I-17 | 待验证 | SSH 先用 `root` 用户联调。 | 已创建专用普通用户 `dsh`（密码锁定，仅密钥登录），本地白名单保留 root 和 dsh；sshd 已移除 `AllowUsers` 限制。待新服务端、Agent 与插件部署后复测 DSH 用 dsh 登录。 |

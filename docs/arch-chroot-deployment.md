@@ -108,7 +108,7 @@ Agent 包支持两种 root helper 路径：
 - 普通系统：Agent 通过 `sudo` 执行 `/usr/local/libexec/dom-helper`；
 - 根文件系统为 `nosuid` 时：`start-agent.sh` 先以 root 启动 `dom-helperd`，监听 `/run/dom-helper.sock`；Agent 通过 `DOM_HELPER_SOCKET` 发送已签名请求，不调用 `sudo`。
 
-`dom-helperd` 接收的是已经签名的能力包/许可；它复用原 helper 的签名校验、一次性 permit 和 `allowed_ssh_users` 校验。socket 权限应为 `root:dom-agent 0660`。
+`dom-helperd` 接收的是已经签名的能力包/许可；它复用原 helper 的签名校验与一次性 permit；SSH 用户白名单由能力脚本读取 `/etc/dom-agent/ssh-users.json`。socket 权限应为 `root:dom-agent 0660`。
 
 安装与启动：
 
@@ -123,9 +123,8 @@ Agent 包支持两种 root helper 路径：
 
 Agent enroll 的 SSH 字段：
 
-- `--ssh-user`：授权通过后 DSH 用来登录的用户；应与 `/etc/dom-agent/helper.json` 的 `allowed_ssh_users` 一致；
-- `--ssh-host`、`--ssh-port`：DSH 主机能访问到的目标地址和 sshd 端口；
-- 这三个值会进入设备记录，供插件生成最终 SSH 命令。它们不是 Agent 连接管控服务的参数。
+- `--ssh-host`、`--ssh-port`：DSH 主机能访问到的目标地址和 sshd 端口；`ssh_user` 不再写入设备记录，改为每次申请时由 `authorized_keys.set` 参数选择；
+- SSH 用户不再作为设备默认值保存；DSH 通过设备本地上报白名单和服务端禁止名单选择用户，每次生成 SSH 命令时使用本次申请的用户。
 
 实测中目标机的根 `/` 是 f2fs，挂载选项含 `nosuid`：`/usr/bin/sudo` 本身是 `4755`，`NoNewPrivs=0`，但 sudo 仍报 `effective uid is not 0`。因此 setuid/sudo 方案不可用，改用上述 root `dom-helperd` socket 方案。
 

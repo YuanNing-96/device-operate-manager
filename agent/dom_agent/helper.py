@@ -30,7 +30,6 @@ class KeyEditError(RuntimeError):
 
 @dataclass(frozen=True)
 class HelperConfig:
-    allowed_ssh_users: tuple[str, ...]
     device_id: str = ""
     signing_key_id: str = ""
     signing_public_key: str = ""
@@ -54,14 +53,10 @@ def load_config(config_path: str) -> HelperConfig:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise KeyEditError(f"invalid helper config: {exc}") from exc
-    users = data.get("allowed_ssh_users")
-    if not isinstance(users, list) or not all(isinstance(item, str) for item in users):
-        raise KeyEditError("helper config requires allowed_ssh_users array")
     timeout = data.get("capability_timeout_seconds", 30.0)
     if not isinstance(timeout, (int, float)) or timeout <= 0 or timeout > 300:
         raise KeyEditError("helper config capability_timeout_seconds must be between 0 and 300")
     return HelperConfig(
-        allowed_ssh_users=tuple(users),
         device_id=str(data.get("device_id") or ""),
         signing_key_id=str(data.get("signing_key_id") or ""),
         signing_public_key=str(data.get("signing_public_key") or ""),

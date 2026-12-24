@@ -27,11 +27,12 @@ npm run build
 
 ## MCP 工具
 
-- `dom_list_devices`：列出可申请的设备。
+- `dom_list_devices`：列出可申请的设备及其当前可用 SSH 用户名单。
+- `dom_list_ssh_users`：按设备列出通过“本地白名单 - 服务端禁止名单”过滤后的可申请 SSH 用户。
 - `dom_list_capabilities`：列出设备的生效能力（含版本、输入 schema、读写/sudo 标记）。
 - `dom_request_operation` / `dom_wait_for_operation` / `dom_get_operation` /
   `dom_list_operations`：通用能力操作单接口。
-- `dom_request_access`：按设备名/ID 创建 `authorized_keys.set` 操作单（带用途和 TTL）。
+- `dom_request_access`：按设备名/ID 创建 `authorized_keys.set` 操作单；`ssh_user` 必填，需先调用 `dom_list_ssh_users` 选择，另带用途和 TTL。
 - `dom_wait_for_access`：等待人工审批 + 设备安装；生效后返回 `ssh_command`。
 - `dom_get_access`：查询一次状态。
 - `dom_revoke_access`：请求撤销授权密钥资源并清理本地私钥。

@@ -1,7 +1,4 @@
 {
-  "allowed_ssh_users": [
-    "root"
-  ],
   "device_id": "",
   "signing_key_id": "",
   "signing_public_key": "",

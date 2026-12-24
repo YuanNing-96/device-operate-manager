@@ -79,23 +79,16 @@ public class PairingService {
 		if (sshPort < 1 || sshPort > 65535) {
 			throw ApiException.badRequest("invalid_ssh_port", "SSH 端口无效");
 		}
-		String sshUser = request.sshUser() == null ? null : request.sshUser().trim();
-		if (sshUser != null && sshUser.isEmpty()) {
-			sshUser = null;
-		}
-		if (sshUser != null && sshUser.length() > 64) {
-			throw ApiException.badRequest("invalid_ssh_user", "SSH 用户名过长");
-		}
 		String deviceId = UUID.randomUUID().toString();
 		String rawDeviceToken = Tokens.random("dom_d_");
 		Instant now = Instant.now();
 		try {
 			jdbc.update("""
-				INSERT INTO devices(id, name, platform, os_info, hostname, ssh_host, ssh_port, ssh_user,
+				INSERT INTO devices(id, name, platform, os_info, hostname, ssh_host, ssh_port,
 					status, agent_version, device_token_hash, created_at, updated_at)
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'offline', ?, ?, ?, ?)
+				VALUES (?, ?, ?, ?, ?, ?, ?, 'offline', ?, ?, ?, ?)
 				""", deviceId, name, firstNonBlank(request.platform(), "linux"), request.osInfo() == null ? null
-					: gson.toJson(request.osInfo()), request.hostname(), sshHost, sshPort, sshUser,
+					: gson.toJson(request.osInfo()), request.hostname(), sshHost, sshPort,
 				request.agentVersion(), Tokens.sha256Hex(rawDeviceToken), Timestamp.from(now),
 				Timestamp.from(now));
 		}
@@ -103,8 +96,7 @@ public class PairingService {
 			throw ApiException.conflict("device_token_collision", "设备令牌冲突，请重试");
 		}
 		audit.log("agent", deviceId, "device.enrolled", "device", deviceId,
-			Map.of("name", name, "sshHost", sshHost, "sshPort", sshPort,
-				"sshUser", sshUser == null ? "" : sshUser), remoteIp);
+			Map.of("name", name, "sshHost", sshHost, "sshPort", sshPort), remoteIp);
 		return new EnrollResult(UUID.fromString(deviceId), rawDeviceToken, properties.getProtocolVersion());
 	}
 
@@ -121,7 +113,7 @@ public class PairingService {
 	}
 
 	public record EnrollRequest(String pairingCode, String name, String platform, String hostname,
-			String sshHost, Integer sshPort, String sshUser, String agentVersion, Map<String, Object> osInfo) {
+			String sshHost, Integer sshPort, String agentVersion, Map<String, Object> osInfo) {
 	}
 
 	public record EnrollResult(UUID deviceId, String deviceToken, int protocolVersion) {

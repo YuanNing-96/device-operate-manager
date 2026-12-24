@@ -71,27 +71,10 @@ if ! $ASSUME_YES; then
 fi
 
 BACKUP_DIR="/root/dom-rollback-$(date +%Y%m%d-%H%M%S)"
-ALLOWED_USERS=()
-if [[ -f /etc/dom-agent/helper.json ]]; then
-  while IFS= read -r user; do
-    [[ -n "$user" ]] && ALLOWED_USERS+=("$user")
-  done < <("$PYTHON" - <<'PY'
-import json
-try:
-    data = json.load(open("/etc/dom-agent/helper.json"))
-except Exception:
-    raise SystemExit(0)
-for item in data.get("allowed_ssh_users", []):
-    if isinstance(item, str):
-        print(item)
-PY
-)
-fi
-if (( ${#ALLOWED_USERS[@]} == 0 )); then
-  # helper.json is normally present and authoritative; this fallback only covers
-  # the case where the config was already lost. root is always safe to check.
-  ALLOWED_USERS=(root)
-fi
+CLEANUP_USERS=()
+while IFS=: read -r user _uid _gid _gecos _home _shell; do
+  [[ -n "$user" ]] && CLEANUP_USERS+=("$user")
+done < <(getent passwd)
 
 echo "Stopping and disabling $SERVICE..."
 systemctl disable --now "$SERVICE" >/dev/null 2>&1 || true
@@ -112,7 +95,7 @@ if [[ -f /var/lib/dom-agent/agent.pid ]]; then
 fi
 
 echo "Removing DOM-managed authorized_keys lines..."
-for user in "${ALLOWED_USERS[@]}"; do
+for user in "${CLEANUP_USERS[@]}"; do
   home="$(getent passwd "$user" 2>/dev/null | cut -d: -f6 || true)"
   [[ -n "$home" ]] || continue
   authorized_keys="$home/.ssh/authorized_keys"

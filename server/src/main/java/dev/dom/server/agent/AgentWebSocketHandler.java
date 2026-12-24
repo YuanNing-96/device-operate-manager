@@ -78,7 +78,8 @@ public class AgentWebSocketHandler extends TextWebSocketHandler {
 			switch (type) {
 				case "heartbeat" -> {
 					if (payload.has("metrics") && payload.get("metrics").isJsonObject()) {
-						deviceService.recordHeartbeat(deviceId, payload.getAsJsonObject("metrics"), remoteIp(session));
+						deviceService.recordHeartbeat(deviceId, payload.getAsJsonObject("metrics"),
+							payload.get("ssh_users"), remoteIp(session));
 					}
 				}
 				case "inventory" -> deviceService.recordInventory(deviceId, payload);

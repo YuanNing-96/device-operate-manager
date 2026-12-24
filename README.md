@@ -1,6 +1,6 @@
 # 设备操作管理工具（DOM）
 
-> **版本**：v0.16 · **最后更新**：2026-12-24
+> **版本**：v0.17 · **最后更新**：2026-12-24
 
 自托管的设备操作管理平台：管理设备状态（在线、运行时长、系统 / 硬件 / 软件 / GPU / 服务），
 为 DSH 或人类发放有时限的 SSH 授权（插件本地生成密钥、可主动或到期销毁），提供 Web 与原生审批入口，
@@ -26,6 +26,7 @@
 | 2026-12-24 | v0.14 | Web 管理台将“机器令牌”统一为“DSH 令牌”；记录 I-12/I-15/I-16/I-17 暂缓与后续设计方向 |
 | 2026-12-24 | v0.15 | 内部 API、权限角色、类名、数据库表和环境变量统一为 DSH 命名；新增 V10 迁移；插件版本升至 0.2.0；修复 DSH 令牌 last_used_at 未更新 |
 | 2026-12-24 | v0.16 | 内部 DSH 命名迁移已部署生产：V10 迁移、Web 与插件 0.2.0 切换完成；旧 dom_m_ 令牌前缀仍兼容 |
+| 2026-12-24 | v0.17 | SSH 用户改为按请求参数：移除设备 ssh_user，Agent 上报本地白名单用户，服务端黑名单与审批警告；插件 0.3.0、Agent 0.2.0 |
 
 ## 当前状态
 
@@ -33,8 +34,8 @@
 
 **2026-12-24 真实部署与首轮联调**：在 Arch Linux ARM aarch64 chroot（无 systemd、根文件系统 `nosuid`）上部署控制面、DSH 插件和第一台 Agent。已通过 DSH → 审批 → Agent root helperd → `authorized_keys.set` → root SSH 登录的完整链路，并验证资源撤销后的清理。部署细节见 [docs/arch-chroot-deployment.md](docs/arch-chroot-deployment.md)，剩余问题见 [docs/known-issues.md](docs/known-issues.md)。
 
-- `server/`：Spring Boot 4.2.1 / Java 27 / MySQL 8.4；管理员、配对、设备 WS、DSH 令牌、审计；M3 能力目录/组策略/操作单/审批同意/Ed25519 签名/操作下发/通用资源与系统清理，现有 22 条测试。
-- `agent/`：Python Agent；心跳、指标/inventory、M3 能力包/许可校验、root helper 与 bwrap 执行；现有 11 条 pytest。
+- `server/`：Spring Boot 4.2.1 / Java 27 / MySQL 8.4；管理员、配对、设备 WS、DSH 令牌、审计；M3 能力目录/组策略/操作单/审批同意/Ed25519 签名/操作下发/通用资源与系统清理，现有 24 条测试。
+- `agent/`：Python Agent；心跳、指标/inventory、M3 能力包/许可校验、root helper 与 bwrap 执行；现有 12 条 pytest。
 - `mcp-plugin/`：DSH MCP 工具；通用能力操作与 `authorized_keys.set` 便利流程；本地生成 ed25519、只上传公钥；提供 DSH 配置型 bundle。
 - `web/`：Vue 管理台（能力操作 / 能力授权 / 受管资源 / 设备 / DSH 令牌 / 审计）。
 - `deploy/`：podman compose、nginx、TLS、备份恢复、Agent 安装文件（M3.5 暂不使用 podman；nginx 直部署方案整理中）。

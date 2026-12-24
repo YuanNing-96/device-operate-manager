@@ -19,7 +19,8 @@ const pairing = ref<PairingCode | null>(null)
 const pairingLabel = ref('')
 const pairingBusy = ref(false)
 const editId = ref<string | null>(null)
-const editForm = ref({ name: '', sshHost: '', sshPort: 22, sshUser: '' })
+const editForm = ref({ name: '', sshHost: '', sshPort: 22 })
+const sshBusy = ref('')
 let timer: number | undefined
 
 async function load() {
@@ -50,7 +51,6 @@ function startEdit(device: Device) {
     name: device.name,
     sshHost: device.sshHost ?? '',
     sshPort: device.sshPort,
-    sshUser: device.sshUser ?? '',
   }
 }
 
@@ -61,12 +61,30 @@ async function saveEdit(device: Device) {
       name: editForm.value.name,
       sshHost: editForm.value.sshHost,
       sshPort: Number(editForm.value.sshPort),
-      sshUser: editForm.value.sshUser,
     })
     editId.value = null
     await load()
   } catch (caught) {
     error.value = caught instanceof ApiError ? caught.message : String(caught)
+  }
+}
+
+async function toggleSshBlocked(device: Device, username: string, event: Event) {
+  const input = event.target as HTMLInputElement
+  const next = new Set(device.sshBlockedUsers)
+  if (input.checked) next.add(username)
+  else next.delete(username)
+  sshBusy.value = `${device.id}:${username}`
+  error.value = ''
+  try {
+    await api.setSshBlockedUsers(device.id, Array.from(next))
+    await load()
+  } catch (caught) {
+    const message = caught instanceof ApiError ? caught.message : String(caught)
+    await load()
+    error.value = message
+  } finally {
+    sshBusy.value = ''
   }
 }
 
@@ -148,11 +166,10 @@ onUnmounted(() => window.clearInterval(timer))
       <div v-if="pairing" class="pairing-result">
         <span class="pairing-code mono">{{ pairing.code }}</span>
         <span class="muted">剩余 {{ formatDuration(secondsUntil(pairing.expiresAt)) }}</span>
-        <pre class="command">dom-agent enroll \
+<pre class="command">dom-agent enroll \
   --server-url &lt;管控服务地址&gt; \
   --pairing-code {{ pairing.code }} \
-  --name "设备名称" \
-  --ssh-user &lt;SSH 登录用户&gt;
+  --name "设备名称"
 </pre>
       </div>
     </div>
@@ -196,25 +213,60 @@ onUnmounted(() => window.clearInterval(timer))
             <div><dt>GPU</dt><dd>{{ gpuText(device.latestMetrics.gpu) }}</dd></div>
             <div><dt>sshd</dt><dd>{{ sshdText(device) }}</dd></div>
             <div><dt>最后心跳</dt><dd>{{ formatDate(device.lastHeartbeatAt) }}</dd></div>
-            <div><dt>SSH</dt><dd class="mono">{{ device.sshUser || '未配置' }}@{{ device.sshHost || '未配置' }}:{{ device.sshPort }}</dd></div>
+            <div><dt>SSH</dt><dd class="mono">{{ device.sshHost || '未配置' }}:{{ device.sshPort }}</dd></div>
             <div><dt>硬件</dt><dd>{{ hardwareText(device) }}</dd></div>
             <div><dt>系统</dt><dd>{{ device.osInfo?.system }} {{ device.osInfo?.release }}</dd></div>
             <div><dt>软件包</dt><dd>{{ device.software?.count ?? '—' }} 个（{{ device.software?.manager || '未知' }}）</dd></div>
           </dl>
         </template>
 
+        <div class="ssh-user-box">
+          <div class="card-head">
+            <div>
+              <h3>SSH 登录用户</h3>
+              <p class="muted">设备本地白名单中的用户可以按任务申请；勾选后服务端不再把该用户下发给 DSH。</p>
+            </div>
+            <span class="badge">{{ device.sshAllowedUsers.length }} 个 DSH 可用</span>
+          </div>
+          <div v-if="!device.sshUsers.length" class="empty small">
+            设备还没有上报 SSH 用户，Agent 更新后会自动上报。
+          </div>
+          <div v-else class="list">
+            <div v-for="user in device.sshUsers" :key="user.username" class="list-row">
+              <span>
+                <strong class="mono">{{ user.username }}</strong>
+                <span class="muted"> uid={{ user.uid }} · {{ user.home || '无家目录' }} · {{ user.shell || '无 shell' }}</span>
+              </span>
+              <span class="badge" :class="user.allowed ? 'status-active' : 'status-revoked'">
+                {{ user.allowed ? '本地白名单允许' : '本地白名单未允许' }}
+              </span>
+              <label v-if="user.allowed" class="inline-field">
+                <input
+                  type="checkbox"
+                  :checked="device.sshBlockedUsers.includes(user.username)"
+                  :disabled="sshBusy === `${device.id}:${user.username}`"
+                  @change="toggleSshBlocked(device, user.username, $event)"
+                />
+                <span>服务端禁止</span>
+              </label>
+            </div>
+          </div>
+          <p class="hint">
+            DSH 当前可用：{{ device.sshAllowedUsers.length ? device.sshAllowedUsers.join('、') : '无' }}
+          </p>
+        </div>
+
         <form v-if="editId === device.id" class="edit-form" @submit.prevent="saveEdit(device)">
           <label class="field"><span>名称</span><input v-model="editForm.name" class="input" required /></label>
           <label class="field"><span>SSH 主机</span><input v-model="editForm.sshHost" class="input" placeholder="192.168.1.50" /></label>
           <label class="field small-field"><span>端口</span><input v-model.number="editForm.sshPort" class="input" type="number" min="1" max="65535" /></label>
-          <label class="field"><span>SSH 用户</span><input v-model="editForm.sshUser" class="input" placeholder="root" /></label>
           <div class="actions">
             <button class="btn btn-primary" type="submit">保存</button>
             <button class="btn btn-ghost" type="button" @click="editId = null">取消</button>
           </div>
         </form>
         <div v-else class="actions">
-          <button class="btn btn-ghost" @click="startEdit(device)">编辑 SSH 设置</button>
+          <button class="btn btn-ghost" @click="startEdit(device)">编辑连接信息</button>
         </div>
       </article>
     </div>

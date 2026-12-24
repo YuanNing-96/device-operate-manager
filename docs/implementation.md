@@ -104,7 +104,7 @@ DOM_PLUGIN_DATA_DIR="$PWD/../.agent/plugin-data" node smoke.mjs
 ### 3.2 密钥生命周期
 
 1. DSH 插件本地生成 ed25519 密钥对；申请只发送公钥（服务端不接受私钥字段）。
-2. 人类在 Web 批准；设备必须在线且已配置 `sshHost/sshUser`。
+2. 人类在 Web 批准；设备必须在线且已配置 `sshHost/sshPort`；具体 SSH 用户由本次 `authorized_keys.set` 的 `ssh_user` 参数指定。
 3. 服务端创建 `operations` 安装命令 → Agent 通过 WS 收到后调用 key backend；生产为 `dom-helper`（sudo），本机验证为 sandbox。
 4. Agent 以 `dom:<keyId>` 为标记，只增删自己管理的行；条目形如：
    `restrict,pty,expiry-time="YYYYMMDDTHHMMSSZ" ssh-ed25519 AAAA... dom:<keyId>`
@@ -229,7 +229,7 @@ DOM_PLUGIN_DATA_DIR="$PWD/../.agent/plugin-data" node smoke.mjs
 - Flyway V9 删除 `access_requests`、`ssh_keys`、`operations`；DSH 令牌吊销改为级联撤销其所属受管资源。
 - Agent 删除 `key_manager.py` / `state.py` / `authorized_keys.py` 与旧 `command` 消息路径；只保留通用能力命令与 journal 幂等。
 - Web 删除“待审批 / 密钥”旧页签与组件，新增“能力操作 / 能力授权 / 受管资源”页；插件新增通用 M3 工具，`dom_request_access` 等便利工具改为调用 `authorized_keys.set` 能力并等待资源生效。
-- 部署文档与 helper 配置说明同步：`allowed_ssh_users` 仍由 `authorized_keys.*` 能力脚本读取并校验。
+- 部署文档与 helper 配置说明同步：本地 SSH 白名单改由 Agent 与能力脚本读取 `/etc/dom-agent/ssh-users.json`；helper 配置不再携带 `allowed_ssh_users`。
 
 ### 8.3 本地验证证据（2026-12-24，迁移后）
 
@@ -244,3 +244,14 @@ DOM_PLUGIN_DATA_DIR="$PWD/../.agent/plugin-data" node smoke.mjs
 | M2 旧表 | V9 后 `access_requests`、`ssh_keys`、`operations` 均不存在 |
 
 **结论**：M3 功能（签名执行、通用资源生命周期、授权密钥写能力迁移、插件/Web 接入）已完成。**剩余真机复验项**：在真机上再跑一次迁移后的 `authorized_keys.set/remove` 全流程并回退；不阻塞本地功能验收。
+
+
+### 8.4 SSH 用户策略与按请求选择（2026-12-24，代码完成，待部署）
+
+- 设备记录删除 `ssh_user`，只保留 `ssh_host`/`ssh_port`；DSH 每次 `authorized_keys.set` 必须显式传 `ssh_user`。
+- 设备本地白名单在 `/etc/dom-agent/ssh-users.json`，格式为 `{"allowed_ssh_users": [...]}`，`root:dom-agent 0640`；未配置或空数组表示默认拒绝。Agent 读取本机可登录用户和本地白名单，在心跳中上报 `ssh_users`；服务端保存 `ssh_users` 与按设备配置的 `ssh_blocked_users`。
+- 服务端给 DSH 的有效名单是“设备上报且 `allowed=true` 的用户减去服务端禁止名单”；Web 设备页展示本机登录用户，并允许勾选服务端禁止用户。管理后台不修改设备本地白名单。
+- `authorized_keys.set` / `.remove` 升级到能力版本 1.1.0：设置时校验本地白名单，`remove` 清理不受当前白名单限制，保证撤销/过期清理可完成。旧 1.0.0 包保留给已有资源清理。
+- 如果 DSH 请求的 `ssh_user` 在服务端禁止名单内，操作不自动拒绝，但跳过自动同意，强制人工审批并返回 `warnings`；Web 审批卡片和操作记录显示黄色警告，批准时警告写入审计。设备 helper 仍会再次校验本地白名单。
+- 插件新增 `dom_list_ssh_users`；`dom_request_access` 的 `ssh_user` 必填。插件版本 0.3.0，Agent 版本 0.2.0。
+- 验证：服务端 24 条测试、Agent 12 条测试通过；Web 与插件构建通过。生产部署待执行。

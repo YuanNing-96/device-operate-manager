@@ -5,7 +5,7 @@ export interface DeviceView {
   status: string;
   sshHost: string | null;
   sshPort: number;
-  sshUser: string | null;
+  sshAllowedUsers: string[];
   lastHeartbeatAt: string | null;
 }
 
@@ -41,6 +41,7 @@ export interface CapabilityOperationView {
   expiresAt: string | null;
   createdAt: string;
   updatedAt: string;
+  warnings: string[];
 }
 
 export interface CapabilityResourceView {

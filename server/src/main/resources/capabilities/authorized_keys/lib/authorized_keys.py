@@ -12,6 +12,7 @@ import binascii
 import contextlib
 import fcntl
 import hashlib
+import json
 import os
 import re
 import tempfile
@@ -23,6 +24,7 @@ SSH_USER_RE = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
 KEY_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 KEY_OPTIONS = "restrict,pty"
 MARKER_PREFIX = "dom:"
+DEFAULT_SSH_USERS_FILE = "/etc/dom-agent/ssh-users.json"
 
 
 class KeyEditError(RuntimeError):
@@ -33,6 +35,27 @@ def validate_ssh_user(ssh_user: str) -> str:
     if not ssh_user or not SSH_USER_RE.match(ssh_user) or ssh_user in {".", ".."}:
         raise KeyEditError(f"invalid ssh user: {ssh_user!r}")
     return ssh_user
+
+
+def load_allowed_ssh_users(path: str | None = None) -> set[str]:
+    """Load the device-local SSH allowlist. Missing or unsafe config fails closed."""
+    target = Path(path or os.environ.get("DOM_SSH_USERS_FILE", DEFAULT_SSH_USERS_FILE))
+    try:
+        stat = target.stat()
+    except OSError as exc:
+        raise KeyEditError(f"cannot read local SSH allowlist: {exc}") from exc
+    if stat.st_uid != 0 or stat.st_mode & 0o022:
+        raise KeyEditError("local SSH allowlist must be owned by root and not group/world writable")
+    try:
+        data = json.loads(target.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise KeyEditError(f"invalid local SSH allowlist: {exc}") from exc
+    if not isinstance(data, dict):
+        raise KeyEditError("local SSH allowlist must be a JSON object")
+    users = data.get("allowed_ssh_users")
+    if not isinstance(users, list) or not all(isinstance(item, str) for item in users):
+        raise KeyEditError("local SSH allowlist must contain an allowed_ssh_users array")
+    return {validate_ssh_user(item) for item in users}
 
 
 def validate_key_id(key_id: str) -> str:

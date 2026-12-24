@@ -43,10 +43,19 @@ chmod 0755 /usr/local/libexec/dom-helper
 
 if [[ ! -f /etc/dom-agent/helper.json ]]; then
   install -m 0644 "$SCRIPT_DIR/helper.json.example" /etc/dom-agent/helper.json
-  echo "Created /etc/dom-agent/helper.json; edit allowed_ssh_users before starting the agent."
+  echo "Created /etc/dom-agent/helper.json."
 fi
 chown root:root /etc/dom-agent/helper.json
 chmod 0644 /etc/dom-agent/helper.json
+
+SSH_USERS_FILE=/etc/dom-agent/ssh-users.json
+if [[ ! -f "$SSH_USERS_FILE" ]]; then
+  install -m 0640 -o root -g dom-agent /dev/null "$SSH_USERS_FILE"
+  printf '{\n  "allowed_ssh_users": []\n}\n' > "$SSH_USERS_FILE"
+  echo "Created $SSH_USERS_FILE; edit it to add allowed SSH users."
+fi
+chown root:dom-agent "$SSH_USERS_FILE"
+chmod 0640 "$SSH_USERS_FILE"
 
 install -m 0440 "$SCRIPT_DIR/dom-agent.sudoers" /etc/sudoers.d/dom-agent
 install -m 0755 "$SCRIPT_DIR/start-agent.sh" /opt/dom-agent/start-agent.sh
@@ -69,7 +78,7 @@ fi
 
 cat <<EOF
 Agent installed. Next:
-1. Edit /etc/dom-agent/helper.json and add the SSH login user(s) you allow.
+1. Edit /etc/dom-agent/ssh-users.json and add the SSH login user(s) you allow.
 2. Create a one-time pairing code in the DOM Web UI.
 3. Enroll as the agent user (config will be owned by dom-agent):
      setpriv --reuid=dom-agent --regid=dom-agent --clear-groups \
@@ -78,9 +87,8 @@ Agent installed. Next:
        --server-url https://<dom-host> \
        --pairing-code <CODE> \
        --name "<device name>" \
-       --ssh-user <allowed SSH user> \
-        --ssh-host <LAN address> \
-        --config /var/lib/dom-agent/config.json \
+       --ssh-host <LAN address> \
+       --config /var/lib/dom-agent/config.json \
         --data-dir /var/lib/dom-agent
 4. As root, copy the device trust information into the helper config:
      "$SCRIPT_DIR/configure-helper-trust.sh" \
