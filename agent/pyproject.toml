@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dom-agent"
-version = "0.3.1"
+version = "0.3.2"
 description = "Device Operate Manager Linux device agent"
 requires-python = ">=3.13"
 dependencies = [

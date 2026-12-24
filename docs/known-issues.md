@@ -35,12 +35,12 @@
 | I-17 | SSH 先用 `root` 用户联调。 | 2026-12-25 已上线：目标机创建专用 `dsh` 普通用户（uid 1001），本地白名单保留 root 和 dsh；sshd 移除 `AllowUsers` 限制；DSH 以 dsh 申请临时密钥并真实 SSH 登录成功，撤销后清理。 |
 | I-20 | 目标机 sshd 的 `AllowUsers root` 和 `dsh` 的 shadow `!` 锁定都会阻止 dsh 公钥登录；日志为 `User dsh not allowed because account is locked`。 | 2026-12-25 已处理：移除 sshd `AllowUsers` 限制并验证 root 连接；将 dsh 密码字段设为 `*`（密码仍不可用，PasswordAuthentication no），临时密钥登录通过后清理测试密钥和 `.ssh`。 |
 | I-21 | SSH 用户查询此前作为 Agent 心跳附带上报，未进入能力目录、授权和结果配置；DSH 插件直接读取设备字段。 | 2026-12-25 已部署服务端 V12、Web、Agent 0.3.1、插件 0.4.0：改为内置只读能力 `ssh.users.list@1.0.0`，DSH 走操作单/审批；设备级 `multi_select` 黑名单在结果返回前过滤；设备页展示能力、授权来源和结果配置。目标机在线，旧黑名单/字段迁移完成；`default-linux` 已授权，DSH 查询经审批成功。初版结果包装泄露 `data`/`stdout`，修复后复用同一操作单复查，DSH 结果仅含 `root`、`dsh`，`alarm` 已过滤。生产尚未保存黑名单配置，黑名单过滤由服务端测试覆盖。详见 `docs/implementation.md` §9。 |
+| I-22 | 设备页 `agentVersion` 只在 enroll 时写入，Agent 原地升级后不更新；升级到 0.3.1 后仍显示 0.1.0。 | 2026-12-25 已修复并部署：Agent 0.3.2 每次心跳附带安装包版本，服务端校验后更新 `devices.agent_version`；enroll 写入设备配置的 `agent_version` 字段已移除。服务端 27 条测试、Agent 19 条测试通过；线上 `apple` 从 0.1.0 更新为 0.3.2 且 online。 |
 
 ## 未解决 / 待验证 / 待讨论 / 暂缓
 
 | ID | 状态 | 问题 | 影响与建议 |
 |---|---|---|---|
-| I-12 | 暂缓 | 目标机没有 systemd，`service.status` / `service.control` 能力依赖 systemctl，无法使用。 | 用户决定当前不解决。后续设想：为能力增加说明和可用性检查；即使已授权，检查不通过也不应生效；可按“支持 systemd 的设备组”等环境属性配置能力。 |
-| I-22 | 待修 | 设备页的 `agentVersion` 只在 enroll 时写入，Agent 进程原地升级后不会更新；本次升级后设备表仍显示 0.1.0，实际 Agent 进程已是 0.3.1。 | 影响设备页展示，不影响能力执行。可让 Agent 在握手/心跳上报版本并由服务端更新，或手工修正展示字段；本轮未改代码。 |
-| I-23 | 待解决 / 已临时绕过 | 目标机 Android 5.10 内核的 bwrap 0.13.1 无法启动：dom-agent 无用户命名空间权限，root 缺 `mount_setattr`。读能力原本依赖 bwrap。 | Agent 0.3.1 增加 `capability_readonly_sandbox=required|off`，默认 required；目标机已设 off 并重启，只读能力直接以 dom-agent 执行。后续需恢复沙箱；若无法解决，按用户要求准备在设备页及设备入组时提示“没有只读沙箱保护”，当前尚未实现。已记入 `docs/backlog.md`。 |
-| I-16 | 暂缓 | 目标机没有 `hostname` 命令。 | 用户决定暂不处理，不安装 `inetutils`；排查时可用 `uname -n`。 |
+| I-12 | 暂缓 | 目标机没有 systemd，`service.status` / `service.control` 能力依赖 systemctl，无法使用。 | 2026-12-25 用户再次确认暂缓。后续设想：为能力增加说明和可用性检查；即使已授权，检查不通过也不应生效；可按“支持 systemd 的设备组”等环境属性配置能力。 |
+| I-23 | 暂缓 | 目标机 Android 5.10 内核的 bwrap 0.13.1 无法启动：dom-agent 无用户命名空间权限，root 缺 `mount_setattr`。读能力原本依赖 bwrap。 | 2026-12-25 用户确认暂缓；当前以 Agent 0.3.1+ 的 `capability_readonly_sandbox=off` 允许只读能力直接以 dom-agent 执行。后续若恢复沙箱方案再处理；若最终无法解决，再按用户要求实现设备页/入组时的“没有只读沙箱保护”提示，当前尚未实现。已记入 `docs/backlog.md`。 |
+| I-16 | 不解决 | 目标机没有 `hostname` 命令。 | 2026-12-25 用户确认不解决；当前功能和能力不涉及 `hostname` 命令。 |

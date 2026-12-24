@@ -1,6 +1,6 @@
 # 设备操作管理工具（DOM）
 
-> **版本**：v0.22 · **最后更新**：2026-12-25
+> **版本**：v0.23 · **最后更新**：2026-12-25
 
 自托管的设备操作管理平台：管理设备状态（在线、运行时长、系统 / 硬件 / 软件 / GPU / 服务），
 为 DSH 或人类发放有时限的 SSH 授权（插件本地生成密钥、可主动或到期销毁），提供 Web 与原生审批入口，
@@ -32,6 +32,7 @@
 | 2026-12-25 | v0.20 | SSH 用户查询能力升级已部署：服务端 V12（Flyway 12）、Web、Agent 0.3.0、插件 0.4.0；旧 SSH 字段与黑名单迁移完成；生产设备在线，`ssh.users.list` 尚未在管理台授权（待配置） |
 | 2026-12-25 | v0.21 | 目标机 Android 5.10 内核无法运行 bwrap；Agent 0.3.1 新增 `capability_readonly_sandbox=off` 允许只读能力直接执行（默认仍为 required）；`default-linux` 已允许 `ssh.users.list`；DSH 查询待审批后复验 |
 | 2026-12-25 | v0.22 | 修复 DSH 结果包装过滤：`data`、`stdout` 与顶层结果统一只保留允许且未禁止的用户；线上 DSH 查询成功，alarm 已过滤 |
+| 2026-12-25 | v0.23 | 修复 I-22：Agent 0.3.2 心跳上报安装包版本，服务端更新设备 `agentVersion`；移除 enroll 写入的 `agent_version` 配置字段；I-23/I-12 暂缓，I-16 标记不解决 |
 
 ## 当前状态
 
@@ -41,10 +42,10 @@
 
 **2026-12-25 SSH 用户策略上线**：服务端 V11、Web、Agent 0.2.0 与插件 0.3.0 已部署。Agent 上报 `/etc/dom-agent/ssh-users.json` 本地白名单和本机登录用户；服务端按设备维护禁止名单；DSH 申请必须显式选 `ssh_user`。已用插件以 `dsh` 申请临时密钥并真实 SSH 登录，撤销后资源清理成功；旧 `helper.json` 的 `allowed_ssh_users` 字段已移除。
 
-**2026-12-25 SSH 用户查询能力升级（已部署，DSH 查询已验证）**：服务端 V12、Web、Agent 0.3.1 与 DSH 插件 0.4.0 已切换；`ssh.users.list@1.0.0` 已 seed，设备组 `default-linux` 已由用户允许该能力。DSH 查询经人工审批后成功，DSH 侧结果仅含 `root`、`dsh`，`alarm` 已从 `data`、`stdout` 和顶层结果中过滤；本地白名单仍是最后校验。Agent 0.3.0 起心跳不再上报 SSH 用户，插件查询改为创建能力操作单。线上目标机 `apple` 在线，旧 SSH 字段已删除，旧黑名单迁移完成；生产备份保留在目标机 `/opt/dom/backup-20261225-ssh-users-capability`。本地服务端 26 条测试、Agent 18 条测试、Web/插件构建、V11→V12 升级测试和本地 API smoke 通过。**目标机内核不支持 bwrap：已按用户决定由 Agent 0.3.1 配置 `capability_readonly_sandbox=off`，只读能力直接以 dom-agent 执行；后续解决与“无沙箱保护”提示方案见已知问题 I-23 与 backlog。生产上尚未保存结果黑名单配置，黑名单过滤由服务端测试覆盖，需在管理台配置后完成黑名单线上验证。**
+**2026-12-25 SSH 用户查询能力升级（已部署，DSH 查询已验证）**：服务端 V12、Web、Agent 0.3.2 与 DSH 插件 0.4.0 已切换；`ssh.users.list@1.0.0` 已 seed，设备组 `default-linux` 已由用户允许该能力。DSH 查询经人工审批后成功，DSH 侧结果仅含 `root`、`dsh`，`alarm` 已从 `data`、`stdout` 和顶层结果中过滤；本地白名单仍是最后校验。Agent 0.3.0 起心跳不再上报 SSH 用户，插件查询改为创建能力操作单。线上目标机 `apple` 在线，设备页 Agent 版本已由心跳更新为 0.3.2；旧 SSH 字段已删除，旧黑名单迁移完成；生产备份保留在目标机 `/opt/dom/backup-20261225-ssh-users-capability`。本地服务端 27 条测试、Agent 19 条测试、Web/插件构建、V11→V12 升级测试和本地 API smoke 通过。**目标机内核不支持 bwrap：已按用户决定由 Agent 0.3.1 配置 `capability_readonly_sandbox=off`，只读能力直接以 dom-agent 执行；I-23 与 I-12 暂缓，I-16 不解决。生产上尚未保存结果黑名单配置，黑名单过滤由服务端测试覆盖，需在管理台配置后完成黑名单线上验证。**
 
-- `server/`：Spring Boot 4.2.1 / Java 27 / MySQL 8.4；管理员、配对、设备 WS、DSH 令牌、审计；M3 能力目录/组策略/操作单/审批同意/Ed25519 签名/操作下发/通用资源与系统清理，现有 26 条测试。
-- `agent/`：Python Agent；心跳、指标/inventory、M3 能力包/许可校验、root helper 与 bwrap 执行；现有 18 条 pytest。
+- `server/`：Spring Boot 4.2.1 / Java 27 / MySQL 8.4；管理员、配对、设备 WS、DSH 令牌、审计；M3 能力目录/组策略/操作单/审批同意/Ed25519 签名/操作下发/通用资源与系统清理，现有 27 条测试。
+- `agent/`：Python Agent；心跳、指标/inventory、M3 能力包/许可校验、root helper 与 bwrap 执行；现有 19 条 pytest。
 - `mcp-plugin/`：DSH MCP 工具；通用能力操作、SSH 用户查询与 `authorized_keys.set` 便利流程；本地生成 ed25519、只上传公钥；提供 DSH 配置型 bundle。
 - `web/`：Vue 管理台（能力操作 / 能力授权 / 受管资源 / 设备 / DSH 令牌 / 审计）。
 - `deploy/`：podman compose、nginx、TLS、备份恢复、Agent 安装文件（M3.5 暂不使用 podman；nginx 直部署方案整理中）。

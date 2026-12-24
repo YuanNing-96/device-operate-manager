@@ -101,6 +101,7 @@ async def _send_loop(ws: Any, config: dict[str, Any], send_lock: asyncio.Lock) -
                 {
                     "type": "heartbeat",
                     "protocol_version": protocol_version,
+                    "agent_version": __version__,
                     "metrics": metrics,
                 },
                 send_lock,

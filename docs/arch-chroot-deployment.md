@@ -177,6 +177,6 @@ Agent enroll 的 SSH 字段：
 
 - 备份：`/opt/dom/backup-20261225-ssh-users-capability`，包含旧 server jar、旧 Web、数据库 dump、旧 Agent tar 与相关配置；DSH profile 另备份 package.json、pnpm-lock.yaml、cordis.patch.yml 和 0.3.0 插件包。
 - 服务端：停止 `server` 后替换 jar/Web 并启动；`/healthz` 正常，Flyway 12，`ssh.users.list@1.0.0` 已 seed；Web 静态入口 `index-WenCRDT-.js`。
-- Agent：从 0.2.0 升级到 0.3.0，随后升级到 0.3.1（新增只读直跑开关，目标机配置 `capability_readonly_sandbox=off`）；`dom-helperd` 与 `dom-agent` 重新启动，设备 `apple` online。
+- Agent：从 0.2.0 升级到 0.3.0，随后升级到 0.3.1（新增只读直跑开关，目标机配置 `capability_readonly_sandbox=off`）和 0.3.2（心跳上报包版本）；`dom-helperd` 与 `dom-agent` 重新启动，设备 `apple` online。
 - DSH 插件：因 `github.com` 的 5 秒连通检查超时，改用固定提交 `02e1546` 的 codeload tarball 安装 0.4.0；安装后 disable/enable `dom-mcp`，MCP 进程重启并加载新工具。
-- 设备组 `default-linux` 已允许 `ssh.users.list`。第一次 DSH 查询因目标机 bwrap 无法创建命名空间而失败；只读直跑开关切换后第二次审批成功。服务端随后修复结果包装过滤并重启；复用同一操作单复查，DSH 侧 `data`、`stdout` 和顶层 `users` 仅含 `root`、`dsh`，`alarm` 已过滤。另设备表 `agent_version` 仍显示 enroll 时的 0.1.0（实际进程 0.3.1），见 `docs/known-issues.md` I-22 / I-23。
+- 设备组 `default-linux` 已允许 `ssh.users.list`。第一次 DSH 查询因目标机 bwrap 无法创建命名空间而失败；只读直跑开关切换后第二次审批成功。服务端随后修复结果包装过滤并重启；复用同一操作单复查，DSH 侧 `data`、`stdout` 和顶层 `users` 仅含 `root`、`dsh`，`alarm` 已过滤。I-22 也已修复：Agent 0.3.2 心跳上报版本后，设备表 `agent_version` 从 0.1.0 更新为 0.3.2；I-23 / I-12 暂缓，I-16 不解决。

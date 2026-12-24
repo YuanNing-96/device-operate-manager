@@ -1,8 +1,11 @@
 import json
+import tomllib
 from types import SimpleNamespace
+from pathlib import Path
 
 import pytest
 
+import dom_agent
 from dom_agent.config import ConfigError, load_config
 from dom_agent import capability_agent
 from dom_agent.capability_agent import CapabilityExecutor
@@ -34,6 +37,12 @@ def test_readonly_sandbox_accepts_supported_modes(tmp_path, mode):
 def test_readonly_sandbox_rejects_unknown_mode(tmp_path):
     with pytest.raises(ConfigError):
         load_config(_write_config(tmp_path, capability_readonly_sandbox="maybe"))
+
+
+def test_agent_version_matches_package_metadata():
+    pyproject = Path(__file__).resolve().parents[1] / "pyproject.toml"
+    metadata = tomllib.loads(pyproject.read_text(encoding="utf-8"))
+    assert dom_agent.__version__ == metadata["project"]["version"]
 
 
 @pytest.mark.parametrize(

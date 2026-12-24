@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
@@ -29,6 +30,8 @@ public class DeviceService {
 		id, name, platform, hostname, ssh_host, ssh_port, status,
 		last_heartbeat_at, last_ip, agent_version, created_at, os_info, hardware, software
 		""";
+	private static final Pattern AGENT_VERSION_PATTERN =
+		Pattern.compile("^[0-9A-Za-z][0-9A-Za-z+._-]{0,63}$");
 
 	private final JdbcTemplate jdbc;
 	private final Gson gson;
@@ -94,7 +97,7 @@ public class DeviceService {
 	}
 
 	@Transactional
-	public void recordHeartbeat(UUID deviceId, JsonObject metrics, String ip) {
+	public void recordHeartbeat(UUID deviceId, JsonObject metrics, String agentVersion, String ip) {
 		Instant now = Instant.now();
 		if (metrics != null) {
 			jdbc.update("""
@@ -105,10 +108,16 @@ public class DeviceService {
 				number(metrics, "cpu_percent"), number(metrics, "mem_percent"), number(metrics, "disk_percent"),
 				longNumber(metrics, "uptime_seconds"), jsonString(metrics, "gpu"), jsonString(metrics, "services"));
 		}
+		String normalizedVersion = agentVersion == null ? null : agentVersion.trim();
+		if (normalizedVersion != null && (normalizedVersion.isEmpty()
+				|| !AGENT_VERSION_PATTERN.matcher(normalizedVersion).matches())) {
+			normalizedVersion = null;
+		}
 		jdbc.update("""
-			UPDATE devices SET status = 'online', last_heartbeat_at = ?, last_ip = ?, updated_at = ?
+			UPDATE devices SET status = 'online', last_heartbeat_at = ?, last_ip = ?, updated_at = ?,
+				agent_version = COALESCE(?, agent_version)
 			WHERE id = ?
-			""", Timestamp.from(now), ip, Timestamp.from(now), deviceId.toString());
+			""", Timestamp.from(now), ip, Timestamp.from(now), normalizedVersion, deviceId.toString());
 	}
 
 	@Transactional

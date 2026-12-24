@@ -105,7 +105,6 @@ def enroll_device(args: argparse.Namespace) -> int:
         "heartbeat_seconds": args.heartbeat_seconds,
         "inventory_seconds": args.inventory_seconds,
         "ca_file": args.ca_file,
-        "agent_version": __version__,
         "signing_public_key": signing_public_key,
         "signing_key_id": signing_key_id,
     }

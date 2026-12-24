@@ -25,6 +25,9 @@ PYTHONPATH=agent .venv/bin/python -m dom_agent run --config ../.agent/agent-conf
 
 Agent 心跳只上报设备状态和指标；SSH 用户查询由内置能力 `ssh.users.list@1.0.0` 执行，
 读取 `/etc/dom-agent/ssh-users.json` 本地白名单。Agent 0.3.0 起心跳不再携带 `ssh_users`。
+Agent 0.3.2 起心跳携带安装包版本 `agent_version`，服务端据此更新设备页版本；enroll
+时写入设备配置的 `agent_version` 字段已移除，版本以安装包（`pyproject.toml` 和
+`dom_agent.__version__`）为准。
 
 M2 的专用 `authorized_keys.install/remove` 命令路径已移除；授权密钥由
 `authorized_keys.set` 能力包（`requires_sudo=true`）经通用操作单写入。
