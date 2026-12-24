@@ -1,6 +1,6 @@
 # 设备操作管理工具（DOM）— 交接文档
 
-> **版本**：v1.19 · **编写日期**：2026-12-24（Asia/Shanghai）
+> **版本**：v1.20 · **编写日期**：2026-12-25（Asia/Shanghai）
 > **交付对象**：接手后续**无人值守开发**的其他会话
 > **项目目录**：`device-operate-manager`
 > **沟通语言**：中文
@@ -29,6 +29,7 @@
 | 2026-12-24 | v1.17 | 内部命名统一为 DSH：API、权限角色、类名、数据库表、环境变量和存储值；新增 V10 迁移；插件版本 0.2.0；修复 DSH 令牌 last_used_at 未更新 |
 | 2026-12-24 | v1.18 | 内部 DSH 命名迁移上线：V10、Web、插件 0.2.0 与 profile 环境变量切换完成；线上验证通过 |
 | 2026-12-24 | v1.19 | SSH 用户策略重构：移除设备 ssh_user，Agent 上报本地白名单用户，服务端黑名单与审批警告；插件 0.3.0、Agent 0.2.0 |
+| 2026-12-25 | v1.20 | SSH 用户策略上线：V11、Agent 0.2.0、插件 0.3.0；dsh 真实 SSH 登录与撤销清理通过；helper 旧白名单字段移除 |
 
 ---
 
@@ -64,7 +65,7 @@
 - 安装 `deploy/agent/install.sh` 后，`dom-agent` 用户、root helper、sudoers、systemd 服务均实际工作；Agent 上线并上报真实设备数据。
 - MCP 插件与真实 OpenSSH：申请→管理员批准→helper 写入真实 `/home/test-user/.ssh/authorized_keys`→插件私钥实际 SSH 成功；吊销后同一私钥被拒绝；60 秒 TTL 到期后同一私钥被拒绝；`authorized_keys` 中 `dom:` 行数为 0，原有公钥保留。
 - 已执行 `deploy/agent/uninstall.sh --yes --remove-staging` 并通过 SSH 核对：用户/服务/helper/sudoers/数据目录/staging 全部不存在，`authorized_keys` 只剩原公钥。
-- 本次未验证：`root` 用户的密钥/登录、`wss://`+CA、nginx/podman、真实 GPU、DSH bundle 安装。
+- 当时未验证：`root` 用户的密钥/登录、`wss://`+CA、nginx/podman、真实 GPU、DSH bundle 安装（root、nginx/HTTPS 与 DSH 插件后续已补验，见 §0.7/§0.8）。
 
 ### 0.3 M3 能力授权与审批约定（2026-12-24）
 
@@ -83,7 +84,7 @@
 - **设备侧**：纯 Python Ed25519 校验（RFC 8032 向量）；能力包文件 SHA-512 与清单哈希校验；只读能力 bwrap（`--ro-bind / /`、`--tmpfs /tmp`）；`requires_sudo` 包经 helper 独立验签、校验许可并一次性消费，复制到 root-only `/var/lib/dom-helper/versions` 后执行；`configure-helper-trust.sh` 写入 helper 信任信息。
 - **验证**：服务端 24 条测试、Agent 12 条测试通过；Java 签名由 Python 校验器与 `cryptography` 独立验证；本地 sandbox 端到端 `service.status`、授权密钥设置/清理、资源生命周期、DSH 插件两条 smoke 与 Web 页面均通过；真机已验证真实 bwrap 0.13.1、systemd 262.3、helper `capability.execute`、`service.status`、`service.control`、限时/永久同意与回退清理（详见 `docs/implementation.md` §7.2）。
 - **M2 迁移**：V9 删除 `access_requests` / `ssh_keys` / `operations`；旧 REST 控制器、`OperationService`、Agent 旧 `key_manager/state/authorized_keys` 命令路径、Web 旧“待审批/密钥”页签均移除。`dom_request_access` 等插件便利工具现走 `authorized_keys.set` 能力 + 通用资源。
-- **仍未验证 / 未实现**：新 `authorized_keys.set/remove` 能力尚未在真机复验（本地 sandbox 已通过，其 helper 路径已由 `service.control` 在真机验证）；写能力自动回滚；root SSH 登录、`wss://`+CA、nginx/podman、真实 GPU、DSH bundle 安装。
+- **后续补验**：新 `authorized_keys.set/remove` 1.1.0 真机链路、root SSH 登录与 dsh 普通用户登录已补验（见 §0.7/§0.8）；**仍未验证 / 未实现**：写能力自动回滚、`wss://` 自签 CA、podman、真实 GPU。
 - **下一步**：先完成笔记/文档整理；用户睡醒后进入 M3.5（见 §0.6）；真机授权密钥复验可放在 M3.5 联调中做。
 
 ### 0.6 下一阶段 M3.5（用户定义，2026-12-24 02:02）
@@ -106,8 +107,17 @@
 - 2026-12-24 晚联调：`/opt` 属主已修正为 `root:root`；目标机 Agent 启停脚本已同步到仓库版本，并实际执行停止/启动，Agent 与 helperd 恢复运行、设备重新在线；`start-control.sh` 已替换为 300 秒健康等待版本，并完成冷启动验证，nginx 自动启动；MySQL root 初始空密码已设置随机密码，凭据仅保存于目标机 `/opt/dom/mysql-root.env`（`0600 root:root`）；为后续联调新增了 24 小时直接 SSH root 授权。用户已确认健康等待保持 300 秒，不提高到 600 秒。
 - Web 管理台的“机器令牌”已统一为“DSH 令牌”；设备页和配对码名称不变；生产 Web 已重新构建部署并验证。内部 API 路径、数据库表、类型、权限角色和 `DOM_DSH_TOKEN` 环境变量也已统一为 DSH；2026-12-24 晚完成线上切换：服务端 V10、Web 与插件 0.2.0 上线，旧 `dom_m_` 令牌前缀仍兼容；验证见 `docs/arch-chroot-deployment.md` §7。
 - 已通过 DSH 发起 `authorized_keys.set` 请求、Web 审批、Agent root helperd 写入临时公钥，并从 DSH 主机以 `root` SSH 登录目标机；撤销后资源清理成功。`authorized_keys.remove` 的清理结果以服务端资源状态确认，未再做旧私钥登录拒绝复测。
-- 遗留问题见 `docs/known-issues.md`；无 systemd 目标上的服务能力与缺少 `hostname` 命令继续暂缓；`ssh_user` 多用户选择与切换普通 SSH 用户已实现，待部署复测。
+- 遗留问题见 `docs/known-issues.md`；无 systemd 目标上的服务能力与缺少 `hostname` 命令继续暂缓；`ssh_user` 多用户选择与切换普通 SSH 用户已上线验证，见 §0.8。
 - 本轮真实部署覆盖了 §0.4 的一部分“未验证”边界：DSH 插件真实安装、root SSH 登录、nginx/HTTPS 与授权密钥真机链路；`service.status`/`service.control` 在该目标上因无 systemd 仍不可用。
+
+### 0.8 2026-12-25 SSH 用户策略上线（V11）
+
+- 代码基线 `6d925d8`；DSH 插件从 GitHub 重新安装为 0.3.0，profile 仍固定完整提交；插件管理器移除旧 bundle 后安装，HMR 重启 MCP。
+- 目标机部署服务端 V11、Web 与 Agent 0.2.0；设备只保留 `ssh_host`/`ssh_port`，Agent 读取 `/etc/dom-agent/ssh-users.json` 并上报 `ssh_users`，服务端保存 `ssh_users`/`ssh_blocked_users`；`helper.json` 的旧 `allowed_ssh_users` 字段已删除并重启验证。
+- 系统准备：删除 sshd `AllowUsers` 限制；创建 `dsh` 用户（uid 1001）。OpenSSH 会拒绝 shadow 以 `!` 锁定账户的公钥登录，因此 dsh 密码字段设为 `*`，密码仍不可用（`PasswordAuthentication no`），临时密钥登录验证通过后清理。
+- 线上验证：Flyway 11；`authorized_keys.set/remove` 生效版本 1.1.0；`dom_list_ssh_users` 返回 `[root,dsh]`；插件为 dsh 创建临时密钥请求并获批，操作以能力 1.1.0 成功，DSH 主机以 dsh 真实 SSH 登录（uid 1001）；撤销后资源 `revoked`，清理操作 1.1.0 成功，`/home/dsh/.ssh` 已删除；root 的 24 小时密钥资源当时仍 active。
+- 线上黑名单：临时把 root 写入设备黑名单后，DSH 可用名单只剩 dsh，root 操作返回“SSH 用户 root 已被服务端禁止…”warning；随后恢复黑名单为空。生产 admin 的本地旧会话/旧密码已失效，本次未直接用生产 admin 会话点选后台禁止接口；该接口由本地 API smoke 与服务端测试覆盖。
+- 本次部署前备份位于 `/opt/dom/backup-20261224/`：数据库 dump、旧 server jar、旧 Web、旧 Agent tar 与 `SHA256SUMS-ssh-policy-20261224`；升级成功，未触发回退。
 
 ---
 
@@ -447,7 +457,7 @@ node <figure-studio>/scripts/fig.mjs finalize \
 | M2 密钥类型 | 当前仅 `ssh-ed25519`；其他算法待后续确认 |
 | M2 审批推送 | ntfy 容器已编排但未接入，当前必须由人打开 Web 审批；不自动批准 |
 | M2 授权撤销语义 | 移除 `authorized_keys` 条目，阻止新登录；不主动踢已建立的 SSH 会话 |
-| 真实 SSH / 系统验证 | 2026-12-23 已在真机验证 helper、sudoers、systemd、真实 sshd、吊销与 60 秒到期（`test-user`）；`root` 登录与 `wss://`+CA 未验证 |
+| 真实 SSH / 系统验证 | 2026-12-23 已在真机验证 helper、sudoers、systemd、真实 sshd、吊销与 60 秒到期（`test-user`）；root 登录与 dsh 普通用户登录后于 2026-12-24/25 验证；`wss://`+CA 未验证 |
 | M3 操作范围 | 已确认：先做能力目录、操作单、人工直接执行/审批、只读服务状态；定时/触发与 DNS 位置待定 |
 | M3 能力与审批模型 | 2026-12-24 确认：能力包统一；Agent 只拿生效能力；组/设备三态禁用优先；参数同逻辑；审批同意绑定 DSH 主体、设备、能力、参数、能力版本；单次/限时/永久 |
 | M3 实现状态 | 服务端/Agent/插件/Web 已实现；真机 bwrap/helper/systemd 只读与写能力已验证并回退；M2 专用链路已移除，授权密钥迁移已在本地 sandbox 验证 |

@@ -1,6 +1,6 @@
 # 设备操作管理工具（DOM）
 
-> **版本**：v0.17 · **最后更新**：2026-12-24
+> **版本**：v0.18 · **最后更新**：2026-12-25
 
 自托管的设备操作管理平台：管理设备状态（在线、运行时长、系统 / 硬件 / 软件 / GPU / 服务），
 为 DSH 或人类发放有时限的 SSH 授权（插件本地生成密钥、可主动或到期销毁），提供 Web 与原生审批入口，
@@ -27,12 +27,15 @@
 | 2026-12-24 | v0.15 | 内部 API、权限角色、类名、数据库表和环境变量统一为 DSH 命名；新增 V10 迁移；插件版本升至 0.2.0；修复 DSH 令牌 last_used_at 未更新 |
 | 2026-12-24 | v0.16 | 内部 DSH 命名迁移已部署生产：V10 迁移、Web 与插件 0.2.0 切换完成；旧 dom_m_ 令牌前缀仍兼容 |
 | 2026-12-24 | v0.17 | SSH 用户改为按请求参数：移除设备 ssh_user，Agent 上报本地白名单用户，服务端黑名单与审批警告；插件 0.3.0、Agent 0.2.0 |
+| 2026-12-25 | v0.18 | SSH 用户策略上线：服务端 V11、Web、Agent 0.2.0、插件 0.3.0；验证 dsh 真实登录和撤销清理，移除 helper 旧白名单字段 |
 
 ## 当前状态
 
 **M0 骨架、M1 设备面板、M2 授权链路的最小可演示闭环已落地**（2026-12-21 夜班），并在 **2026-12-23 于真机验证了 helper / systemd / 真实 OpenSSH**（含吊销、到期与回退）。**M3 能力操作的签名、许可、Agent/helper 执行、通用资源 TTL/清理与授权密钥写能力迁移已完成**（2026-12-24；`service.status` / `service.control` 已在真机验证，插件/Web 与通用授权密钥流程已在本地 sandbox 验证）。M2 专用申请/密钥链路及其表已移除。
 
 **2026-12-24 真实部署与首轮联调**：在 Arch Linux ARM aarch64 chroot（无 systemd、根文件系统 `nosuid`）上部署控制面、DSH 插件和第一台 Agent。已通过 DSH → 审批 → Agent root helperd → `authorized_keys.set` → root SSH 登录的完整链路，并验证资源撤销后的清理。部署细节见 [docs/arch-chroot-deployment.md](docs/arch-chroot-deployment.md)，剩余问题见 [docs/known-issues.md](docs/known-issues.md)。
+
+**2026-12-25 SSH 用户策略上线**：服务端 V11、Web、Agent 0.2.0 与插件 0.3.0 已部署。Agent 上报 `/etc/dom-agent/ssh-users.json` 本地白名单和本机登录用户；服务端按设备维护禁止名单；DSH 申请必须显式选 `ssh_user`。已用插件以 `dsh` 申请临时密钥并真实 SSH 登录，撤销后资源清理成功；旧 `helper.json` 的 `allowed_ssh_users` 字段已移除。
 
 - `server/`：Spring Boot 4.2.1 / Java 27 / MySQL 8.4；管理员、配对、设备 WS、DSH 令牌、审计；M3 能力目录/组策略/操作单/审批同意/Ed25519 签名/操作下发/通用资源与系统清理，现有 24 条测试。
 - `agent/`：Python Agent；心跳、指标/inventory、M3 能力包/许可校验、root helper 与 bwrap 执行；现有 12 条 pytest。
@@ -41,7 +44,7 @@
 - `deploy/`：podman compose、nginx、TLS、备份恢复、Agent 安装文件（M3.5 暂不使用 podman；nginx 直部署方案整理中）。
 - `client/`：Avalonia 12.2.2 / .NET 10 桌面骨架（已编译并在 Xvfb 启动；**尚未接 API**）。
 
-真机验证边界：已验证真实 SSH 登录、吊销后拒绝、60 秒到期后拒绝、回退后无残留；**root 用户的密钥/登录、`wss://` + CA、nginx/podman、真实 GPU** 仍未验证。真机连接经反向 SSH 隧道进入开发环境的管控服务。
+真机验证边界：已验证真实 SSH 登录、吊销后拒绝、60 秒到期后拒绝、回退后无残留，以及 root 登录、dsh 普通用户登录、DSH 审批授权与撤销清理；**`wss://` 自签 CA、podman、真实 GPU** 仍未验证。nginx/HTTPS 已通过真实部署运行；真机连接曾使用反向 SSH 隧道。
 
 ## 快速入口
 

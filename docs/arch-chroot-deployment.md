@@ -26,7 +26,7 @@ dom.example.com
   └─ requires_sudo：经 /run/dom-helper.sock → root dom-helperd
 ```
 
-控制面、MySQL、Agent 在同一台目标机；DSH 在其局域网主机上，通过 HTTPS 访问 DOM，通过 SSH 访问目标机。首轮真实设备使用 root SSH 用户，联调后应改普通用户。
+控制面、MySQL、Agent 在同一台目标机；DSH 在其局域网主机上，通过 HTTPS 访问 DOM，通过 SSH 访问目标机。首轮真实设备使用 root SSH 用户；2026-12-25 起创建 dsh 普通用户并在本地白名单保留 root 与 dsh，由每次请求的 ssh_user 选择。
 
 ## 2. 控制面
 
@@ -147,8 +147,6 @@ Agent enroll 的 SSH 字段：
 
 - 目标机没有 systemd，`service.status` / `service.control` 能力无法使用；用户认为属于能力说明/可用性检查和设备组环境属性设计，当前暂缓；
 - 目标机缺少 `hostname` 命令；用户决定暂不处理，不安装 `inetutils`；
-- SSH 仍使用 root，待与 `ssh_user` 多用户选择的结构设计一起处理；
-- `ssh_user` 应作为能力参数，让 DSH 按任务选择 root 或普通用户；结构设计后置；
 - 300 秒冷启动健康等待已通过验证；本次 server 冷启动较慢，按时间戳估算余量约 50 秒。用户已确认保持 300 秒，不提高到 600 秒，余量作为观察项保留。
 
 运维加固记录：
@@ -163,3 +161,13 @@ Agent enroll 的 SSH 字段：
 - 服务端和 Web 切换前已备份数据库、旧 jar 和旧 Web。服务端启动后 Flyway 最新版本为 10；`dsh_tokens` 保留原令牌，操作、资源和审计中的旧 `machine` 存储值已转为 `dsh`；旧 `dom_m_` 令牌前缀仍可认证。
 - 线上验证：`/healthz` 返回 `database=true`；Web 加载新脚本 `index-CAvGxRZA.js`，含 `/api/dsh-tokens` 与 `DOM_DSH_TOKEN`；DSH 插件 `dom_list_devices` 返回在线设备，`dom_list_operations` 返回的 `requesterType` 为 `dsh`；调用后 `dsh_tokens.last_used_at` 非空。
 - 服务端 22 条测试、本地 API smoke、Web 与插件构建均在切换前通过。回退材料保存在目标机 `/opt/dom/backup-20261224/`；本次验证成功，未触发回退。
+
+## 8. SSH 用户策略上线（2026-12-25）
+
+- 代码基线为 main `6d925d8`；DSH 插件从 GitHub 重新安装为 `0.3.0`，profile 仍固定完整提交；插件管理器移除旧 bundle 后重新安装，HMR 重启 MCP。
+- 部署前备份位于 `/opt/dom/backup-20261224/`：数据库 dump、旧 server jar、旧 Web、旧 Agent tar 与 `SHA256SUMS-ssh-policy-20261224`；升级成功，未触发回退。
+- 目标机部署服务端 V11、Web 与 Agent 0.2.0；线上 Web 使用新资源 `index-DqJKIqTg.js`。`/etc/dom-agent/ssh-users.json` 为 `{"allowed_ssh_users":["root","dsh"]}`，`root:dom-agent 0640`；`/etc/dom-agent/helper.json` 的旧 `allowed_ssh_users` 字段已删除并重启验证。
+- dsh 准备：sshd 的 `AllowUsers` 限制已移除，root SSH 正常；dsh（uid 1001）密码字段设为 `*`（`PasswordAuthentication no`，密码不可用），OpenSSH 不再以“account is locked”拒绝公钥登录。
+- 线上验证：Flyway 11；`authorized_keys.set/remove` 生效版本 1.1.0；Agent 心跳上报 `ssh_users`，设备视图显示 root/dsh 本地允许、alarm 未允许；`dom_list_ssh_users` 返回 `[root,dsh]`。
+- DSH 以 dsh 申请临时密钥：操作单以能力 1.1.0 成功，dsh 真实 SSH 登录成功（uid 1001）；撤销后资源 `revoked`，清理操作 1.1.0 成功，`/home/dsh/.ssh` 已删除；root 的 24 小时密钥资源当时仍 active。
+- 服务端黑名单线上验证采用临时数据库状态：把 root 写入 `ssh_blocked_users` 后，DSH 设备名单只剩 dsh，root 操作返回 warning；随后恢复为 NULL。由于生产 admin 本地旧会话/旧密码失效，本次未通过生产 admin Web/API 点选后台禁止接口；该接口由本地 API smoke 与服务端测试覆盖。

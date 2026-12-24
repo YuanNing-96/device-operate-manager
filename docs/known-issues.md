@@ -1,6 +1,6 @@
 # M3.5 部署联调已知问题
 
-> **版本**：v1.7 · **日期**：2026-12-24
+> **版本**：v1.8 · **日期**：2026-12-25
 > 记录真实部署与首轮联调中发现的问题。完成一项后更新状态并保留下方历史。
 > 相关部署记录：[arch-chroot-deployment.md](arch-chroot-deployment.md)。
 
@@ -30,13 +30,14 @@
 | I-13 | MySQL root 是 `--initialize-insecure` 创建的，初始密码为空。 | 已确认 `root@localhost` 初始空密码可通过 socket 与 TCP 登录；已设置随机强密码，凭据仅保存在目标机 `/opt/dom/mysql-root.env`（`0600 root:root`）。验证空密码 socket/TCP 均被拒绝、密码 socket 登录成功；冷启动后密码仍有效，DOM `healthz` 返回 `database=true`。 |
 | I-14 | Web 的“设备”和“机器令牌”命名容易混淆。 | 用户确认“设备”页与配对码不改，仅将“机器令牌”统一为“DSH 令牌”。已改 Web 页签、令牌页标题/空态、审计说明、受管资源所有者标签并同步文档；生产 Web 已重新构建部署。线上 JS 验证含 5 处 `DSH 令牌`、0 处旧名称。内部 API 路径、数据库表、`DshToken` 类和 `DOM_DSH_TOKEN` 环境变量另行统一，见 I-18。 |
 | I-18 | 代码内部曾使用 machine 命名（接口路径、权限角色、类型/类名、数据库表、环境变量和存储值）。 | 已统一为 DSH：`/api/dsh-tokens`、`/api/dsh/**`、`DSH` 权限、`DshToken` 类、`dsh_tokens` 表、`DOM_DSH_TOKEN` 环境变量和 `dsh` 存储值。2026-12-24 晚已上线：V10 迁移在生产应用（Flyway 最新版本 10），`dsh_tokens` 保留原令牌，操作/资源/审计存储值已转为 `dsh`；新服务端、Web 与插件 0.2.0 已切换，profile 环境变量只保留 `DOM_DSH_TOKEN`。线上验证 `dom_list_devices` 与 `dom_list_operations` 正常，requesterType 为 `dsh`。旧 `dom_m_` 令牌前缀仍兼容。 |
-| I-19 | DSH 令牌的 `last_used_at` 一直为空。 | 根因是 `AuthService` 更新时直接传 UUID 而非字符串；已改为传字符串，并新增 `AuthServiceTests` 覆盖新旧令牌前缀和 `last_used_at` 更新。22 条服务端测试通过；线上调用新接口后 `dsh_tokens.last_used_at` 已非空。 |
+| I-19 | DSH 令牌的 `last_used_at` 一直为空。 | 根因是 `AuthService` 更新时直接传 UUID 而非字符串；已改为传字符串，并新增 `AuthServiceTests` 覆盖新旧令牌前缀和 `last_used_at` 更新。24 条服务端测试通过；线上调用新接口后 `dsh_tokens.last_used_at` 已非空。 |
+| I-15 | `ssh_user` 同时是设备默认信息和 `authorized_keys.set` 能力参数；`ssh_host`/`ssh_port` 是设备连接元数据，不在能力 schema 中。 | 2026-12-25 已上线：设备记录删除 `ssh_user`，只保留 `ssh_host`/`ssh_port`；插件 0.3.0 的 `dom_request_access` 要求显式 `ssh_user`，新增 `dom_list_ssh_users`。Agent 0.2.0 上报本地白名单用户；服务端维护按设备禁止名单，DSH 名单为上报允许用户减禁止用户；黑名单请求强制人工审批并返回 warning。线上验证插件名单为 `[root,dsh]`，dsh 申请操作单以能力 1.1.0 成功并真实登录，撤销清理成功；临时禁止 root 后名单只剩 dsh、root 操作出现 warning，随后恢复。 |
+| I-17 | SSH 先用 `root` 用户联调。 | 2026-12-25 已上线：目标机创建专用 `dsh` 普通用户（uid 1001），本地白名单保留 root 和 dsh；sshd 移除 `AllowUsers` 限制；DSH 以 dsh 申请临时密钥并真实 SSH 登录成功，撤销后清理。 |
+| I-20 | 目标机 sshd 的 `AllowUsers root` 和 `dsh` 的 shadow `!` 锁定都会阻止 dsh 公钥登录；日志为 `User dsh not allowed because account is locked`。 | 2026-12-25 已处理：移除 sshd `AllowUsers` 限制并验证 root 连接；将 dsh 密码字段设为 `*`（密码仍不可用，PasswordAuthentication no），临时密钥登录通过后清理测试密钥和 `.ssh`。 |
 
 ## 未解决 / 待验证 / 待讨论 / 暂缓
 
 | ID | 状态 | 问题 | 影响与建议 |
 |---|---|---|---|
 | I-12 | 暂缓 | 目标机没有 systemd，`service.status` / `service.control` 能力依赖 systemctl，无法使用。 | 用户决定当前不解决。后续设想：为能力增加说明和可用性检查；即使已授权，检查不通过也不应生效；可按“支持 systemd 的设备组”等环境属性配置能力。 |
-| I-15 | 待验证 | `ssh_user` 同时是设备默认信息和 `authorized_keys.set` 能力参数；`ssh_host`/`ssh_port` 是设备连接元数据，不在能力 schema 中。 | 已实现设备 ssh_user 删除：设备只保留 sshHost/sshPort；DSH 每次申请必须显式传 `ssh_user`，插件新增 `dom_list_ssh_users`。Agent 上报 `/etc/dom-agent/ssh-users.json` 本地白名单与登录用户；服务端维护按设备黑名单，黑名单用户请求强制人工审批并显示黄色警告。待部署复测。 |
 | I-16 | 暂缓 | 目标机没有 `hostname` 命令。 | 用户决定暂不处理，不安装 `inetutils`；排查时可用 `uname -n`。 |
-| I-17 | 待验证 | SSH 先用 `root` 用户联调。 | 已创建专用普通用户 `dsh`（密码锁定，仅密钥登录），本地白名单保留 root 和 dsh；sshd 已移除 `AllowUsers` 限制。待新服务端、Agent 与插件部署后复测 DSH 用 dsh 登录。 |

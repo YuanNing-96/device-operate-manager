@@ -55,7 +55,7 @@
 - 用户执行 `deploy/agent/install.sh`；`dom-agent` 服务、root helper、sudoers、systemd 真实工作，设备 `test-host` 上线并上报 CPU/内存/磁盘/sshd/硬件/软件包。
 - MCP 插件真机流程：申请→审批→helper 写真实 `/home/test-user/.ssh/authorized_keys`→插件私钥 SSH 成功；吊销后同一私钥被拒绝；60 秒到期后同一私钥被拒绝；`dom:` 行数为 0，原有公钥保留。
 - 回退：`uninstall.sh --yes --remove-staging` 后，`dom-agent` 用户、服务、helper、sudoers、数据目录、staging 全部不存在；`authorized_keys` 只剩原公钥。
-- 未验证：`root` 用户的密钥/登录、`wss://`+CA、nginx/podman、真实 GPU。
+- 当时未验证：`root` 用户的密钥/登录、`wss://`+CA、nginx/podman、真实 GPU（root、nginx/HTTPS 后续已补验；`wss://` 自签 CA、podman、真实 GPU 仍未验证）。
 
 ### 2026-12-24 M3 能力操作实现进展
 
@@ -151,7 +151,8 @@
 - [~] M0 全骨架：server/agent/plugin/web/deploy 已写入；Avalonia 已编译并启动；podman/nginx 未验证；真实 helper/sshd 已于 2026-12-23 在真机验证
 - [x] M1 设备面板最小实现：配对、心跳、采集、Web 设备页已打通（sandbox 验证）
 - [x] M2 最小闭环：本地 sandbox 与真机（helper/sudoers/systemd/sshd、吊销、到期）通过；ntfy 未接
-- [ ] root 用户密钥/SSH 登录与 `wss://`+CA 验证
+- [x] root 用户密钥/SSH 登录验证（2026-12-24；2026-12-25 又验证 dsh 普通用户）
+- [ ] `wss://`+CA 验证
 - [ ] M3 操作扩展：能力包（内置/热载均可更新）、组能力与参数权限、操作单、人工直接执行/审批同意、只读服务状态；定时/触发/DNS 位置待定
 - [ ] DSH profile 安装 `dsh-bundle` 并完成真实 DSH 工具调用验收（需用户决定）
 - [ ] 真实 GPU 采集验证（NVIDIA / AMD）
@@ -165,7 +166,7 @@
 - **nosuid 环境的 root helper**：目标机根文件系统为 f2fs 且挂载 `nosuid`，`sudo`/setuid 无法提权。Agent 仍以 `dom-agent` 运行；`dom-helperd` 由 root 启动并通过 `/run/dom-helper.sock` 接收已签名请求，Agent 不获得 root。该路径已通过真实 `authorized_keys.set` → root SSH 登录验证。
 - **无 systemd 安装**：Agent 安装包增加手动启停脚本；无 systemd 时跳过 systemd unit。首次 `authorized_keys.set/remove` 真机链路与资源撤销清理验证通过。
 - **Web 命名**：用户确认设备页与配对码不改；仅将“机器令牌”统一为“DSH 令牌”。生产 Web 已重新构建部署并验证。后续又把内部 API 路径、数据库表、类型、权限角色和环境变量统一为 DSH，并于 2026-12-24 晚完成线上 V10 迁移、Web 与插件 0.2.0 切换；旧 `dom_m_` 令牌前缀保留兼容。
-- **SSH 用户选择**：设备不再保存 `ssh_user`，每次 `authorized_keys.set` 显式传 `ssh_user`，只保留 `ssh_host`/`ssh_port`。Agent 上报 `/etc/dom-agent/ssh-users.json` 本地白名单用户，服务端维护按设备禁止名单；黑名单用户请求强制人工审批并显示黄色警告。实现完成，待部署复测。
+- **SSH 用户选择**：设备不再保存 `ssh_user`，每次 `authorized_keys.set` 显式传 `ssh_user`，只保留 `ssh_host`/`ssh_port`。Agent 上报 `/etc/dom-agent/ssh-users.json` 本地白名单用户，服务端维护按设备禁止名单；黑名单用户请求强制人工审批并显示黄色警告。2026-12-25 已上线：V11、Agent 0.2.0、插件 0.3.0；dsh 真实 SSH 登录与撤销清理通过（见 `docs/arch-chroot-deployment.md` §8）。
 
 ### 待讨论
 - 无 systemd 目标上的 `service.status` / `service.control` 目前不可用；用户认为应纳入能力说明/可用性检查与设备组环境属性设计。当前暂缓。

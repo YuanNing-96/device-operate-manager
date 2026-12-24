@@ -156,7 +156,7 @@ DOM_PLUGIN_DATA_DIR="$PWD/../.agent/plugin-data" node smoke.mjs
 
 ## 5. 未验证 / 已知限制
 
-- 真实 root helper、sudoers、systemd 与真实 `sshd` 已在真机上验证（使用 `test-user` 用户）；`root` 用户的密钥与 root SSH 登录尚未验证。
+- 真实 root helper、sudoers、systemd 与真实 `sshd` 已在真机上验证（最初使用 `test-user` 用户）；root 密钥登录与 dsh 普通用户登录也在后续真机验证通过（见 §8.4）。
 - 真实 NVIDIA / AMD GPU 采集只做了纯函数解析测试，本机无 GPU。
 - `ntfy`、TOTP、JWT/refresh、会话数限制、登录历史在 M3/后续；当前不存在自动推送。
 - podman compose、nginx 配置、容器镜像、TLS 脚本未实跑（本机无 podman / nginx）。
@@ -171,7 +171,7 @@ DOM_PLUGIN_DATA_DIR="$PWD/../.agent/plugin-data" node smoke.mjs
 ## 6. 下一步
 
 1. 按已确认的 M3 操作扩展先做最小切片（能力目录、操作单、人工直接执行/审批、只读服务状态）；定时/触发与 DNS 具体位置待定。
-2. 补 root 用户与 `wss://`+CA 的实机验证；接入 ntfy、TOTP、JWT/refresh、会话数控制（后置）。
+2. 补 `wss://` 自签 CA 的实机验证；接入 ntfy、TOTP、JWT/refresh、会话数控制（后置）。
 3. 验证 podman compose / nginx / 镜像；再考虑 .NET API 对接与 Android 端。
 4. 将 `mcp-plugin/dsh-bundle/` 安装到 DSH profile 并做真实 DSH 工具调用验收。
 
@@ -209,8 +209,8 @@ DOM_PLUGIN_DATA_DIR="$PWD/../.agent/plugin-data" node smoke.mjs
 **仍未验证 / 未实现**：
 
 - 写能力当前没有自动回滚；`service.control` 的 restart 在 manifest 中声明为不可自动逆，需人工确认。
-- 新 `authorized_keys.set` / `authorized_keys.remove` 能力已在本地 sandbox 完整验证；真机上复验这组迁移后的能力仍待进行（其依赖的通用 helper 签名/许可/root-only 版本目录路径已在真机用 `service.control` 验证）。
-- root 用户 SSH 登录、`wss://`+CA、nginx/podman、真实 GPU 与 DSH bundle 安装仍未验证。
+- 新 `authorized_keys.set` / `authorized_keys.remove` 能力已在本地 sandbox 与真机（2026-12-25，能力 1.1.0）完成验证。
+- root 与 dsh SSH 登录、授权密钥 1.1.0 真机链路、nginx/HTTPS 及 DSH 插件远程安装已补验（见 §8.4）；`wss://` 自签 CA、podman 与真实 GPU 仍未验证。
 
 ## 8. M3 完成与 M2 密钥链路迁移（2026-12-24）
 
@@ -243,10 +243,10 @@ DOM_PLUGIN_DATA_DIR="$PWD/../.agent/plugin-data" node smoke.mjs
 | Web | `npm run build` 通过；真实 Chromium 打开“能力操作 / 能力授权 / 受管资源”页并验证了审批按钮、资源列表渲染 |
 | M2 旧表 | V9 后 `access_requests`、`ssh_keys`、`operations` 均不存在 |
 
-**结论**：M3 功能（签名执行、通用资源生命周期、授权密钥写能力迁移、插件/Web 接入）已完成。**剩余真机复验项**：在真机上再跑一次迁移后的 `authorized_keys.set/remove` 全流程并回退；不阻塞本地功能验收。
+**结论**：M3 功能（签名执行、通用资源生命周期、授权密钥写能力迁移、插件/Web 接入）已完成。迁移后的 `authorized_keys.set/remove` 全流程已于 2026-12-25 在真机完成（见 §8.4）。
 
 
-### 8.4 SSH 用户策略与按请求选择（2026-12-24，代码完成，待部署）
+### 8.4 SSH 用户策略与按请求选择（2026-12-25，已上线）
 
 - 设备记录删除 `ssh_user`，只保留 `ssh_host`/`ssh_port`；DSH 每次 `authorized_keys.set` 必须显式传 `ssh_user`。
 - 设备本地白名单在 `/etc/dom-agent/ssh-users.json`，格式为 `{"allowed_ssh_users": [...]}`，`root:dom-agent 0640`；未配置或空数组表示默认拒绝。Agent 读取本机可登录用户和本地白名单，在心跳中上报 `ssh_users`；服务端保存 `ssh_users` 与按设备配置的 `ssh_blocked_users`。
@@ -254,4 +254,7 @@ DOM_PLUGIN_DATA_DIR="$PWD/../.agent/plugin-data" node smoke.mjs
 - `authorized_keys.set` / `.remove` 升级到能力版本 1.1.0：设置时校验本地白名单，`remove` 清理不受当前白名单限制，保证撤销/过期清理可完成。旧 1.0.0 包保留给已有资源清理。
 - 如果 DSH 请求的 `ssh_user` 在服务端禁止名单内，操作不自动拒绝，但跳过自动同意，强制人工审批并返回 `warnings`；Web 审批卡片和操作记录显示黄色警告，批准时警告写入审计。设备 helper 仍会再次校验本地白名单。
 - 插件新增 `dom_list_ssh_users`；`dom_request_access` 的 `ssh_user` 必填。插件版本 0.3.0，Agent 版本 0.2.0。
-- 验证：服务端 24 条测试、Agent 12 条测试通过；Web 与插件构建通过。生产部署待执行。
+- 验证：服务端 24 条测试、Agent 12 条测试通过；Web 与插件构建通过；本地 API/插件 smoke 通过。
+- 2026-12-25 线上部署：DSH 插件 0.3.0、服务端 V11、Web、Agent 0.2.0；Flyway 11，`authorized_keys.set/remove` 生效版本 1.1.0；`dom_list_ssh_users` 返回 `[root,dsh]`；插件以 dsh 创建访问请求（能力 1.1.0），人工批准后成功 SSH 登录 uid 1001；撤销后资源 `revoked`，清理操作 1.1.0 成功，`/home/dsh/.ssh` 已删除，无待处理 SSH 操作；root 的 24 小时密钥资源当时仍 active。
+- 线上黑名单：临时把 root 写入服务端禁止名单后 DSH 名单仅剩 dsh，root 操作返回 warning，随后恢复为空。生产 admin 的本地旧会话/密码已失效，未直接用生产 admin 会话点选后台禁止名单；该接口由本地 API smoke 覆盖。
+- 目标机系统：dsh 用户创建；OpenSSH 会拒绝 shadow `!` 锁定账户的公钥登录，密码字段设为 `*`（密码仍不可用，`PasswordAuthentication no`），临时密钥登录验证后清理；`/etc/dom-agent/ssh-users.json` 为 root+dsh `0640`；`helper.json` 旧 `allowed_ssh_users` 字段已删除并通过重启验证。
