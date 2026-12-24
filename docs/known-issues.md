@@ -34,11 +34,13 @@
 | I-15 | `ssh_user` 同时是设备默认信息和 `authorized_keys.set` 能力参数；`ssh_host`/`ssh_port` 是设备连接元数据，不在能力 schema 中。 | 2026-12-25 已上线：设备记录删除 `ssh_user`，只保留 `ssh_host`/`ssh_port`；插件 0.3.0 的 `dom_request_access` 要求显式 `ssh_user`，新增 `dom_list_ssh_users`。Agent 0.2.0 上报本地白名单用户；服务端维护按设备禁止名单，DSH 名单为上报允许用户减禁止用户；黑名单请求强制人工审批并返回 warning。线上验证插件名单为 `[root,dsh]`，dsh 申请操作单以能力 1.1.0 成功并真实登录，撤销清理成功；临时禁止 root 后名单只剩 dsh、root 操作出现 warning，随后恢复。 |
 | I-17 | SSH 先用 `root` 用户联调。 | 2026-12-25 已上线：目标机创建专用 `dsh` 普通用户（uid 1001），本地白名单保留 root 和 dsh；sshd 移除 `AllowUsers` 限制；DSH 以 dsh 申请临时密钥并真实 SSH 登录成功，撤销后清理。 |
 | I-20 | 目标机 sshd 的 `AllowUsers root` 和 `dsh` 的 shadow `!` 锁定都会阻止 dsh 公钥登录；日志为 `User dsh not allowed because account is locked`。 | 2026-12-25 已处理：移除 sshd `AllowUsers` 限制并验证 root 连接；将 dsh 密码字段设为 `*`（密码仍不可用，PasswordAuthentication no），临时密钥登录通过后清理测试密钥和 `.ssh`。 |
-| I-21 | SSH 用户查询此前作为 Agent 心跳附带上报，未进入能力目录、授权和结果配置；DSH 插件直接读取设备字段。 | 2026-12-25 本地实现（待部署）：改为内置只读能力 `ssh.users.list@1.0.0`，DSH 走操作单/审批；设备级 `multi_select` 黑名单在结果返回前过滤；设备页展示能力、授权来源和结果配置。服务端 V12、Agent 0.3.0、插件 0.4.0；验证见 `docs/implementation.md` §9。生产尚未部署。 |
+| I-21 | SSH 用户查询此前作为 Agent 心跳附带上报，未进入能力目录、授权和结果配置；DSH 插件直接读取设备字段。 | 2026-12-25 已部署服务端 V12、Web、Agent 0.3.1、插件 0.4.0：改为内置只读能力 `ssh.users.list@1.0.0`，DSH 走操作单/审批；设备级 `multi_select` 黑名单在结果返回前过滤；设备页展示能力、授权来源和结果配置。目标机在线，旧黑名单/字段迁移完成；`default-linux` 已授权，DSH 查询经审批成功。初版结果包装泄露 `data`/`stdout`，修复后复用同一操作单复查，DSH 结果仅含 `root`、`dsh`，`alarm` 已过滤。生产尚未保存黑名单配置，黑名单过滤由服务端测试覆盖。详见 `docs/implementation.md` §9。 |
 
 ## 未解决 / 待验证 / 待讨论 / 暂缓
 
 | ID | 状态 | 问题 | 影响与建议 |
 |---|---|---|---|
 | I-12 | 暂缓 | 目标机没有 systemd，`service.status` / `service.control` 能力依赖 systemctl，无法使用。 | 用户决定当前不解决。后续设想：为能力增加说明和可用性检查；即使已授权，检查不通过也不应生效；可按“支持 systemd 的设备组”等环境属性配置能力。 |
+| I-22 | 待修 | 设备页的 `agentVersion` 只在 enroll 时写入，Agent 进程原地升级后不会更新；本次升级后设备表仍显示 0.1.0，实际 Agent 进程已是 0.3.1。 | 影响设备页展示，不影响能力执行。可让 Agent 在握手/心跳上报版本并由服务端更新，或手工修正展示字段；本轮未改代码。 |
+| I-23 | 待解决 / 已临时绕过 | 目标机 Android 5.10 内核的 bwrap 0.13.1 无法启动：dom-agent 无用户命名空间权限，root 缺 `mount_setattr`。读能力原本依赖 bwrap。 | Agent 0.3.1 增加 `capability_readonly_sandbox=required|off`，默认 required；目标机已设 off 并重启，只读能力直接以 dom-agent 执行。后续需恢复沙箱；若无法解决，按用户要求准备在设备页及设备入组时提示“没有只读沙箱保护”，当前尚未实现。已记入 `docs/backlog.md`。 |
 | I-16 | 暂缓 | 目标机没有 `hostname` 命令。 | 用户决定暂不处理，不安装 `inetutils`；排查时可用 `uname -n`。 |

@@ -121,7 +121,8 @@ public class CapabilityResultConfigService {
 		if (spec == null || raw == null) {
 			return List.of();
 		}
-		JsonElement tree = gson.toJsonTree(raw);
+		Map<String, Object> payload = payload(raw);
+		JsonElement tree = gson.toJsonTree(payload);
 		if (!tree.isJsonObject()) {
 			return List.of();
 		}
@@ -255,6 +256,28 @@ public class CapabilityResultConfigService {
 
 	private Map<String, Object> apply(CapabilityResultConfigSpec.Spec spec, Map<String, Object> raw,
 			Map<String, Object> config) {
+		if (raw == null) {
+			return null;
+		}
+		Map<String, Object> payload = payload(raw);
+		Map<String, Object> filteredPayload = filterPayload(spec, payload, config);
+		if (payload == raw) {
+			return filteredPayload;
+		}
+		JsonObject wrapper = gson.toJsonTree(raw).getAsJsonObject();
+		wrapper.add("data", gson.toJsonTree(filteredPayload));
+		JsonElement filteredTree = gson.toJsonTree(filteredPayload);
+		JsonElement filteredItems = CapabilityResultConfigSpec.getPath(filteredTree, spec.itemsPath());
+		setPath(wrapper, spec.itemsPath(),
+			filteredItems == null ? new JsonArray() : filteredItems);
+		if (wrapper.has("stdout")) {
+			wrapper.addProperty("stdout", gson.toJson(filteredPayload));
+		}
+		return gson.fromJson(wrapper, new TypeToken<Map<String, Object>>() { }.getType());
+	}
+
+	private Map<String, Object> filterPayload(CapabilityResultConfigSpec.Spec spec,
+			Map<String, Object> raw, Map<String, Object> config) {
 		JsonElement tree = gson.toJsonTree(raw);
 		if (!tree.isJsonObject()) {
 			return raw;
@@ -279,6 +302,15 @@ public class CapabilityResultConfigService {
 		}
 		setPath(root, spec.itemsPath(), filtered);
 		return gson.fromJson(root, new TypeToken<Map<String, Object>>() { }.getType());
+	}
+
+	private Map<String, Object> payload(Map<String, Object> raw) {
+		Object data = raw.get("data");
+		if (data instanceof Map<?, ?> && raw.containsKey("stdout") && raw.containsKey("exit_code")) {
+			return gson.fromJson(gson.toJsonTree(data),
+				new TypeToken<Map<String, Object>>() { }.getType());
+		}
+		return raw;
 	}
 
 	private void setPath(JsonObject root, String path, JsonElement value) {

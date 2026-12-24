@@ -166,7 +166,7 @@
 - **nosuid 环境的 root helper**：目标机根文件系统为 f2fs 且挂载 `nosuid`，`sudo`/setuid 无法提权。Agent 仍以 `dom-agent` 运行；`dom-helperd` 由 root 启动并通过 `/run/dom-helper.sock` 接收已签名请求，Agent 不获得 root。该路径已通过真实 `authorized_keys.set` → root SSH 登录验证。
 - **无 systemd 安装**：Agent 安装包增加手动启停脚本；无 systemd 时跳过 systemd unit。首次 `authorized_keys.set/remove` 真机链路与资源撤销清理验证通过。
 - **Web 命名**：用户确认设备页与配对码不改；仅将“机器令牌”统一为“DSH 令牌”。生产 Web 已重新构建部署并验证。后续又把内部 API 路径、数据库表、类型、权限角色和环境变量统一为 DSH，并于 2026-12-24 晚完成线上 V10 迁移、Web 与插件 0.2.0 切换；旧 `dom_m_` 令牌前缀保留兼容。
-- **SSH 用户选择**：设备不再保存 `ssh_user`，每次 `authorized_keys.set` 显式传 `ssh_user`，只保留 `ssh_host`/`ssh_port`。Agent 上报 `/etc/dom-agent/ssh-users.json` 本地白名单用户，服务端维护按设备禁止名单；黑名单用户请求强制人工审批并显示黄色警告。2026-12-25 已上线：V11、Agent 0.2.0、插件 0.3.0；dsh 真实 SSH 登录与撤销清理通过（见 `docs/arch-chroot-deployment.md` §8）。2026-12-25 后续把 SSH 查询改为独立只读能力并删除心跳字段（本地实现，待部署），见 `docs/implementation.md` §9。
+- **SSH 用户选择**：设备不再保存 `ssh_user`，每次 `authorized_keys.set` 显式传 `ssh_user`，只保留 `ssh_host`/`ssh_port`。Agent 上报 `/etc/dom-agent/ssh-users.json` 本地白名单用户，服务端维护按设备禁止名单；黑名单用户请求强制人工审批并显示黄色警告。2026-12-25 已上线：V11、Agent 0.2.0、插件 0.3.0；dsh 真实 SSH 登录与撤销清理通过（见 `docs/arch-chroot-deployment.md` §8）。2026-12-25 后续把 SSH 查询改为独立只读能力并删除心跳字段，服务端 V12、Web、Agent 0.3.1、插件 0.4.0 已部署；目标机 bwrap 不可用，按用户决定以 `capability_readonly_sandbox=off` 允许只读能力直接执行；`default-linux` 已允许 `ssh.users.list`，DSH 查询经审批成功，结果包装过滤修复后 `alarm` 已从 `data`/`stdout`/顶层移除，见 `docs/implementation.md` §9。
 
 ### 待讨论
 - 无 systemd 目标上的 `service.status` / `service.control` 目前不可用；用户认为应纳入能力说明/可用性检查与设备组环境属性设计。当前暂缓。

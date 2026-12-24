@@ -33,6 +33,10 @@ def load_config(path: str | Path) -> dict[str, Any]:
     data.setdefault("capability_backend", "helper")
     data.setdefault("bwrap_path", "/usr/bin/bwrap")
     data.setdefault("capability_timeout_seconds", 30.0)
+    readonly_sandbox = str(data.get("capability_readonly_sandbox") or "required").strip().lower()
+    if readonly_sandbox not in {"required", "off"}:
+        raise ConfigError("capability_readonly_sandbox must be required or off")
+    data["capability_readonly_sandbox"] = readonly_sandbox
     return data
 
 

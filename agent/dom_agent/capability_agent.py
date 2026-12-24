@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import shutil
 import socket
@@ -12,6 +13,8 @@ from typing import Any
 
 from .capability import verify_package, verify_permit
 from .capability_runtime import run_capability, stage_package
+
+log = logging.getLogger("dom_agent")
 
 
 class CapabilityExecutionError(RuntimeError):
@@ -98,6 +101,13 @@ class CapabilityExecutor:
         self.backend = str(config.get("capability_backend") or "helper")
         self.helper_path = str(config.get("helper_path") or "/usr/local/libexec/dom-helper")
         self.bwrap_path = str(config.get("bwrap_path") or "/usr/bin/bwrap")
+        self.readonly_sandbox = str(
+            config.get("capability_readonly_sandbox") or "required"
+        ).strip().lower()
+        if self.readonly_sandbox not in {"required", "off"}:
+            raise CapabilityExecutionError(
+                "capability_readonly_sandbox must be required or off"
+            )
         self.timeout_seconds = float(config.get("capability_timeout_seconds") or 30.0)
         data_directory = Path(config.get("data_dir") or "./agent-data")
         self.version_root = Path(
@@ -141,12 +151,21 @@ class CapabilityExecutor:
             )
         else:
             version_directory = stage_package(package, self.version_root)
+            readonly = not package.mutates_state
+            use_sandbox = readonly and self.readonly_sandbox != "off"
+            if readonly and not use_sandbox:
+                log.warning(
+                    "read-only capability %s@%s is running without bwrap sandbox "
+                    "(capability_readonly_sandbox=off)",
+                    package.key,
+                    package.version,
+                )
             result = run_capability(
                 package,
                 version_directory,
                 params_json,
                 operation_id=operation_id,
-                readonly=not package.mutates_state,
+                readonly=use_sandbox,
                 bwrap_path=self.bwrap_path,
                 timeout_seconds=self.timeout_seconds,
             )

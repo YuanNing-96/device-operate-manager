@@ -40,6 +40,10 @@ M2 的专用 `authorized_keys.install/remove` 命令路径已移除；授权密�
   root 通过 `deploy/agent/configure-helper-trust.sh` 固化。
 - `requires_sudo` 能力由 Agent 提交给 root helper；helper 独立验签、验许可、
   一次性消费 permit 后执行。其他能力由 Agent 自行执行，只读能力使用 bwrap。
+- 读能力默认要求 bwrap 沙箱（`capability_readonly_sandbox=required`）。若设备无法运行
+  bwrap，可显式设置 `capability_readonly_sandbox=off`，让 Agent 以 dom-agent 直接执行
+  只读能力并记录 warning；这会失去只读沙箱的隔离保护。当前 Android 5.10 目标机采用
+  该设置，后续处理与告警方案见 `docs/known-issues.md` I-23。
 - 根文件系统为 `nosuid` 时 `sudo`/setuid helper 不可用；无 systemd 部署包会启动 root
   `dom-helperd`（`/run/dom-helper.sock`），Agent 通过 `DOM_HELPER_SOCKET` 提交同一份
   已签名请求，不调用 `sudo`。参见 `docs/arch-chroot-deployment.md`。

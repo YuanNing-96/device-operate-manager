@@ -1,6 +1,6 @@
 # DOM 最小闭环实现说明（2026-12-21 夜班 + 2026-12-23 真机验证）
 
-> **版本**：v1.7 · **最后更新**：2026-12-25
+> **版本**：v1.10 · **最后更新**：2026-12-25
 > 本文记录 2026-12-21 无人值守夜班落地的 M0 骨架、M1/M2 最小闭环，以及 2026-12-23 在真机上的实机验证与回退结果。
 
 ### 修订历史
@@ -15,6 +15,9 @@
 | 2026-12-24 | v1.5 | 全仓库更名为 DOM；服务端/Agent 测试与插件/Web/客户端构建通过 |
 | 2026-12-24 | v1.6 | 记录 Arch Linux ARM chroot 真实部署：控制面、DSH profile 本地配置、无 systemd/nosuid Agent helperd 与 authorized_keys 全链路验证 |
 | 2026-12-25 | v1.7 | 记录 SSH 用户查询能力化（本地实现，待部署）：`ssh.users.list@1.0.0`、设备级结果配置、V12 迁移、设备能力/授权来源页面与插件操作单接入 |
+| 2026-12-25 | v1.8 | 记录 SSH 用户查询能力升级部署：服务端 V12、Web、Agent 0.3.0、插件 0.4.0、备份与“能力待授权”状态 |
+| 2026-12-25 | v1.9 | 记录目标机 bwrap 不可用与 Agent 0.3.1 只读直跑开关；设备组已授权，DSH 查询待审批后复验 |
+| 2026-12-25 | v1.10 | 修复 DSH 结果包装（`data` / `stdout`）过滤并线上验证 DSH 结果只含 root、dsh |
 
 ## 1. 当前状态
 
@@ -34,7 +37,7 @@
 
 > 阅读提示：§3–§6 保留 2026-12-21 M2 链路的历史实现说明；M2 专用链路已于 2026-12-24 移除。现行能力操作、通用资源和授权密钥流程见 §7、§8。
 
-> **2026-12-25 后续改造（本地，待部署）**：SSH 用户查询已改为独立只读能力，心跳中的 `ssh_users` 与设备表的 `ssh_blocked_users` 由 V12 移除。§8.4 记录的是当时已上线的版本；本次改造见 §9。
+> **2026-12-25 后续改造（已部署，能力待授权）**：SSH 用户查询已改为独立只读能力，心跳中的 `ssh_users` 与设备表的 `ssh_blocked_users` 由 V12 移除。§8.4 记录的是当时已上线的版本；本次改造见 §9。
 
 ## 2. 本机开发运行
 
@@ -264,7 +267,7 @@ DOM_PLUGIN_DATA_DIR="$PWD/../.agent/plugin-data" node smoke.mjs
 - 线上黑名单：临时把 root 写入服务端禁止名单后 DSH 名单仅剩 dsh，root 操作返回 warning，随后恢复为空。生产 admin 的本地旧会话/密码已失效，未直接用生产 admin 会话点选后台禁止名单；该接口由本地 API smoke 覆盖。
 - 目标机系统：dsh 用户创建；OpenSSH 会拒绝 shadow `!` 锁定账户的公钥登录，密码字段设为 `*`（密码仍不可用，`PasswordAuthentication no`），临时密钥登录验证后清理；`/etc/dom-agent/ssh-users.json` 为 root+dsh `0640`；`helper.json` 旧 `allowed_ssh_users` 字段已删除并通过重启验证。
 
-## 9. SSH 用户查询能力化（2026-12-25，本地实现，待部署）
+## 9. SSH 用户查询能力化（2026-12-25，已部署，DSH 查询已验证）
 
 ### 9.1 能力与结果配置
 
@@ -277,11 +280,22 @@ DOM_PLUGIN_DATA_DIR="$PWD/../.agent/plugin-data" node smoke.mjs
 
 - 设备能力 API/页面列出设备所有生效能力版本，返回授权来源（设备组允许/禁用与本设备允许/禁用可同时列出）、是否生效、结果类型、候选选项和最近对外结果；设备页可执行无参只读查询以捕获结果，并保存多选黑名单。能力目录同样显示结果类型。
 - Agent 0.3.0 删除心跳 `ssh_users` 与旧采集函数；新能力脚本自带本机用户与本地白名单读取逻辑，`/etc/dom-agent/ssh-users.json` 文件格式不变。
+- Agent 0.3.1 新增配置 `capability_readonly_sandbox`：默认 `required`（继续使用 bwrap）；设为 `off` 时，Agent 直接以 dom-agent 执行只读能力并记录 warning。目标机因 bwrap 不可用设为 `off`；该开关只影响 Agent 自行执行的只读能力。
 - DSH 插件 0.4.0：`dom_list_ssh_users` 查找设备生效的 `ssh.users.list`，创建操作单并在已入队时等待结果；没有自动同意时返回 pending，由人审批后继续。插件设备视图不再读取 SSH 用户字段。
 
 ### 9.3 验证
 
-- 服务端 26 条测试、Agent 12 条 pytest 通过；Web 与插件构建通过。
+- 服务端 26 条测试、Agent 18 条 pytest 通过；Web 与插件构建通过。
 - 用 V11 旧库（含 `ssh_users` 与 `ssh_blocked_users=["root"]`）启动新服务端：Flyway 12，配置迁移为 `{"selected":["root"]}`，设备表只保留 `ssh_host` / `ssh_port`，`ssh.users.list:1.0.0` 已 seed。
 - 本地 HTTP smoke：设备能力清单同时显示设备组允许与本设备允许；保存黑名单 root 后，候选与 DSH 操作结果都只剩 dsh；DSH 设备视图不含旧 SSH 字段。
-- 生产尚未部署：仍是 V11、Agent 0.2.0、插件 0.3.0；本次代码待在用户确认后推送和部署。
+- 2026-12-25 线上部署：先备份到目标机 `/opt/dom/backup-20261225-ssh-users-capability`（旧 jar、旧 Web、数据库 dump、旧 Agent 与配置）和 DSH profile 备份；关闭服务端后替换 jar/Web，Flyway 从 11 升到 12，`ssh.users.list@1.0.0` 已 seed；Web 切换为 `index-WenCRDT-.js`。
+- 目标机 Agent 从 0.2.0 升级到 0.3.0，随后升级到 0.3.1；helperd 与 Agent 重新启动，设备 `apple` 在线。DSH 插件从固定到 `02e1546` 的 codeload tarball 更新到 0.4.0（`github.com` 的 5 秒连通检查超时，改用 codeload 直连），并通过 disable/enable `dom-mcp` 重启 MCP 进程后生效。
+- 设备组 `default-linux` 已由用户允许 `ssh.users.list`。第一次 DSH 查询经审批后执行失败：目标机 Android 5.10 内核不允许 dom-agent 创建用户命名空间，bwrap 无法启动（root 还缺 `mount_setattr`）。随后 Agent 升级到 0.3.1 并设置 `capability_readonly_sandbox=off`，第二次操作单经审批后成功；DSH 侧 `data.users`、`stdout` 和顶层 `users` 均只含 `root`、`dsh`，`alarm` 被过滤。
+- 结果封装发现并修复：Agent 原始返回是 `{data, stdout, ...}` 包装，初版过滤只处理顶层数组，导致 DSH 的 `data`/`stdout` 仍能看到 `alarm`。服务端改为解包后过滤 `data`，同步过滤 `stdout` 并保留过滤后的顶层数组；重新部署服务端后复用同一成功操作单复查，DSH 结果已不含 `alarm`。服务端 26 条测试复跑通过。
+- 部署后观察：设备表的 `agent_version` 仍为 enroll 时写入的 0.1.0（实际 Agent 进程 0.3.1），属于原有版本上报字段问题，见已知问题 I-22。
+
+### 9.4 目标机只读沙箱限制与后续
+
+- 目标机为 Android 5.10 内核的 Arch chroot；bwrap 0.13.1 在 dom-agent 下报“No permissions to create a new namespace”，root 下报 `mount_setattr() failed: Function not implemented`。此前目标机没有跑通只读能力的 bwrap 路径。
+- 用户决定先允许只读能力直接执行，后续再解决沙箱；Agent 0.3.1 因此提供 `capability_readonly_sandbox=off`，目标机已设置并重启。默认仍为 `required`，其他设备不受影响。
+- 保底方案（尚未实现）：若后续无法恢复只读沙箱，在管理后台设备页以及设备加入设备组时提示“该设备没有只读沙箱保护”。已记录到 `docs/backlog.md` 与 I-23。

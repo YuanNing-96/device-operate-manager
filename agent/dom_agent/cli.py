@@ -35,6 +35,7 @@ def main(argv: list[str] | None = None) -> int:
     enroll.add_argument("--helper-path", default="/usr/local/libexec/dom-helper")
     enroll.add_argument("--capability-backend", choices=["helper", "sandbox"], default="helper")
     enroll.add_argument("--bwrap-path", default="/usr/bin/bwrap")
+    enroll.add_argument("--capability-readonly-sandbox", choices=["required", "off"], default="required")
     enroll.add_argument("--ca-file")
     enroll.add_argument("--heartbeat-seconds", type=float, default=10)
     enroll.add_argument("--inventory-seconds", type=float, default=300)
@@ -99,6 +100,7 @@ def enroll_device(args: argparse.Namespace) -> int:
         "helper_path": args.helper_path,
         "capability_backend": args.capability_backend,
         "bwrap_path": args.bwrap_path,
+        "capability_readonly_sandbox": args.capability_readonly_sandbox,
         "data_dir": str(data_dir),
         "heartbeat_seconds": args.heartbeat_seconds,
         "inventory_seconds": args.inventory_seconds,

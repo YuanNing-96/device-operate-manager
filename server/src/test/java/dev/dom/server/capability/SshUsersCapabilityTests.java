@@ -7,10 +7,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import com.google.gson.Gson;
 import dev.dom.server.auth.AuthPrincipal;
 import dev.dom.server.auth.Tokens;
 import dev.dom.server.common.ApiException;
@@ -35,6 +37,9 @@ class SshUsersCapabilityTests {
 
 	@Autowired
 	private JdbcTemplate jdbc;
+
+	@Autowired
+	private Gson gson;
 
 	@Test
 	void resultConfigFiltersLocalAllowedUsersAndDshSeesProcessedResult() {
@@ -69,16 +74,28 @@ class SshUsersCapabilityTests {
 			"ssh.users.list", "1.0.0", Map.of("selected", List.of("alarm")), human),
 			"a locally disallowed user cannot be saved in the result config");
 
+		Map<String, Object> filtered = operationService.getDshOperation(operationId, dsh).result();
 		@SuppressWarnings("unchecked")
-		List<Map<String, Object>> users = (List<Map<String, Object>>) operationService
-			.getDshOperation(operationId, dsh).result().get("users");
+		List<Map<String, Object>> users = (List<Map<String, Object>>) filtered.get("users");
 		assertEquals(1, users.size(), "local-disallowed user and blacklisted user are removed");
 		assertEquals("dsh", users.getFirst().get("username"));
-
 		@SuppressWarnings("unchecked")
-		List<Map<String, Object>> rawUsers = (List<Map<String, Object>>) operationService
-			.getOperation(operationId).result().get("users");
-		assertEquals(3, rawUsers.size(), "human/audit view retains the raw device result");
+		Map<String, Object> filteredData = (Map<String, Object>) filtered.get("data");
+		@SuppressWarnings("unchecked")
+		List<Map<String, Object>> filteredDataUsers =
+			(List<Map<String, Object>>) filteredData.get("users");
+		assertEquals(List.of("dsh"),
+			filteredDataUsers.stream().map(user -> user.get("username")).toList());
+		String filteredStdout = String.valueOf(filtered.get("stdout"));
+		assertTrue(filteredStdout.contains("dsh"));
+		assertFalse(filteredStdout.contains("alarm"));
+		assertFalse(filteredStdout.contains("root"));
+
+		Map<String, Object> rawResult = operationService.getOperation(operationId).result();
+		@SuppressWarnings("unchecked")
+		Map<String, Object> rawData = (Map<String, Object>) rawResult.get("data");
+		assertEquals(3, ((List<?>) rawData.get("users")).size(),
+			"human/audit view retains the raw device result");
 	}
 
 	@Test
@@ -122,12 +139,21 @@ class SshUsersCapabilityTests {
 	}
 
 	private String rawResult() {
-		return """
-			{"users":[
-			  {"username":"root","uid":0,"home":"/root","shell":"/bin/bash","allowed":true},
-			  {"username":"alarm","uid":1000,"home":"/home/alarm","shell":"/bin/bash","allowed":false},
-			  {"username":"dsh","uid":1001,"home":"/home/dsh","shell":"/bin/bash","allowed":true}
-			]}
-			""";
+		List<Map<String, Object>> users = List.of(
+			Map.of("username", "root", "uid", 0, "home", "/root", "shell", "/bin/bash", "allowed", true),
+			Map.of("username", "alarm", "uid", 1000, "home", "/home/alarm", "shell", "/bin/bash",
+				"allowed", false),
+			Map.of("username", "dsh", "uid", 1001, "home", "/home/dsh", "shell", "/bin/bash",
+				"allowed", true));
+		Map<String, Object> payload = new LinkedHashMap<>();
+		payload.put("users", users);
+		Map<String, Object> envelope = new LinkedHashMap<>();
+		envelope.put("exit_code", 0);
+		envelope.put("timed_out", false);
+		envelope.put("stdout", gson.toJson(payload));
+		envelope.put("stderr", "");
+		envelope.put("data", payload);
+		envelope.put("success", true);
+		return gson.toJson(envelope);
 	}
 }

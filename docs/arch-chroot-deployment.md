@@ -171,4 +171,12 @@ Agent enroll 的 SSH 字段：
 - 线上验证：Flyway 11；`authorized_keys.set/remove` 生效版本 1.1.0；Agent 心跳上报 `ssh_users`，设备视图显示 root/dsh 本地允许、alarm 未允许；`dom_list_ssh_users` 返回 `[root,dsh]`。
 - DSH 以 dsh 申请临时密钥：操作单以能力 1.1.0 成功，dsh 真实 SSH 登录成功（uid 1001）；撤销后资源 `revoked`，清理操作 1.1.0 成功，`/home/dsh/.ssh` 已删除；root 的 24 小时密钥资源当时仍 active。
 - 服务端黑名单线上验证采用临时数据库状态：把 root 写入 `ssh_blocked_users` 后，DSH 设备名单只剩 dsh，root 操作返回 warning；随后恢复为 NULL。由于生产 admin 本地旧会话/旧密码失效，本次未通过生产 admin Web/API 点选后台禁止接口；该接口由本地 API smoke 与服务端测试覆盖。
-- 后续（2026-12-25，本地实现，未部署）：SSH 用户查询已改为独立只读能力 `ssh.users.list@1.0.0`，新增设备级结果配置与设备能力/授权来源页面；服务端 V12 迁移旧黑名单并删除旧 SSH 设备字段，Agent 0.3.0 停止心跳上报，插件 0.4.0 改为操作单方式。生产仍是上述 V11 / Agent 0.2.0 / 插件 0.3.0；本地验证见 `docs/implementation.md` §9。
+- 后续（2026-12-25，已部署，DSH 查询已验证）：SSH 用户查询已改为独立只读能力 `ssh.users.list@1.0.0`；服务端 V12 迁移旧黑名单并删除旧 SSH 设备字段，Agent 0.3.1 停止心跳上报，插件 0.4.0 改为操作单方式。目标机已完成升级并保留备份；设备组 `default-linux` 已允许该能力，bwrap 不可用的问题已由只读直跑开关临时绕过；DSH 查询经审批后成功，结果仅含允许用户，见 `docs/implementation.md` §9。
+
+## 9. SSH 用户查询能力升级部署（2026-12-25）
+
+- 备份：`/opt/dom/backup-20261225-ssh-users-capability`，包含旧 server jar、旧 Web、数据库 dump、旧 Agent tar 与相关配置；DSH profile 另备份 package.json、pnpm-lock.yaml、cordis.patch.yml 和 0.3.0 插件包。
+- 服务端：停止 `server` 后替换 jar/Web 并启动；`/healthz` 正常，Flyway 12，`ssh.users.list@1.0.0` 已 seed；Web 静态入口 `index-WenCRDT-.js`。
+- Agent：从 0.2.0 升级到 0.3.0，随后升级到 0.3.1（新增只读直跑开关，目标机配置 `capability_readonly_sandbox=off`）；`dom-helperd` 与 `dom-agent` 重新启动，设备 `apple` online。
+- DSH 插件：因 `github.com` 的 5 秒连通检查超时，改用固定提交 `02e1546` 的 codeload tarball 安装 0.4.0；安装后 disable/enable `dom-mcp`，MCP 进程重启并加载新工具。
+- 设备组 `default-linux` 已允许 `ssh.users.list`。第一次 DSH 查询因目标机 bwrap 无法创建命名空间而失败；只读直跑开关切换后第二次审批成功。服务端随后修复结果包装过滤并重启；复用同一操作单复查，DSH 侧 `data`、`stdout` 和顶层 `users` 仅含 `root`、`dsh`，`alarm` 已过滤。另设备表 `agent_version` 仍显示 enroll 时的 0.1.0（实际进程 0.3.1），见 `docs/known-issues.md` I-22 / I-23。
