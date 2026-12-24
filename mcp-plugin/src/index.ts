@@ -15,9 +15,10 @@ import {
   type DeviceView,
 } from "./serverClient.js";
 
-const VERSION = "0.3.0";
+const VERSION = "0.4.0";
 const OPERATION_TERMINAL = new Set(["succeeded", "failed", "rejected", "expired", "cancelled"]);
 const ACCESS_CAPABILITY = "authorized_keys.set";
+const SSH_USERS_CAPABILITY = "ssh.users.list";
 
 function textResult(value: unknown, isError = false) {
   return {
@@ -104,17 +105,67 @@ async function main(): Promise<void> {
     "dom_list_ssh_users",
     {
       description:
-        "列出某台设备当前可由 DSH 申请 SSH 登录的用户：设备本地白名单减去服务端禁止名单。",
+        "查询某台设备本机可 SSH 登录的用户。通过独立的 ssh.users.list 只读能力操作单执行，受现有审批同意机制管理；服务端会先套用设备级结果黑名单，再返回过滤后的结果。",
       inputSchema: {
         device: z.string().min(1).describe("设备名称或设备 ID（先调 dom_list_devices）"),
+        timeout_seconds: z
+          .number()
+          .int()
+          .min(1)
+          .max(600)
+          .optional()
+          .describe("操作已入队时等待结果的秒数，默认 30；仍待审批时立即返回 pending"),
       },
     },
     async (args) => {
       try {
         const device = await resolveDevice(server, args.device);
+        const capabilities = await server.listCapabilities(device.id);
+        const capability = capabilities.find(
+          (item) => item.capabilityKey === SSH_USERS_CAPABILITY,
+        );
+        if (!capability) {
+          return textResult(
+            `设备 ${device.name} 当前没有生效的 ${SSH_USERS_CAPABILITY} 能力；请先在 DOM Web 的“能力授权”中允许该能力。`,
+            true,
+          );
+        }
+        let view = await server.createOperation({
+          deviceId: device.id,
+          capabilityKey: capability.capabilityKey,
+          capabilityVersion: capability.version,
+          params: {},
+          purpose: "DSH 查询设备 SSH 登录用户",
+        });
+        if (view.status !== "pending" && !OPERATION_TERMINAL.has(view.status)) {
+          const deadline = Date.now() + (args.timeout_seconds ?? 30) * 1000;
+          while (!OPERATION_TERMINAL.has(view.status) && Date.now() < deadline) {
+            await new Promise((resolve) => setTimeout(resolve, 1000));
+            view = await server.getOperation(view.id);
+          }
+        }
+        const result = view.result;
+        const users =
+          result && Array.isArray(result.users) ? (result.users as Array<Record<string, unknown>>) : [];
+        const nextStep =
+          view.status === "pending"
+            ? "请审批人在 DOM Web 的“能力操作”页批准；批准后用 dom_wait_for_operation 等待结果。"
+            : OPERATION_TERMINAL.has(view.status)
+              ? view.status === "succeeded"
+                ? "查询完成，result.users 是服务端过滤后的 SSH 用户。"
+                : "操作未成功，请查看 error 或操作单详情。"
+              : "操作已入队，用 dom_wait_for_operation 等待结果。";
         return textResult({
           device: { id: device.id, name: device.name, status: device.status },
-          allowed_ssh_users: device.sshAllowedUsers ?? [],
+          capability_key: capability.capabilityKey,
+          capability_version: capability.version,
+          operation_id: view.id,
+          status: view.status,
+          approval_mode: view.approvalMode,
+          warnings: view.warnings ?? [],
+          users,
+          result,
+          next_step: nextStep,
         });
       } catch (error) {
         return textResult(errorMessage(error), true);
@@ -256,7 +307,7 @@ async function main(): Promise<void> {
           .string()
           .min(1)
           .max(64)
-          .describe("本次要登录的 SSH 用户，先调用 dom_list_ssh_users 获取可用名单"),
+          .describe("本次要登录的 SSH 用户，先通过 dom_list_ssh_users 获取可用名单（可能需审批）"),
         purpose: z.string().min(1).max(255).describe("用途，会展示给审批人"),
         ttl_seconds: z
           .number()

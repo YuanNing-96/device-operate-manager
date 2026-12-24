@@ -23,14 +23,6 @@ export interface GpuInfo {
   amd?: Array<Record<string, unknown>>
 }
 
-export interface SshUser {
-  username: string
-  uid: number
-  home: string | null
-  shell: string | null
-  allowed: boolean
-}
-
 export interface Device {
   id: string
   name: string
@@ -38,9 +30,6 @@ export interface Device {
   hostname: string | null
   sshHost: string | null
   sshPort: number
-  sshUsers: SshUser[]
-  sshAllowedUsers: string[]
-  sshBlockedUsers: string[]
   status: string
   lastHeartbeatAt: string | null
   lastIp: string | null
@@ -143,6 +132,47 @@ export interface EffectiveCapability {
   requiresSudo: boolean
   manifest: Record<string, unknown>
   parameterPolicy: Record<string, unknown> | null
+}
+
+export interface DeviceCapabilitySource {
+  sourceType: 'group' | 'device'
+  sourceId: string | null
+  sourceName: string | null
+  effect: string
+}
+
+export interface DeviceCapabilityResultOption {
+  value: string
+  label: string
+  selectable: boolean
+  selected: boolean
+  detail: Record<string, unknown>
+}
+
+export interface DeviceCapabilityLatestResult {
+  operationId: string
+  finishedAt: string | null
+  result: Record<string, unknown>
+}
+
+export interface DeviceCapability {
+  capabilityKey: string
+  name: string
+  summary: string | null
+  version: string
+  origin: string
+  queryMode: string
+  mutatesState: boolean
+  requiresSudo: boolean
+  manifest: Record<string, unknown>
+  effective: boolean
+  sources: DeviceCapabilitySource[]
+  resultKind: 'direct' | 'configurable'
+  resultConfig: { type: string; mode: string; label: string } | null
+  config: Record<string, unknown> | null
+  options: DeviceCapabilityResultOption[]
+  latestResult: DeviceCapabilityLatestResult | null
+  dshResult: Record<string, unknown> | null
 }
 
 export interface CapabilityOperation {
@@ -286,8 +316,19 @@ export const api = {
   listDevices: () => request<Device[]>('GET', '/api/devices'),
   updateDevice: (id: string, patch: Partial<Pick<Device, 'name' | 'sshHost' | 'sshPort'>>) =>
     request<Device>('PATCH', `/api/devices/${id}`, patch),
-  setSshBlockedUsers: (id: string, users: string[]) =>
-    request<Device>('PUT', `/api/devices/${id}/ssh-blocked-users`, { users }),
+  listDeviceCapabilities: (id: string) =>
+    request<DeviceCapability[]>('GET', `/api/devices/${id}/capabilities`),
+  setDeviceCapabilityResultConfig: (
+    id: string,
+    capabilityKey: string,
+    capabilityVersion: string,
+    selected: string[],
+  ) =>
+    request<{ capabilityKey: string; capabilityVersion: string; config: Record<string, unknown> }>(
+      'PUT',
+      `/api/devices/${id}/capabilities/${encodeURIComponent(capabilityKey)}/result-config`,
+      { capabilityVersion, config: { selected } },
+    ),
   listDshTokens: () => request<DshToken[]>('GET', '/api/dsh-tokens'),
   createDshToken: (name: string) =>
     request<CreatedDshToken>('POST', '/api/dsh-tokens', { name }),
@@ -339,6 +380,7 @@ export const api = {
   effectiveCapabilities: (deviceId: string) =>
     request<EffectiveCapability[]>('GET', `/api/devices/${deviceId}/effective-capabilities`),
   listOperations: () => request<CapabilityOperation[]>('GET', '/api/operations'),
+  getOperation: (id: string) => request<CapabilityOperation>('GET', `/api/operations/${id}`),
   createOperation: (payload: {
     deviceId: string
     capabilityKey: string

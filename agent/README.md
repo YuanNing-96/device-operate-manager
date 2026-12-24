@@ -23,8 +23,8 @@ PYTHONPATH=agent .venv/bin/python -m dom_agent enroll \
 PYTHONPATH=agent .venv/bin/python -m dom_agent run --config ../.agent/agent-config.json
 ```
 
-Agent 心跳会上报本机可登录用户和 `/etc/dom-agent/ssh-users.json` 中的本地 SSH 白名单；
-服务端据此分发用户列表。
+Agent 心跳只上报设备状态和指标；SSH 用户查询由内置能力 `ssh.users.list@1.0.0` 执行，
+读取 `/etc/dom-agent/ssh-users.json` 本地白名单。Agent 0.3.0 起心跳不再携带 `ssh_users`。
 
 M2 的专用 `authorized_keys.install/remove` 命令路径已移除；授权密钥由
 `authorized_keys.set` 能力包（`requires_sudo=true`）经通用操作单写入。

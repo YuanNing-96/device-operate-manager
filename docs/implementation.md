@@ -1,6 +1,6 @@
 # DOM 最小闭环实现说明（2026-12-21 夜班 + 2026-12-23 真机验证）
 
-> **版本**：v1.6 · **最后更新**：2026-12-24
+> **版本**：v1.7 · **最后更新**：2026-12-25
 > 本文记录 2026-12-21 无人值守夜班落地的 M0 骨架、M1/M2 最小闭环，以及 2026-12-23 在真机上的实机验证与回退结果。
 
 ### 修订历史
@@ -14,6 +14,7 @@
 | 2026-12-24 | v1.4 | 完成插件/Web M3 接入、通用资源 TTL/清理，并迁移授权密钥写能力；移除 M2 专用链路与旧表 |
 | 2026-12-24 | v1.5 | 全仓库更名为 DOM；服务端/Agent 测试与插件/Web/客户端构建通过 |
 | 2026-12-24 | v1.6 | 记录 Arch Linux ARM chroot 真实部署：控制面、DSH profile 本地配置、无 systemd/nosuid Agent helperd 与 authorized_keys 全链路验证 |
+| 2026-12-25 | v1.7 | 记录 SSH 用户查询能力化（本地实现，待部署）：`ssh.users.list@1.0.0`、设备级结果配置、V12 迁移、设备能力/授权来源页面与插件操作单接入 |
 
 ## 1. 当前状态
 
@@ -32,6 +33,8 @@
 > **2026-12-24 部署更新**：已在 Arch Linux ARM chroot（无 systemd、根文件系统 `nosuid`）上完成真实控制面部署、DSH 插件本地 profile 配置、第一台 Agent 接入，并验证 DSH → 审批 → Agent `dom-helperd` → `authorized_keys.set` → root SSH 登录及撤销清理。部署细节见 [arch-chroot-deployment.md](arch-chroot-deployment.md)，遗留问题见 [known-issues.md](known-issues.md)。本节早先的“未验证”边界中，root SSH 登录与真实 nginx/OpenSSH 现已补验；`service.status`/`service.control` 在该无 systemd 目标上不可用。
 
 > 阅读提示：§3–§6 保留 2026-12-21 M2 链路的历史实现说明；M2 专用链路已于 2026-12-24 移除。现行能力操作、通用资源和授权密钥流程见 §7、§8。
+
+> **2026-12-25 后续改造（本地，待部署）**：SSH 用户查询已改为独立只读能力，心跳中的 `ssh_users` 与设备表的 `ssh_blocked_users` 由 V12 移除。§8.4 记录的是当时已上线的版本；本次改造见 §9。
 
 ## 2. 本机开发运行
 
@@ -229,7 +232,7 @@ DOM_PLUGIN_DATA_DIR="$PWD/../.agent/plugin-data" node smoke.mjs
 - Flyway V9 删除 `access_requests`、`ssh_keys`、`operations`；DSH 令牌吊销改为级联撤销其所属受管资源。
 - Agent 删除 `key_manager.py` / `state.py` / `authorized_keys.py` 与旧 `command` 消息路径；只保留通用能力命令与 journal 幂等。
 - Web 删除“待审批 / 密钥”旧页签与组件，新增“能力操作 / 能力授权 / 受管资源”页；插件新增通用 M3 工具，`dom_request_access` 等便利工具改为调用 `authorized_keys.set` 能力并等待资源生效。
-- 部署文档与 helper 配置说明同步：本地 SSH 白名单改由 Agent 与能力脚本读取 `/etc/dom-agent/ssh-users.json`；helper 配置不再携带 `allowed_ssh_users`。
+- 部署文档与 helper 配置说明同步：本地 SSH 白名单改由能力脚本读取 `/etc/dom-agent/ssh-users.json`；helper 配置不再携带 `allowed_ssh_users`。
 
 ### 8.3 本地验证证据（2026-12-24，迁移后）
 
@@ -248,6 +251,8 @@ DOM_PLUGIN_DATA_DIR="$PWD/../.agent/plugin-data" node smoke.mjs
 
 ### 8.4 SSH 用户策略与按请求选择（2026-12-25，已上线）
 
+> 2026-12-25 后续改造已把 SSH 用户查询改为 `ssh.users.list` 能力，并删除心跳 `ssh_users` 和设备表 `ssh_blocked_users`；以下为当时上线版本的历史记录，现行实现见 §9。
+
 - 设备记录删除 `ssh_user`，只保留 `ssh_host`/`ssh_port`；DSH 每次 `authorized_keys.set` 必须显式传 `ssh_user`。
 - 设备本地白名单在 `/etc/dom-agent/ssh-users.json`，格式为 `{"allowed_ssh_users": [...]}`，`root:dom-agent 0640`；未配置或空数组表示默认拒绝。Agent 读取本机可登录用户和本地白名单，在心跳中上报 `ssh_users`；服务端保存 `ssh_users` 与按设备配置的 `ssh_blocked_users`。
 - 服务端给 DSH 的有效名单是“设备上报且 `allowed=true` 的用户减去服务端禁止名单”；Web 设备页展示本机登录用户，并允许勾选服务端禁止用户。管理后台不修改设备本地白名单。
@@ -258,3 +263,25 @@ DOM_PLUGIN_DATA_DIR="$PWD/../.agent/plugin-data" node smoke.mjs
 - 2026-12-25 线上部署：DSH 插件 0.3.0、服务端 V11、Web、Agent 0.2.0；Flyway 11，`authorized_keys.set/remove` 生效版本 1.1.0；`dom_list_ssh_users` 返回 `[root,dsh]`；插件以 dsh 创建访问请求（能力 1.1.0），人工批准后成功 SSH 登录 uid 1001；撤销后资源 `revoked`，清理操作 1.1.0 成功，`/home/dsh/.ssh` 已删除，无待处理 SSH 操作；root 的 24 小时密钥资源当时仍 active。
 - 线上黑名单：临时把 root 写入服务端禁止名单后 DSH 名单仅剩 dsh，root 操作返回 warning，随后恢复为空。生产 admin 的本地旧会话/密码已失效，未直接用生产 admin 会话点选后台禁止名单；该接口由本地 API smoke 覆盖。
 - 目标机系统：dsh 用户创建；OpenSSH 会拒绝 shadow `!` 锁定账户的公钥登录，密码字段设为 `*`（密码仍不可用，`PasswordAuthentication no`），临时密钥登录验证后清理；`/etc/dom-agent/ssh-users.json` 为 root+dsh `0640`；`helper.json` 旧 `allowed_ssh_users` 字段已删除并通过重启验证。
+
+## 9. SSH 用户查询能力化（2026-12-25，本地实现，待部署）
+
+### 9.1 能力与结果配置
+
+- 新增内置只读能力 `ssh.users.list@1.0.0`：`mutatesState=false`、`requiresSudo=false`；能力脚本读取 `/etc/dom-agent/ssh-users.json`，返回本机可登录用户及其 `allowed` 状态。它与其他内置能力一样进入能力目录，按设备组/设备授权，DSH 调用走现有操作单和审批同意机制；只读能力仍支持单次、限时、永久同意。
+- 能力 manifest 的 `resultConfig` 为 `multi_select` + `blacklist`：`itemsPath=users`，`includeWhen={field: allowed, equals: true}`。结果配置按设备 + 能力 + 版本保存到 `device_capability_result_configs`；V12 把旧 `devices.ssh_blocked_users` 迁入 `ssh.users.list@1.0.0` 配置，并删除 `devices.ssh_users` / `devices.ssh_blocked_users`。
+- 服务端在 DSH 读取能力结果时应用结果配置：只保留 `allowed=true` 且未选入黑名单的用户；Web/审计仍可看到原始结果。`authorized_keys.set` 的“服务端禁止”警告改为读取同一结果配置；本地 SSH 白名单仍由 helper 在安装密钥时再次校验。
+- 结果配置类型保留为数据，当前仅实现 `multi_select`；“按设备配置”和“按设备组授权”保持分离。
+
+### 9.2 设备页、Agent 与插件
+
+- 设备能力 API/页面列出设备所有生效能力版本，返回授权来源（设备组允许/禁用与本设备允许/禁用可同时列出）、是否生效、结果类型、候选选项和最近对外结果；设备页可执行无参只读查询以捕获结果，并保存多选黑名单。能力目录同样显示结果类型。
+- Agent 0.3.0 删除心跳 `ssh_users` 与旧采集函数；新能力脚本自带本机用户与本地白名单读取逻辑，`/etc/dom-agent/ssh-users.json` 文件格式不变。
+- DSH 插件 0.4.0：`dom_list_ssh_users` 查找设备生效的 `ssh.users.list`，创建操作单并在已入队时等待结果；没有自动同意时返回 pending，由人审批后继续。插件设备视图不再读取 SSH 用户字段。
+
+### 9.3 验证
+
+- 服务端 26 条测试、Agent 12 条 pytest 通过；Web 与插件构建通过。
+- 用 V11 旧库（含 `ssh_users` 与 `ssh_blocked_users=["root"]`）启动新服务端：Flyway 12，配置迁移为 `{"selected":["root"]}`，设备表只保留 `ssh_host` / `ssh_port`，`ssh.users.list:1.0.0` 已 seed。
+- 本地 HTTP smoke：设备能力清单同时显示设备组允许与本设备允许；保存黑名单 root 后，候选与 DSH 操作结果都只剩 dsh；DSH 设备视图不含旧 SSH 字段。
+- 生产尚未部署：仍是 V11、Agent 0.2.0、插件 0.3.0；本次代码待在用户确认后推送和部署。

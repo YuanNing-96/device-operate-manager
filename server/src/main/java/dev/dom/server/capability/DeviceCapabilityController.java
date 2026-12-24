@@ -1,6 +1,7 @@
 package dev.dom.server.capability;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import dev.dom.server.auth.AuthGuards;
@@ -19,9 +20,15 @@ import org.springframework.web.bind.annotation.RestController;
 public class DeviceCapabilityController {
 
 	private final CapabilityService capabilityService;
+	private final DeviceCapabilityOverviewService overviewService;
+	private final CapabilityResultConfigService resultConfigService;
 
-	public DeviceCapabilityController(CapabilityService capabilityService) {
+	public DeviceCapabilityController(CapabilityService capabilityService,
+			DeviceCapabilityOverviewService overviewService,
+			CapabilityResultConfigService resultConfigService) {
 		this.capabilityService = capabilityService;
+		this.overviewService = overviewService;
+		this.resultConfigService = resultConfigService;
 	}
 
 	@GetMapping("/capability-policies")
@@ -47,5 +54,29 @@ public class DeviceCapabilityController {
 	@GetMapping("/effective-capabilities")
 	public List<CapabilityService.EffectiveCapabilityView> effective(@PathVariable UUID deviceId) {
 		return capabilityService.effectiveCapabilities(deviceId);
+	}
+
+	@GetMapping("/capabilities")
+	public List<DeviceCapabilityOverviewService.DeviceCapabilityView> capabilities(
+			@PathVariable UUID deviceId) {
+		return overviewService.list(deviceId);
+	}
+
+	@PutMapping("/capabilities/{capabilityKey}/result-config")
+	public Map<String, Object> saveResultConfig(@PathVariable UUID deviceId,
+			@PathVariable String capabilityKey, @RequestBody ResultConfigRequest request,
+			Authentication authentication) {
+		AuthPrincipal principal = AuthGuards.human(authentication);
+		String version = request == null ? null : request.capabilityVersion();
+		if (version == null || version.isBlank()) {
+			version = capabilityService.latestActiveVersion(capabilityKey).version();
+		}
+		Map<String, Object> config = resultConfigService.saveConfig(deviceId, capabilityKey,
+			version, request == null ? null : request.config(), principal);
+		return Map.of("capabilityKey", capabilityKey, "capabilityVersion", version,
+			"config", config);
+	}
+
+	public record ResultConfigRequest(String capabilityVersion, Map<String, Object> config) {
 	}
 }

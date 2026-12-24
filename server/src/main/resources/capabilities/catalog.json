@@ -3,6 +3,7 @@
     "capabilities/service.status.json",
     "capabilities/service.control.json",
     "capabilities/authorized_keys.set.json",
-    "capabilities/authorized_keys.remove.json"
+    "capabilities/authorized_keys.remove.json",
+    "capabilities/ssh.users.list.json"
   ]
 }

@@ -27,8 +27,8 @@ npm run build
 
 ## MCP 工具
 
-- `dom_list_devices`：列出可申请的设备及其当前可用 SSH 用户名单。
-- `dom_list_ssh_users`：按设备列出通过“本地白名单 - 服务端禁止名单”过滤后的可申请 SSH 用户。
+- `dom_list_devices`：列出可申请的设备（不含 SSH 用户名单）。
+- `dom_list_ssh_users`：查找设备生效的 `ssh.users.list@1.0.0`，创建能力操作单并在已入队时等待结果；可行时返回服务端过滤后的 `result.users`，待审批时返回 `operation_id`，需审批后用 `dom_wait_for_operation` 等待。
 - `dom_list_capabilities`：列出设备的生效能力（含版本、输入 schema、读写/sudo 标记）。
 - `dom_request_operation` / `dom_wait_for_operation` / `dom_get_operation` /
   `dom_list_operations`：通用能力操作单接口。
@@ -39,7 +39,8 @@ npm run build
 - `dom_list_keys`：列出 DSH 令牌名下的授权密钥资源。
 
 插件**不能审批**自己的操作；审批必须由人在 DOM Web 的“能力操作”页（或后续客户端）
-完成。设备需先在“能力授权”中允许 `authorized_keys.set`。
+完成。查询 SSH 用户需先在“能力授权”中允许 `ssh.users.list`；写入/清理授权密钥需允许
+`authorized_keys.set` / `authorized_keys.remove`。
 
 ## DSH 接入
 

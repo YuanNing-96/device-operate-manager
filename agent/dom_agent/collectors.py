@@ -7,7 +7,6 @@ import io
 import json
 import logging
 import os
-import pwd
 import platform
 import re
 import shutil
@@ -22,8 +21,6 @@ import psutil
 from . import __version__
 
 log = logging.getLogger("dom_agent")
-SSH_USERS_FILE = "/etc/dom-agent/ssh-users.json"
-SSH_USER_RE = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
 
 
 def _run(command: list[str], timeout: float = 4.0) -> subprocess.CompletedProcess[str] | None:
@@ -175,56 +172,6 @@ def collect_os_info() -> dict[str, Any]:
         "python": platform.python_version(),
         "agent_version": __version__,
     }
-
-
-def read_ssh_allowlist(path: str | Path = SSH_USERS_FILE) -> set[str]:
-    """Read the device-local SSH allowlist; missing or unsafe data fails closed."""
-    target = Path(path)
-    try:
-        stat = target.stat()
-    except OSError:
-        return set()
-    if stat.st_uid != 0 or stat.st_mode & 0o022:
-        log.warning("ignoring unsafe local SSH allowlist: %s", target)
-        return set()
-    try:
-        data = json.loads(target.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
-        log.warning("ignoring invalid local SSH allowlist %s: %s", target, exc)
-        return set()
-    users = data.get("allowed_ssh_users") if isinstance(data, dict) else None
-    if not isinstance(users, list):
-        log.warning("local SSH allowlist %s has no allowed_ssh_users array", target)
-        return set()
-    allowed: set[str] = set()
-    for value in users:
-        if isinstance(value, str) and SSH_USER_RE.fullmatch(value) and value not in {".", ".."}:
-            allowed.add(value)
-    return allowed
-
-
-def collect_ssh_users(path: str | Path = SSH_USERS_FILE) -> list[dict[str, Any]]:
-    """Report local login users and whether the device allowlist includes each one."""
-    allowed = read_ssh_allowlist(path)
-    users: list[dict[str, Any]] = []
-    for account in sorted(pwd.getpwall(), key=lambda item: (item.pw_uid, item.pw_name)):
-        if account.pw_uid != 0 and account.pw_uid < 1000:
-            continue
-        if account.pw_uid == 65534:
-            continue
-        shell = account.pw_shell.strip()
-        if not shell or Path(shell).name in {"nologin", "false"}:
-            continue
-        if not SSH_USER_RE.fullmatch(account.pw_name) or account.pw_name in {".", ".."}:
-            continue
-        users.append({
-            "username": account.pw_name,
-            "uid": account.pw_uid,
-            "home": account.pw_dir,
-            "shell": shell,
-            "allowed": account.pw_name in allowed,
-        })
-    return users
 
 
 def _read_text(path: str) -> str | None:

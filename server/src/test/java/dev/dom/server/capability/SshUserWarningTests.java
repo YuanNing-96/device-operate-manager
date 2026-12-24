@@ -40,11 +40,17 @@ class SshUserWarningTests {
 		UUID deviceId = UUID.randomUUID();
 		Instant now = Instant.now();
 		jdbc.update("""
-			INSERT INTO devices(id, name, platform, ssh_port, ssh_blocked_users, status,
+			INSERT INTO devices(id, name, platform, ssh_port, status,
 				device_token_hash, created_at, updated_at)
-			VALUES (?, ?, 'linux', 22, JSON_ARRAY('root'), 'online', ?, ?, ?)
+			VALUES (?, ?, 'linux', 22, 'online', ?, ?, ?)
 			""", deviceId.toString(), "warning-device-" + suffix,
 			Tokens.sha256Hex("warning-" + suffix), Timestamp.from(now), Timestamp.from(now));
+		jdbc.update("""
+			INSERT INTO device_capability_result_configs(id, device_id, capability_key,
+				capability_version, config, created_at, updated_at)
+			VALUES (?, ?, 'ssh.users.list', '1.0.0', JSON_OBJECT('selected', JSON_ARRAY('root')), ?, ?)
+			""", UUID.randomUUID().toString(), deviceId.toString(), Timestamp.from(now),
+			Timestamp.from(now));
 
 		CapabilityService.GroupView group = capabilityService.createGroup(
 			new CapabilityService.GroupRequest("warning-group-" + suffix, "warning test"), human);

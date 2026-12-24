@@ -171,3 +171,4 @@ Agent enroll 的 SSH 字段：
 - 线上验证：Flyway 11；`authorized_keys.set/remove` 生效版本 1.1.0；Agent 心跳上报 `ssh_users`，设备视图显示 root/dsh 本地允许、alarm 未允许；`dom_list_ssh_users` 返回 `[root,dsh]`。
 - DSH 以 dsh 申请临时密钥：操作单以能力 1.1.0 成功，dsh 真实 SSH 登录成功（uid 1001）；撤销后资源 `revoked`，清理操作 1.1.0 成功，`/home/dsh/.ssh` 已删除；root 的 24 小时密钥资源当时仍 active。
 - 服务端黑名单线上验证采用临时数据库状态：把 root 写入 `ssh_blocked_users` 后，DSH 设备名单只剩 dsh，root 操作返回 warning；随后恢复为 NULL。由于生产 admin 本地旧会话/旧密码失效，本次未通过生产 admin Web/API 点选后台禁止接口；该接口由本地 API smoke 与服务端测试覆盖。
+- 后续（2026-12-25，本地实现，未部署）：SSH 用户查询已改为独立只读能力 `ssh.users.list@1.0.0`，新增设备级结果配置与设备能力/授权来源页面；服务端 V12 迁移旧黑名单并删除旧 SSH 设备字段，Agent 0.3.0 停止心跳上报，插件 0.4.0 改为操作单方式。生产仍是上述 V11 / Agent 0.2.0 / 插件 0.3.0；本地验证见 `docs/implementation.md` §9。

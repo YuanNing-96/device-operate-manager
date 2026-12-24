@@ -10,7 +10,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -45,14 +44,4 @@ public class DeviceController {
 		return Map.of("deviceId", id, "metrics", deviceService.metricsHistory(id, limit));
 	}
 
-	@PutMapping("/{id}/ssh-blocked-users")
-	public DeviceService.DeviceView setSshBlockedUsers(@PathVariable UUID id,
-			@RequestBody SshBlockedUsersRequest request, Authentication authentication) {
-		AuthPrincipal principal = AuthGuards.human(authentication);
-		return deviceService.updateSshBlockedUsers(id, request == null ? null : request.users(),
-			principal.id());
-	}
-
-	public record SshBlockedUsersRequest(List<String> users) {
-	}
 }

@@ -24,7 +24,6 @@ import dev.dom.server.audit.AuditService;
 import dev.dom.server.auth.AuthPrincipal;
 import dev.dom.server.common.ApiException;
 import dev.dom.server.config.DomProperties;
-import dev.dom.server.device.DeviceService;
 import dev.dom.server.signing.CanonicalJson;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -59,12 +58,12 @@ public class CapabilityOperationService {
 	private final AgentConnectionRegistry registry;
 	private final DomProperties properties;
 	private final ApplicationEventPublisher eventPublisher;
-	private final DeviceService deviceService;
+	private final CapabilityResultConfigService resultConfigService;
 
 	public CapabilityOperationService(JdbcTemplate jdbc, Gson gson, AuditService audit,
 			CapabilityService capabilityService, CapabilityPermitService permitService,
 			AgentConnectionRegistry registry, DomProperties properties,
-			ApplicationEventPublisher eventPublisher, DeviceService deviceService) {
+			ApplicationEventPublisher eventPublisher, CapabilityResultConfigService resultConfigService) {
 		this.jdbc = jdbc;
 		this.gson = gson;
 		this.audit = audit;
@@ -73,7 +72,7 @@ public class CapabilityOperationService {
 		this.registry = registry;
 		this.properties = properties;
 		this.eventPublisher = eventPublisher;
-		this.deviceService = deviceService;
+		this.resultConfigService = resultConfigService;
 	}
 
 	public record OperationCreateRequest(
@@ -232,9 +231,10 @@ public class CapabilityOperationService {
 	@Transactional(readOnly = true)
 	public List<OperationView> listDshOperations(AuthPrincipal principal) {
 		requireKind(principal, AuthPrincipal.Kind.DSH);
-		return jdbc.query("SELECT " + OPERATION_COLUMNS
+		List<OperationView> rows = jdbc.query("SELECT " + OPERATION_COLUMNS
 			+ " FROM capability_operations WHERE requester_type = 'dsh' AND requester_id = ?"
 			+ " ORDER BY created_at DESC", (rs, rowNum) -> operationView(rs), principal.id().toString());
+		return rows.stream().map(this::dshView).toList();
 	}
 
 	@Transactional(readOnly = true)
@@ -245,7 +245,7 @@ public class CapabilityOperationService {
 				|| !principal.id().toString().equals(operation.requesterId())) {
 			throw ApiException.notFound("operation_not_found", "操作单不存在");
 		}
-		return operation;
+		return dshView(operation);
 	}
 
 	@Transactional
@@ -629,7 +629,7 @@ public class CapabilityOperationService {
 		if (!(raw instanceof String sshUser) || sshUser.isBlank()) {
 			return List.of();
 		}
-		if (!deviceService.isSshUserBlocked(deviceId, sshUser)) {
+		if (!resultConfigService.isSshUserBlocked(deviceId, sshUser)) {
 			return List.of();
 		}
 		return List.of("SSH 用户 " + sshUser
@@ -646,6 +646,22 @@ public class CapabilityOperationService {
 			instant(rs, "created_at"),
 			rs.getString("revoked_by") == null ? null : UUID.fromString(rs.getString("revoked_by")),
 			instant(rs, "revoked_at"), rs.getString("note"));
+	}
+
+	private OperationView dshView(OperationView view) {
+		if (view.result() == null || view.result().isEmpty()) {
+			return view;
+		}
+		Map<String, Object> filtered = resultConfigService.apply(view.deviceId(),
+			view.capabilityKey(), view.capabilityVersion(), view.result());
+		if (filtered == view.result()) {
+			return view;
+		}
+		return new OperationView(view.id(), view.requesterType(), view.requesterId(), view.deviceId(),
+			view.capabilityKey(), view.capabilityVersion(), view.params(), view.purpose(),
+			view.status(), view.approvalMode(), view.consentId(), view.resourceId(), view.expiresAt(),
+			view.decidedBy(), view.decidedAt(), view.decisionNote(), filtered, view.error(),
+			view.finishedAt(), view.createdAt(), view.updatedAt(), view.warnings());
 	}
 
 	private Map<String, Object> map(String json) {

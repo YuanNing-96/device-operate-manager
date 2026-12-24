@@ -34,6 +34,7 @@
 | I-15 | `ssh_user` 同时是设备默认信息和 `authorized_keys.set` 能力参数；`ssh_host`/`ssh_port` 是设备连接元数据，不在能力 schema 中。 | 2026-12-25 已上线：设备记录删除 `ssh_user`，只保留 `ssh_host`/`ssh_port`；插件 0.3.0 的 `dom_request_access` 要求显式 `ssh_user`，新增 `dom_list_ssh_users`。Agent 0.2.0 上报本地白名单用户；服务端维护按设备禁止名单，DSH 名单为上报允许用户减禁止用户；黑名单请求强制人工审批并返回 warning。线上验证插件名单为 `[root,dsh]`，dsh 申请操作单以能力 1.1.0 成功并真实登录，撤销清理成功；临时禁止 root 后名单只剩 dsh、root 操作出现 warning，随后恢复。 |
 | I-17 | SSH 先用 `root` 用户联调。 | 2026-12-25 已上线：目标机创建专用 `dsh` 普通用户（uid 1001），本地白名单保留 root 和 dsh；sshd 移除 `AllowUsers` 限制；DSH 以 dsh 申请临时密钥并真实 SSH 登录成功，撤销后清理。 |
 | I-20 | 目标机 sshd 的 `AllowUsers root` 和 `dsh` 的 shadow `!` 锁定都会阻止 dsh 公钥登录；日志为 `User dsh not allowed because account is locked`。 | 2026-12-25 已处理：移除 sshd `AllowUsers` 限制并验证 root 连接；将 dsh 密码字段设为 `*`（密码仍不可用，PasswordAuthentication no），临时密钥登录通过后清理测试密钥和 `.ssh`。 |
+| I-21 | SSH 用户查询此前作为 Agent 心跳附带上报，未进入能力目录、授权和结果配置；DSH 插件直接读取设备字段。 | 2026-12-25 本地实现（待部署）：改为内置只读能力 `ssh.users.list@1.0.0`，DSH 走操作单/审批；设备级 `multi_select` 黑名单在结果返回前过滤；设备页展示能力、授权来源和结果配置。服务端 V12、Agent 0.3.0、插件 0.4.0；验证见 `docs/implementation.md` §9。生产尚未部署。 |
 
 ## 未解决 / 待验证 / 待讨论 / 暂缓
 

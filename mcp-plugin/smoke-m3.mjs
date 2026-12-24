@@ -33,7 +33,7 @@ const transport = new StdioClientTransport({
     DOM_PLUGIN_DATA_DIR: process.env.DOM_PLUGIN_DATA_DIR || "/tmp/dom-m3-plugin-data",
   },
 });
-const client = new Client({ name: "dom-m3-smoke", version: "0.3.0" });
+const client = new Client({ name: "dom-m3-smoke", version: "0.4.0" });
 await client.connect(transport);
 
 const capabilityResult = decode(

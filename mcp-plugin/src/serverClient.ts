@@ -5,7 +5,6 @@ export interface DeviceView {
   status: string;
   sshHost: string | null;
   sshPort: number;
-  sshAllowedUsers: string[];
   lastHeartbeatAt: string | null;
 }
 

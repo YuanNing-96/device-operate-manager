@@ -1,8 +1,4 @@
-from types import SimpleNamespace
-
-import dom_agent.collectors as collectors
 from dom_agent.collectors import (
-    collect_ssh_users,
     parse_nvidia_smi,
     parse_rocm_smi,
     _parse_package_lines,
@@ -39,23 +35,4 @@ def test_parse_package_lines():
     assert packages == [
         {"name": "bash", "version": "5.2-1"},
         {"name": "curl", "version": "8.0"},
-    ]
-
-
-def test_collect_ssh_users_filters_system_and_non_login_accounts(monkeypatch):
-    accounts = [
-        SimpleNamespace(pw_name="root", pw_uid=0, pw_dir="/root", pw_shell="/bin/bash"),
-        SimpleNamespace(pw_name="daemon", pw_uid=1, pw_dir="/", pw_shell="/bin/bash"),
-        SimpleNamespace(pw_name="alarm", pw_uid=1000, pw_dir="/home/alarm", pw_shell="/bin/bash"),
-        SimpleNamespace(pw_name="dsh", pw_uid=1001, pw_dir="/home/dsh", pw_shell="/bin/bash"),
-        SimpleNamespace(pw_name="nobody", pw_uid=65534, pw_dir="/", pw_shell="/bin/bash"),
-        SimpleNamespace(pw_name="locked", pw_uid=1002, pw_dir="/home/locked", pw_shell="/usr/bin/nologin"),
-    ]
-    monkeypatch.setattr(collectors.pwd, "getpwall", lambda: accounts)
-    monkeypatch.setattr(collectors, "read_ssh_allowlist", lambda _path: {"root", "dsh"})
-
-    assert collect_ssh_users("/does/not/matter") == [
-        {"username": "root", "uid": 0, "home": "/root", "shell": "/bin/bash", "allowed": True},
-        {"username": "alarm", "uid": 1000, "home": "/home/alarm", "shell": "/bin/bash", "allowed": False},
-        {"username": "dsh", "uid": 1001, "home": "/home/dsh", "shell": "/bin/bash", "allowed": True},
     ]

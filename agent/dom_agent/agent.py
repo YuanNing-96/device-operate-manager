@@ -18,7 +18,6 @@ from .collectors import (
     collect_hardware,
     collect_metrics,
     collect_os_info,
-    collect_ssh_users,
     collect_software,
 )
 from .http_client import create_ssl_context, websocket_url
@@ -97,14 +96,12 @@ async def _send_loop(ws: Any, config: dict[str, Any], send_lock: asyncio.Lock) -
         now = asyncio.get_running_loop().time()
         if now - last_heartbeat >= heartbeat_seconds:
             metrics = await asyncio.to_thread(collect_metrics)
-            ssh_users = await asyncio.to_thread(collect_ssh_users)
             await _send_json(
                 ws,
                 {
                     "type": "heartbeat",
                     "protocol_version": protocol_version,
                     "metrics": metrics,
-                    "ssh_users": ssh_users,
                 },
                 send_lock,
             )

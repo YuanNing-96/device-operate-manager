@@ -1,6 +1,6 @@
 # 设备操作管理工具（DOM）
 
-> **版本**：v0.18 · **最后更新**：2026-12-25
+> **版本**：v0.19 · **最后更新**：2026-12-25
 
 自托管的设备操作管理平台：管理设备状态（在线、运行时长、系统 / 硬件 / 软件 / GPU / 服务），
 为 DSH 或人类发放有时限的 SSH 授权（插件本地生成密钥、可主动或到期销毁），提供 Web 与原生审批入口，
@@ -28,6 +28,7 @@
 | 2026-12-24 | v0.16 | 内部 DSH 命名迁移已部署生产：V10 迁移、Web 与插件 0.2.0 切换完成；旧 dom_m_ 令牌前缀仍兼容 |
 | 2026-12-24 | v0.17 | SSH 用户改为按请求参数：移除设备 ssh_user，Agent 上报本地白名单用户，服务端黑名单与审批警告；插件 0.3.0、Agent 0.2.0 |
 | 2026-12-25 | v0.18 | SSH 用户策略上线：服务端 V11、Web、Agent 0.2.0、插件 0.3.0；验证 dsh 真实登录和撤销清理，移除 helper 旧白名单字段 |
+| 2026-12-25 | v0.19 | SSH 用户查询能力化（本地实现，待部署）：新增 `ssh.users.list@1.0.0`，设备级结果配置（多选黑名单）在 DSH 返回前生效；设备页展示能力与授权来源；Agent 0.3.0 停止心跳上报；插件 0.4.0；服务端 V12 |
 
 ## 当前状态
 
@@ -37,9 +38,11 @@
 
 **2026-12-25 SSH 用户策略上线**：服务端 V11、Web、Agent 0.2.0 与插件 0.3.0 已部署。Agent 上报 `/etc/dom-agent/ssh-users.json` 本地白名单和本机登录用户；服务端按设备维护禁止名单；DSH 申请必须显式选 `ssh_user`。已用插件以 `dsh` 申请临时密钥并真实 SSH 登录，撤销后资源清理成功；旧 `helper.json` 的 `allowed_ssh_users` 字段已移除。
 
-- `server/`：Spring Boot 4.2.1 / Java 27 / MySQL 8.4；管理员、配对、设备 WS、DSH 令牌、审计；M3 能力目录/组策略/操作单/审批同意/Ed25519 签名/操作下发/通用资源与系统清理，现有 24 条测试。
+**2026-12-25 SSH 用户查询能力化（本地实现，待部署）**：新增内置只读能力 `ssh.users.list@1.0.0`，设备页可按设备查看能力、授权来源（设备组/设备）和结果配置；`multi_select` 黑名单在 DSH 读取结果前由服务端过滤，本地白名单仍是最后校验。Agent 0.3.0 不再在心跳上报 SSH 用户；DSH 插件 0.4.0 的 `dom_list_ssh_users` 改为创建能力操作单，沿用单次/限时/永久同意。服务端 V12 迁移旧 `ssh_blocked_users` 到 `device_capability_result_configs` 并删除旧 SSH 设备字段。本地服务端 26 条测试、Agent 12 条测试、Web/插件构建、V11→V12 升级测试和本地 API smoke 通过；生产仍是 V11 / Agent 0.2.0 / 插件 0.3.0，本次尚未推送或部署。
+
+- `server/`：Spring Boot 4.2.1 / Java 27 / MySQL 8.4；管理员、配对、设备 WS、DSH 令牌、审计；M3 能力目录/组策略/操作单/审批同意/Ed25519 签名/操作下发/通用资源与系统清理，现有 26 条测试。
 - `agent/`：Python Agent；心跳、指标/inventory、M3 能力包/许可校验、root helper 与 bwrap 执行；现有 12 条 pytest。
-- `mcp-plugin/`：DSH MCP 工具；通用能力操作与 `authorized_keys.set` 便利流程；本地生成 ed25519、只上传公钥；提供 DSH 配置型 bundle。
+- `mcp-plugin/`：DSH MCP 工具；通用能力操作、SSH 用户查询与 `authorized_keys.set` 便利流程；本地生成 ed25519、只上传公钥；提供 DSH 配置型 bundle。
 - `web/`：Vue 管理台（能力操作 / 能力授权 / 受管资源 / 设备 / DSH 令牌 / 审计）。
 - `deploy/`：podman compose、nginx、TLS、备份恢复、Agent 安装文件（M3.5 暂不使用 podman；nginx 直部署方案整理中）。
 - `client/`：Avalonia 12.2.2 / .NET 10 桌面骨架（已编译并在 Xvfb 启动；**尚未接 API**）。

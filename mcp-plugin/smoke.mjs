@@ -49,17 +49,14 @@ const transport = new StdioClientTransport({
     DOM_PLUGIN_DATA_DIR: process.env.DOM_PLUGIN_DATA_DIR || "../.agent/plugin-data",
   },
 });
-const client = new Client({ name: "dom-smoke", version: "0.3.0" });
+const client = new Client({ name: "dom-smoke", version: "0.4.0" });
 await client.connect(transport);
 
 const deviceResult = decode(await client.callTool({ name: "dom_list_devices", arguments: {} }));
 console.log("devices:", JSON.stringify(deviceResult));
 const device = deviceResult.find((item) => item.status === "online") || deviceResult[0];
 if (!device) throw new Error("no device available");
-const sshUser = device.sshAllowedUsers?.[0];
-if (!sshUser) {
-  throw new Error("device has no SSH user allowed by the local whitelist and server policy");
-}
+const sshUser = process.env.DOM_SMOKE_SSH_USER || "root";
 
 const requested = decode(
   await client.callTool({

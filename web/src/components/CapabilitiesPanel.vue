@@ -9,6 +9,7 @@ import {
   type Capability,
   type CapabilityConsent,
   type CapabilityOperation,
+  type CapabilityVersion,
   type Device,
   type EffectiveCapability,
 } from '../api'
@@ -55,6 +56,13 @@ function modeLabel(mode: string | null): string {
   if (mode === 'permanent') return '永久'
   if (mode === 'direct') return '直接执行'
   return '待审批'
+}
+
+function resultKindLabel(version: CapabilityVersion): string {
+  const config = version.manifest?.resultConfig
+  if (!config || typeof config !== 'object') return '直接返回'
+  const type = (config as Record<string, unknown>).type
+  return `可配置 · ${type === 'multi_select' ? '多选' : String(type || '未知类型')}`
 }
 
 function json(value: unknown): string {
@@ -357,7 +365,7 @@ onUnmounted(() => window.clearInterval(timer))
         <div class="list">
           <div v-for="version in capability.versions" :key="version.id" class="list-row">
             <span class="mono">{{ version.version }}</span>
-            <span class="muted">{{ version.source }} · {{ version.mutatesState ? '写' : '只读' }} · {{ version.requiresSudo ? 'sudo' : '非 sudo' }}</span>
+            <span class="muted">{{ version.source }} · {{ version.mutatesState ? '写' : '只读' }} · {{ version.requiresSudo ? 'sudo' : '非 sudo' }} · {{ resultKindLabel(version) }}</span>
             <span class="muted">{{ version.files.length }} 个文件</span>
             <span class="mono muted">{{ version.signingKeyId || '未签名' }}</span>
           </div>

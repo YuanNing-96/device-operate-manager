@@ -10,6 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
@@ -153,6 +154,27 @@ public class CapabilityService {
 		Map<String, Object> parameterPolicy) {
 	}
 
+	public record PolicySource(
+		String sourceType,
+		UUID sourceId,
+		String sourceName,
+		String effect) {
+	}
+
+	public record DeviceCapabilityInfo(
+		String capabilityKey,
+		String name,
+		String summary,
+		String version,
+		String origin,
+		String queryMode,
+		boolean mutatesState,
+		boolean requiresSudo,
+		Map<String, Object> manifest,
+		boolean effective,
+		List<PolicySource> sources) {
+	}
+
 	private record VersionRow(UUID id, String capabilityKey, String version, String source,
 		String queryMode, boolean mutatesState, boolean requiresSudo, Map<String, Object> manifest,
 		String manifestJson, String packageSha512, String signature, String signingKeyId,
@@ -241,6 +263,12 @@ public class CapabilityService {
 		}
 		if (request.manifest() == null) {
 			throw ApiException.badRequest("invalid_manifest", "manifest 必须是 JSON 对象");
+		}
+		try {
+			CapabilityResultConfigSpec.fromManifest(request.manifest());
+		}
+		catch (IllegalArgumentException ex) {
+			throw ApiException.badRequest("invalid_result_config", ex.getMessage());
 		}
 		String summary = request.summary() == null ? null : request.summary().trim();
 		if (summary != null && summary.length() > 255) {
@@ -588,6 +616,71 @@ public class CapabilityService {
 			result.add(new EffectiveCapabilityView(entry.getKey(), version.version(), version.source(),
 				version.queryMode(), version.mutatesState(), version.requiresSudo(), version.manifest(),
 				map(entry.getValue().toString())));
+		}
+		return result;
+	}
+
+	@Transactional(readOnly = true)
+	public CapabilityVersionView latestActiveVersion(String capabilityKey) {
+		List<VersionRow> rows = jdbc.query("SELECT " + VERSION_COLUMNS
+			+ " FROM capability_versions WHERE capability_key = ? AND status = 'active'"
+			+ " ORDER BY published_at DESC, created_at DESC LIMIT 1",
+			(rs, rowNum) -> readVersion(rs), capabilityKey);
+		if (rows.isEmpty()) {
+			throw ApiException.notFound("capability_version_not_found", "能力版本不存在");
+		}
+		return toVersionView(rows.getFirst());
+	}
+
+	@Transactional(readOnly = true)
+	public List<DeviceCapabilityInfo> listDeviceCapabilities(UUID deviceId) {
+		ensureDevice(deviceId);
+		Map<String, VersionRow> latest = new HashMap<>();
+		jdbc.query("SELECT " + VERSION_COLUMNS + " FROM capability_versions WHERE status = 'active'"
+			+ " ORDER BY capability_key, published_at DESC, created_at DESC", (rs, rowNum) -> {
+			VersionRow row = readVersion(rs);
+			latest.putIfAbsent(row.capabilityKey(), row);
+			return null;
+		});
+		Set<String> effective = new HashSet<>();
+		for (EffectiveCapabilityView item : effectiveCapabilities(deviceId)) {
+			effective.add(item.capabilityKey());
+		}
+		Map<String, String[]> definitions = new HashMap<>();
+		jdbc.query("SELECT capability_key, name, summary FROM capabilities", (rs, rowNum) -> {
+			definitions.put(rs.getString("capability_key"),
+				new String[] { rs.getString("name"), rs.getString("summary") });
+			return null;
+		});
+		Map<String, List<PolicySource>> sources = new HashMap<>();
+		jdbc.query("""
+			SELECT p.capability_key, p.effect, g.id AS group_id, g.name AS group_name
+			FROM group_capability_policies p
+			JOIN device_group_members m ON m.group_id = p.group_id
+			JOIN device_groups g ON g.id = p.group_id
+			WHERE m.device_id = ? ORDER BY g.name, p.capability_key
+			""", (rs, rowNum) -> {
+			sources.computeIfAbsent(rs.getString("capability_key"), ignored -> new ArrayList<>())
+				.add(new PolicySource("group", UUID.fromString(rs.getString("group_id")),
+					rs.getString("group_name"), rs.getString("effect")));
+			return null;
+		}, deviceId.toString());
+		jdbc.query("""
+			SELECT capability_key, effect FROM device_capability_policies
+			WHERE device_id = ? ORDER BY capability_key
+			""", (rs, rowNum) -> {
+			sources.computeIfAbsent(rs.getString("capability_key"), ignored -> new ArrayList<>())
+				.add(new PolicySource("device", deviceId, "本设备", rs.getString("effect")));
+			return null;
+		}, deviceId.toString());
+		List<DeviceCapabilityInfo> result = new ArrayList<>();
+		for (Map.Entry<String, VersionRow> entry : new TreeMap<>(latest).entrySet()) {
+			VersionRow row = entry.getValue();
+			String[] definition = definitions.getOrDefault(entry.getKey(), new String[] { entry.getKey(), null });
+			result.add(new DeviceCapabilityInfo(entry.getKey(), definition[0], definition[1],
+				row.version(), row.source(), row.queryMode(), row.mutatesState(), row.requiresSudo(),
+				row.manifest(), effective.contains(entry.getKey()),
+				List.copyOf(sources.getOrDefault(entry.getKey(), List.of()))));
 		}
 		return result;
 	}

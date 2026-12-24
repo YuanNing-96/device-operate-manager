@@ -124,14 +124,46 @@ button:disabled {
   font-size: 0.9rem;
 }
 
-.ssh-user-box {
+.capability-box {
   margin-top: 1rem;
   padding-top: 1rem;
   border-top: 1px solid var(--border);
 }
 
-.ssh-user-box .list {
+.capability-list {
+  display: grid;
+  gap: 0.7rem;
   margin-top: 0.5rem;
+}
+
+.capability-row {
+  padding: 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.capability-row .card-head {
+  align-items: flex-start;
+}
+
+.capability-options {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.6rem 0;
+}
+
+.capability-option {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.9rem;
+}
+
+.capability-result pre {
+  max-height: 280px;
+  overflow: auto;
 }
 
 .login-shell {

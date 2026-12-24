@@ -1,0 +1,81 @@
+{
+  "key": "ssh.users.list",
+  "name": "查询 SSH 登录用户",
+  "summary": "查询设备本机 SSH 登录用户候选，以及设备本地白名单是否允许每个用户",
+  "version": "1.0.0",
+  "source": "builtin",
+  "queryMode": "single",
+  "mutatesState": false,
+  "requiresSudo": false,
+  "manifest": {
+    "kind": "executable",
+    "entrypoint": "bin/run.sh",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "users": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "username": {
+                "type": "string"
+              },
+              "uid": {
+                "type": "integer"
+              },
+              "home": {
+                "type": "string"
+              },
+              "shell": {
+                "type": "string"
+              },
+              "allowed": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "username",
+              "uid",
+              "home",
+              "shell",
+              "allowed"
+            ]
+          }
+        }
+      },
+      "required": [
+        "users"
+      ]
+    },
+    "resultConfig": {
+      "type": "multi_select",
+      "mode": "blacklist",
+      "label": "禁止的 SSH 用户",
+      "itemsPath": "users",
+      "valueField": "username",
+      "labelField": "username",
+      "includeWhen": {
+        "field": "allowed",
+        "equals": true
+      }
+    }
+  },
+  "files": [
+    {
+      "path": "bin/run.sh",
+      "executable": true,
+      "resource": "capabilities/ssh.users.list/bin/run.sh"
+    },
+    {
+      "path": "lib/ssh_users.py",
+      "executable": false,
+      "resource": "capabilities/ssh.users/lib/ssh_users.py"
+    }
+  ]
+}
