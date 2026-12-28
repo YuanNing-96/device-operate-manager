@@ -1,6 +1,6 @@
 # DOM 部署联调已知问题
 
-> **版本**：v1.16 · **日期**：2026-12-28
+> **版本**：v1.17 · **日期**：2026-12-29
 > 记录真实部署与首轮联调中发现的问题。完成一项后更新状态并保留下方历史。
 > 相关部署记录：本地私有部署记录。
 
@@ -39,6 +39,7 @@
 | I-22 | 设备页 `agentVersion` 只在 enroll 时写入，Agent 原地升级后不更新；升级到 0.3.1 后仍显示 0.1.0。 | 2026-12-25 已修复并部署：Agent 0.3.2 每次心跳附带安装包版本，服务端校验后更新 `devices.agent_version`；enroll 写入设备配置的 `agent_version` 字段已移除。服务端 27 条测试、Agent 19 条测试通过；线上 `host-a` 从 0.1.0 更新为 0.3.2 且 online。 |
 | I-24 | host-b 上 bwrap 0.13.1 的 user namespace 只映射调用者 UID，宿主 root 文件在沙箱内显示为 UID 65534；`ssh.users.list@1.0.0` 的 `st_uid == 0` 校验把本地白名单判空，`allowed` 全为 `false`。 | 2026-12-25 已解决：能力 manifest 新增签名的 `sandbox` 属性（写强制 false，只读默认 true/可显式 false，旧版本缺省兼容）；`ssh.users.list@1.0.1` 设 `sandbox=false`；Agent 0.3.3 按属性执行，设备和 helper 的写权限校验不变。服务端 33 条测试、Agent 25 条 pytest、Web 构建通过；生产已部署服务端/Web 与 host-b Agent 0.3.3，DSH 经审批查询成功，结果仅含 `devuser` 且 `allowed=true`。临时 root 白名单和密钥已撤销。 |
 | I-29 | 能力限制页打开 `ssh.users.list` 报 500；`LimitView.resultSpec` 直接暴露 Gson `JsonElement`，Spring MVC 的 Jackson 3 序列化 `includeValue` 时在 `getAsBigDecimal()` 失败。 | 2026-12-28 已解决：`CapabilityLimitService` 改为返回简单 `ResultSpecView`（type/mode/label），补 `capabilityLimitViewSerializesForResultConfigurableCapabilities` 序列化回归测试；`GlobalExceptionHandler` 为未处理异常记录堆栈。服务端 44 条测试通过，生产已部署。 |
+| I-30 | 设备页“服务状态”固定优先显示最近一次 `service.status` 操作结果，心跳里的 `services` 即使每 10 秒更新也不会覆盖，导致页面看起来一直不刷新。 | 2026-12-29 已解决：比较查询结果 `finishedAt` 与心跳指标 `collectedAt`，显示时间较新的那一份；没有查询结果或查询结果不是服务列表时使用心跳。前端构建通过，已部署到生产 `/opt/dom/web`（`index-DgtdTirK.js`）；DOM `/healthz` 正常。 |
 
 ## 未解决 / 待验证 / 待讨论 / 暂缓
 
@@ -51,3 +52,5 @@
 | I-26 | 暂缓 | Agent 升级只支持一次性全量，不支持按设备组/单设备发布。 | 2026-12-27 用户确认：当前设备数量少，全量更新即可；后续有需要再实现设备组/单设备发布。 |
 | I-27 | 暂缓 | Agent 升级失败后没有自动重试，也没有管理台重试按钮。 | 2026-12-27 用户确认：失败必有原因，先排查修复；有更快的新版本会自动再升级，没有新版本则用命令行手动升级。 |
 | I-16 | 不解决 | 目标机没有 `hostname` 命令。 | 2026-12-25 用户确认不解决；当前功能和能力不涉及 `hostname` 命令。 |
+| I-31 | 暂缓 | Agent 心跳中的 `services` 尚未按 `service.status` 生效授权门控，未授权设备仍会采集并随心跳上报。 | 2026-12-29 用户确认当前先接受该行为，仅作为已知问题记录；后续如收紧权限，需要在握手/能力状态推送中同步生效授权，或至少由服务端丢弃，并区分“未授权”与“已授权但暂无数据”。 |
+| I-32 | 暂缓 | 心跳里的 `services` 与 `service.status` 查询结果不完全等价：心跳是轻量快照，不含端口、主进程，systemd 下只列运行中服务；查询结果也可能是单服务部分结果。 | 2026-12-29 用户确认接受这个差异，当前不统一采集器或输出格式；页面按两份数据中较新的时间取源，可能出现从完整查询列表切到轻量心跳列表。后续需要统一格式或按操作结果合并。 |

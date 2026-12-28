@@ -104,25 +104,44 @@ const serviceCapability = computed(
   () => capabilities.value.find((item) => item.capabilityKey === 'service.status') ?? null,
 )
 const availableCapabilities = computed(() => capabilities.value.filter((item) => item.effective))
-const serviceData = computed<Record<string, unknown> | null>(() => {
+function timestamp(value: string | null | undefined): number {
+  if (!value) return 0
+  const parsed = Date.parse(value)
+  return Number.isFinite(parsed) ? parsed : 0
+}
+const serviceQuerySnapshot = computed<{ data: Record<string, unknown>; time: number } | null>(() => {
   const capability = serviceCapability.value
-  if (capability?.latestResult) {
-    const raw = (capability.dshResult ?? capability.latestResult.result) as Record<string, unknown>
-    const data = raw?.data && typeof raw.data === 'object' && 'exit_code' in raw && 'stdout' in raw
-      ? raw.data as Record<string, unknown>
-      : raw
-    return data
+  if (!capability?.latestResult) return null
+  const raw = (capability.dshResult ?? capability.latestResult.result) as Record<string, unknown>
+  const data = raw?.data && typeof raw.data === 'object' && 'exit_code' in raw && 'stdout' in raw
+    ? raw.data as Record<string, unknown>
+    : raw
+  if (!Array.isArray(data.services)) return null
+  return { data, time: timestamp(capability.latestResult.finishedAt) }
+})
+const serviceHeartbeatSnapshot = computed<{ data: Record<string, unknown>; time: number } | null>(() => {
+  const metrics = selected.value?.latestMetrics
+  if (!metrics?.services) return null
+  return {
+    data: {
+      services: Object.entries(metrics.services).map(([name, value]) => ({
+        name,
+        ...(value || {}),
+      })),
+    },
+    time: timestamp(metrics.collectedAt),
   }
-  return null
+})
+const serviceData = computed<Record<string, unknown> | null>(() => {
+  const query = serviceQuerySnapshot.value
+  const heartbeat = serviceHeartbeatSnapshot.value
+  if (!query) return heartbeat?.data ?? null
+  if (!heartbeat) return query.data
+  return query.time >= heartbeat.time ? query.data : heartbeat.data
 })
 const serviceRows = computed<Array<Record<string, unknown>>>(() => {
-  const data = serviceData.value
-  if (data && Array.isArray(data.services)) return data.services as Array<Record<string, unknown>>
-  const services = selected.value?.latestMetrics?.services
-  if (services) {
-    return Object.entries(services).map(([name, value]) => ({ name, ...(value || {}) }))
-  }
-  return []
+  const services = serviceData.value?.services
+  return Array.isArray(services) ? services as Array<Record<string, unknown>> : []
 })
 const serviceManager = computed(() => {
   const data = serviceData.value
