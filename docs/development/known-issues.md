@@ -2,7 +2,7 @@
 
 > **版本**：v1.16 · **日期**：2026-12-28
 > 记录真实部署与首轮联调中发现的问题。完成一项后更新状态并保留下方历史。
-> 相关部署记录：[arch-chroot-deployment.md](arch-chroot-deployment.md)。
+> 相关部署记录：本地私有部署记录。
 
 ## 状态说明
 
@@ -46,7 +46,7 @@
 |---|---|---|---|
 | I-12 | M3.6，`service.status` 已复验，`service.control` 待授权 | 目标机没有 systemd，`service.status` / `service.control` 能力依赖 systemctl，无法使用。 | 2026-12-28 已实现 systemd 不可用时使用 supervisor / supervisorctl；两类能力均经 helperd，`service.status` 已改为 `requiresSudo=true`、`sandbox=false`，可查询指定服务或 `all=true` 全部服务。host-a 已部署 1.1.2。`default-linux` 已允许 `service.status`，DSH 端到端复验：host-a `all=true` 返回 5 个 supervisor 服务，host-b 指定服务返回 3 个 systemd 服务，均成功；1.1.2 已返回服务监听端口（host-a 3306/80/443/8080，host-b sshd 22）。`service.control` 尚未授权、未测试。 |
 | I-23 | M3.6，host-a 已部署，实际降级调用待复验 | 目标机 Android 5.10 内核的 bwrap 0.13.1 无法启动：dom-agent 无用户命名空间权限，root 缺 `mount_setattr`。读能力原本依赖 bwrap。 | 2026-12-28 Agent 0.4.0 在启动时探测一次 bwrap 并上报；host-a 0.4.0 已上报 `sandbox_supported=false`。不支持时 `sandbox=true` 的只读能力自动降级，DSH 调用弃用同意并要求逐次审批，Web 直接执行先确认。设备级 `capability_readonly_sandbox` 开关运行路径已停用。实际读能力降级调用待授权后复验。 |
-| I-25 | M3.6，host-a 已部署，待重启复验 | host-a 没有 systemd；Agent、helper 与管控台全部服务（server、nginx、MySQL 等）目前没有开机自启方案，只有手动启停脚本。 | 2026-12-28 已提供 `deploy/supervisor/`，并在 host-a 运行：MySQL、nginx、DOM server、helperd、agent 由 supervisor 管理；**sshd 未纳入**，保持独立进程。不做开机自启入口，但 `/data/local/tmp/arch-chroot.sh` 已加入 watchdog 启动行（备份 `/root/arch-chroot.sh.backup-20261228-m36*`，已做 shell 语法与命令路径检查）；重启后是否自动拉起待复验。 |
+| I-25 | M3.6，host-a 已部署，待重启复验 | host-a 没有 systemd；Agent、helper 与管控台全部服务（server、nginx、MySQL 等）目前没有开机自启方案，只有手动启停脚本。 | 2026-12-28 已提供 `deploy/supervisor/`，并在 host-a 运行：MySQL、nginx、DOM server、helperd、agent 由 supervisor 管理；**sshd 未纳入**，保持独立进程。不做开机自启入口，但部署启动脚本已加入 watchdog 启动行（备份保留在原位置，已做 shell 语法与命令路径检查）；重启后是否自动拉起待复验。 |
 | I-28 | 待处理 | Agent 0.4.0 从 0.3.x 原地升级时，旧 `config.json` 的 `heartbeat_seconds=10` 不会自动迁移。 | 本次 host-a/host-b 已手动改为 1，1 秒心跳稳定；但其他旧配置升级后仍会按 10 秒发送，在 5 秒 warning / 10 秒 offline 阈值下抖动。建议安装脚本迁移旧值或新版本强制 1 秒；留待统一处理。 |
 | I-26 | 暂缓 | Agent 升级只支持一次性全量，不支持按设备组/单设备发布。 | 2026-12-27 用户确认：当前设备数量少，全量更新即可；后续有需要再实现设备组/单设备发布。 |
 | I-27 | 暂缓 | Agent 升级失败后没有自动重试，也没有管理台重试按钮。 | 2026-12-27 用户确认：失败必有原因，先排查修复；有更快的新版本会自动再升级，没有新版本则用命令行手动升级。 |

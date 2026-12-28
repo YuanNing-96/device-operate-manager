@@ -22,7 +22,7 @@
 | 2026-12-24 | v1.10 | 确认单仓库结构；许可证采用 AGPL-3.0-NC（AGPLNC-1.1 同名演进版），开始开源前整理 |
 | 2026-12-24 | v1.11 | 清理公开文档中的本机路径与测试主机标识；已删除旧 Git 历史并重建干净仓库 |
 | 2026-12-24 | v1.12 | 全仓库更名为 DOM；包名、环境变量、数据库、服务名、DSH 工具名与 authorized_keys 标记迁移；仓库名 device-operate-manager |
-| 2026-12-24 | v1.13 | 记录 Arch Linux ARM chroot 真实部署、DSH profile 本地配置、无 systemd/nosuid Agent helperd 与首轮授权链路验证 |
+| 2026-12-24 | v1.13 | 记录无 systemd 环境的真实部署、DSH profile 本地配置、无 systemd/nosuid Agent helperd 与首轮授权链路验证 |
 | 2026-12-24 | v1.14 | 联调推进：修正 `/opt` 属主、同步 Agent 启停脚本并受控验证、更新 `start-control.sh`、新增 24 小时直接 SSH 授权 |
 | 2026-12-24 | v1.15 | 加固 MySQL root 空密码；完成控制面冷启动验证，nginx 自动启动、Agent 自动重连 |
 | 2026-12-24 | v1.16 | Web 命名：机器令牌统一为 DSH 令牌；记录 I-12/I-15/I-16/I-17 的暂缓决定与后续设计方向 |
@@ -33,9 +33,9 @@
 | 2026-12-25 | v1.21 | M3.5 验收完成；联调发现的 11 项转入 M3.6（排在 M4 前）；#5 为 host-a 上 Agent/管控台服务开机自启；#6 TTL 暂缓；out 旧 0.3.2 产物已删除 |
 | 2026-12-28 | v1.22 | M3.6 设计定稿并完成代码实现（待部署验收）：Agent 0.4.0、服务端 V13/V14、管理台 v2、能力 zip/删除、更新入口、指标降采样、supervisor 部署与完整安装包 |
 | 2026-12-28 | v1.23 | host-a 已部署 M3.6：服务端 V14、Web、Agent/helperd 0.4.0、supervisor 接管 DOM 服务（sshd 未纳入）；service 能力修复并升到 1.1.1；host-b 待放行后更新 |
-| 2026-12-28 | v1.24 | host-b 已部署 Agent/helperd 0.4.0（systemd，bwrap 可用）；两台旧 heartbeat 配置手动改为 1 秒；服务授权、arch-chroot 入口等待统一处理 |
+| 2026-12-28 | v1.24 | host-b 已部署 Agent/helperd 0.4.0（systemd，bwrap 可用）；两台旧 heartbeat 配置手动改为 1 秒；服务授权、启动入口等待统一处理 |
 | 2026-12-28 | v1.25 | `default-linux` 允许 `service.status`；host-a（supervisor）与 host-b（systemd）经 DSH 端到端复验成功；`service.control` 仍未授权 |
-| 2026-12-28 | v1.26 | 现场体验修复部署：CPU/GPU/系统架构/安卓内核识别、服务端口与管理方式、审计/审批展示、电池中文、能力/授权页面简化、能力限制 500 修复、arch-chroot watchdog 入口；服务端 44 条、Agent 33 条测试通过 |
+| 2026-12-28 | v1.26 | 现场体验修复部署：CPU/GPU/系统架构/安卓内核识别、服务端口与管理方式、审计/审批展示、电池中文、能力/授权页面简化、能力限制 500 修复、启动入口 watchdog；服务端 44 条、Agent 33 条测试通过 |
 | 2026-12-28 | v1.27 | 用户确认现场问题解决，M3.6 现场验收通过；剩余阶段为 M4 推送与登录安全、M5 虚拟麦克风 |
 | 2026-12-28 | v1.28 | M4 范围同步：Android 客户端纳入；JWT/refresh 暂不迁移；ntfy 开源可集成进客户端，未来单 App 承载 M5/语音方向待定 |
 | 2026-12-28 | v1.29 | M4 方案同步：ntfy 服务端自建 host-a；Android 继续 Avalonia、ntfy 服务可 Kotlin 集成；DSH 仍 Web，不嵌入 Android |
@@ -55,7 +55,7 @@
    - `docs/development/backlog.md`（一期不做、以后可能做的点子）
    - `docs/development/m3.5-plan.md`（M3.5 联调、开源与部署，已完成）
    - `docs/development/m3.6-plan.md`（M3.6 联调反馈与体验修复，下一阶段）
-   - `docs/development/arch-chroot-deployment.md`（真实 chroot 部署与无 systemd/nosuid 适配）
+   - 本地私有部署记录（真实 chroot 部署与无 systemd/nosuid 适配）
    - `docs/development/known-issues.md`（部署联调已知问题）
    - `docs/architecture/arch.fig.json`（架构图唯一源文件）；渲染结果在 `docs/architecture/arch.html`
    - `git log --oneline` 和 `git status`
@@ -114,12 +114,12 @@
 
 ### 0.7 2026-12-24 真实部署与首轮联调
 
-- 在 Arch Linux ARM aarch64 chroot（无 systemd、根文件系统 f2fs 挂载 `nosuid`）上部署了控制面、MySQL、nginx 和第一台 Agent（与控制面同机）。
-- DSH 插件通过 GitHub 远程安装；没有修改 Docker `environment`。令牌放在挂载的 profile 内，通过 `cordis.patch.yml` 的 `dom-mcp` 覆盖读取；`DOM_PLUGIN_DATA_DIR` 也在挂载卷。web profile HMR 热加载。详见 `docs/development/arch-chroot-deployment.md`。
+- 在无 systemd 环境（根文件系统 f2fs 挂载 `nosuid`）上部署了控制面、MySQL、nginx 和第一台 Agent（与控制面同机）。
+- DSH 插件通过 GitHub 远程安装；没有修改 Docker `environment`。令牌放在挂载的 profile 内，通过 `cordis.patch.yml` 的 `dom-mcp` 覆盖读取；`DOM_PLUGIN_DATA_DIR` 也在挂载卷。web profile HMR 热加载。详见本地私有部署记录。
 - 解决了该环境的几个部署问题：`runuser` 的 PAM/session-keyring 错误、MySQL 客户端的 `libncurses.so.6`、首次 Spring Boot 启动约 168 秒导致 60 秒健康检查超时、根文件系统 `nosuid` 导致 sudo/setuid 无法提权。
 - Agent 保持 `dom-agent` 用户；新增 root `dom-helperd` 通过 `/run/dom-helper.sock` 接收签名请求，避免 setuid。无 systemd 时使用 `start-agent.sh` / `stop-agent.sh` / `status-agent.sh`。
 - 2026-12-24 晚联调：`/opt` 属主已修正为 `root:root`；目标机 Agent 启停脚本已同步到仓库版本，并实际执行停止/启动，Agent 与 helperd 恢复运行、设备重新在线；`start-control.sh` 已替换为 300 秒健康等待版本，并完成冷启动验证，nginx 自动启动；MySQL root 初始空密码已设置随机密码，凭据仅保存于目标机 `/opt/dom/mysql-root.env`（`0600 root:root`）；为后续联调新增了 24 小时直接 SSH root 授权。用户已确认健康等待保持 300 秒，不提高到 600 秒。
-- Web 管理台的“机器令牌”已统一为“DSH 令牌”；设备页和配对码名称不变；生产 Web 已重新构建部署并验证。内部 API 路径、数据库表、类型、权限角色和 `DOM_DSH_TOKEN` 环境变量也已统一为 DSH；2026-12-24 晚完成线上切换：服务端 V10、Web 与插件 0.2.0 上线，旧 `dom_m_` 令牌前缀仍兼容；验证见 `docs/development/arch-chroot-deployment.md` §7。
+- Web 管理台的“机器令牌”已统一为“DSH 令牌”；设备页和配对码名称不变；生产 Web 已重新构建部署并验证。内部 API 路径、数据库表、类型、权限角色和 `DOM_DSH_TOKEN` 环境变量也已统一为 DSH；2026-12-24 晚完成线上切换：服务端 V10、Web 与插件 0.2.0 上线，旧 `dom_m_` 令牌前缀仍兼容；验证见本地私有部署记录 §7。
 - 已通过 DSH 发起 `authorized_keys.set` 请求、Web 审批、Agent root helperd 写入临时公钥，并从 DSH 主机以 `root` SSH 登录目标机；撤销后资源清理成功。`authorized_keys.remove` 的清理结果以服务端资源状态确认，未再做旧私钥登录拒绝复测。
 - 遗留问题见 `docs/development/known-issues.md`；无 systemd 目标上的服务能力与缺少 `hostname` 命令继续暂缓；`ssh_user` 多用户选择与切换普通 SSH 用户已上线验证，见 §0.8。
 - 本轮真实部署覆盖了 §0.4 的一部分“未验证”边界：DSH 插件真实安装、root SSH 登录、nginx/HTTPS 与授权密钥真机链路；`service.status`/`service.control` 在该目标上因无 systemd 仍不可用。
@@ -186,8 +186,7 @@
 - `service.status@1.1.2` 返回监听端口，且在服务区标题只显示一次 manager。
 - 修复能力限制页打开 `ssh.users.list` 报 500（Gson `JsonElement` 被 Jackson 3
   序列化）；`GlobalExceptionHandler` 补异常日志。
-- `/data/local/tmp/arch-chroot.sh` 已加入 watchdog 启动行，不管理 sshd；备份文件
-  在 `/root/arch-chroot.sh.backup-20261228-m36*`。
+-部署启动脚本已加入 watchdog 启动行，不管理 sshd；备份文件保留在原位置。
 - 部署后验证：服务端 44 条、Agent 33 条测试通过；host-a/host-b 均在线；服务端口已
   DSH 端到端复验（host-a 3306/80/443/8080，host-b sshd 22）。最终安装包 SHA-256
   `1276a9912cc7a0ce0215019bd13a98fd06f9755fe19527b3c7803a1ccd1d0c0f`。
@@ -446,7 +445,7 @@ node <figure-studio>/scripts/fig.mjs finalize \
 
 ### 6.3 网络与部署假设
 
-- 一期仅局域网；nginx 对外提供统一 HTTPS 入口，Web 静态页与 API / WebSocket 同源。
+- 一期仅局域网；nginx 对外提供统一 HTTPS入口，Web 静态页与 API / WebSocket 同源。
 - 被管设备 Agent 只主动外连管控服务，不需要入站端口；SSH 直连由目标主机的 sshd 提供（必要时可通过白名单操作启动 sshd）。
 - 架构不做出与公网 / 组网不兼容的设计（例如协议、配置中保留可扩展的地址与 TLS 能力）。
 - 部署组件：nginx + 管控服务 + MySQL + ntfy（podman）；备份任务；Agent 在每台 Linux 被管设备（systemd）。

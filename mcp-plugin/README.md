@@ -17,7 +17,7 @@ npm run build
 
 | 变量 | 必填 | 说明 |
 |---|---|---|
-| `DOM_SERVER_URL` | 是 | REST 入口，例如 `https://dom.lan` |
+| `DOM_SERVER_URL` | 是 | REST入口，例如 `https://dom.lan` |
 | `DOM_DSH_TOKEN` | 是 | 在 DOM Web 里创建的 DSH 令牌（只显示一次） |
 | `DOM_PLUGIN_DATA_DIR` | 否 | 本地私钥与状态目录，默认 `~/.local/share/dom-dsh-plugin` |
 | `DOM_PROTOCOL_VERSION` | 否 | 默认 `1` |
@@ -81,8 +81,7 @@ DSH profile** 内，并在 profile 的 `cordis.patch.yml` 中覆盖 `dom-mcp` �
 
 - `dom-token.cfg` 只写 DSH 令牌，权限 0600；
 - `DOM_PLUGIN_DATA_DIR` 应位于挂载卷，插件生成的 SSH 私钥才不会随容器重建丢失；
-- DSH 的 web profile 启用 HMR 时会监听 profile patch；修改后无需重建容器。实际路径和验证方式见
-  [docs/development/arch-chroot-deployment.md](../docs/development/arch-chroot-deployment.md)。
+- DSH 的 web profile 启用 HMR 时会监听 profile patch；修改后无需重建容器。实际路径和验证方式见 `deploy/agent/README.md` 和 `deploy/supervisor/README.md`。
 
 `dsh-bundle/` 仍保留为本地开发/手动配置方式。插件不会修改你的 DSH profile；
 这一步由你决定何时接入。本地验证可用 `smoke.mjs`（授权密钥流程）与

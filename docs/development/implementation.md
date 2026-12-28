@@ -13,7 +13,7 @@
 | 2026-12-24 | v1.3 | 补充真机 M3 验证：真实 bwrap、root helper、systemd 服务能力、机器审批同意与回退清理 |
 | 2026-12-24 | v1.4 | 完成插件/Web M3 接入、通用资源 TTL/清理，并迁移授权密钥写能力；移除 M2 专用链路与旧表 |
 | 2026-12-24 | v1.5 | 全仓库更名为 DOM；服务端/Agent 测试与插件/Web/客户端构建通过 |
-| 2026-12-24 | v1.6 | 记录 Arch Linux ARM chroot 真实部署：控制面、DSH profile 本地配置、无 systemd/nosuid Agent helperd 与 authorized_keys 全链路验证 |
+| 2026-12-24 | v1.6 | 记录无 systemd 环境的真实部署：控制面、DSH profile 本地配置、无 systemd/nosuid Agent helperd 与 authorized_keys 全链路验证 |
 | 2026-12-25 | v1.7 | 记录 SSH 用户查询能力化（本地实现，待部署）：`ssh.users.list@1.0.0`、设备级结果配置、V12 迁移、设备能力/授权来源页面与插件操作单接入 |
 | 2026-12-25 | v1.8 | 记录 SSH 用户查询能力升级部署：服务端 V12、Web、Agent 0.3.0、插件 0.4.0、备份与“能力待授权”状态 |
 | 2026-12-25 | v1.9 | 记录目标机 bwrap 不可用与 Agent 0.3.1 只读直跑开关；设备组已授权，DSH 查询待审批后复验 |
@@ -24,9 +24,9 @@
 | 2026-12-25 | v1.14 | M3.5 验收完成：Web 能力属性展示、host-a `ssh.users.list@1.0.1` 查询与 root 结果黑名单过滤通过；host-b 未操作；M3.6 已确认在 M4 前启动 |
 | 2026-12-28 | v1.15 | M3.6 代码实现：新增 Agent 0.4.0、服务端 V13/V14、管理台 v2、能力限制/更新/时区、指标降采样、service 能力 supervisor 支持、完整安装包构建；本地测试与构建通过，待部署验收 |
 | 2026-12-28 | v1.16 | host-a 部署 M3.6：服务端 V14、Web、Agent/helperd 0.4.0、supervisor 接管 DOM 服务（不含 sshd）；修复 service 能力读取自定义 supervisor 配置并升到 1.1.1；host-b 待访问 |
-| 2026-12-28 | v1.17 | host-b 部署 Agent 0.4.0：systemd 运行、bwrap 探测可用、1 秒心跳；host-a/host-b 均在线；现场服务授权、arch-chroot 入口、旧 heartbeat 配置自动迁移仍待处理 |
+| 2026-12-28 | v1.17 | host-b 部署 Agent 0.4.0：systemd 运行、bwrap 探测可用、1 秒心跳；host-a/host-b 均在线；现场服务授权、启动入口、旧 heartbeat 配置自动迁移仍待处理 |
 | 2026-12-28 | v1.18 | `default-linux` 授权 `service.status`，host-a（supervisor）与 host-b（systemd）均经 DSH 端到端复验通过；`service.control` 仍未授权 |
-| 2026-12-28 | v1.19 | 现场体验修复：CPU/GPU/系统/架构/安卓内核检测、服务状态端口与管理方式、审计/审批展示、电池中文、能力/授权页面简化、能力限制 500 修复、arch-chroot 启动 watchdog；服务端 44 条、Agent 33 条测试通过 |
+| 2026-12-28 | v1.19 | 现场体验修复：CPU/GPU/系统/架构/安卓内核检测、服务状态端口与管理方式、审计/审批展示、电池中文、能力/授权页面简化、能力限制 500 修复、启动入口 watchdog；服务端 44 条、Agent 33 条测试通过 |
 | 2026-12-28 | v1.20 | 用户确认现场问题解决，M3.6 现场验收通过；剩余阶段为 M4 推送与登录安全、M5 虚拟麦克风 |
 | 2026-12-28 | v1.21 | M4 范围同步：Android 客户端纳入；JWT/refresh 暂不迁移；ntfy 开源可集成进客户端，未来单 App 承载 M5/语音方向待定 |
 | 2026-12-28 | v1.22 | M4 推送与登录安全实现、host-a 部署并验收通过：TOTP/账号安全/会话限制/登录历史、ntfy 自建与待审批推送、Android 客户端、Agent 0.4.2 采集修复；记录 M5 遗留的预热/超时重试/轮询优化/TCP 长连接 |
@@ -41,14 +41,14 @@
 | 设备 Agent | `agent/` | 0.4.2；2026-12-23 在真机（CachyOS、Python 3.14.10、systemd 262、OpenSSH）以 helper 后端实机验证成功；38 条 pytest |
 | DSH MCP 插件 | `mcp-plugin/` | `dom_*` 工具；通用能力操作与 `authorized_keys.set` 便利流程；本地生成 ed25519 密钥，只向服务端发送公钥 |
 | Web 管理台 | `web/` | Vue + TypeScript；审批页与导航徽标由 WebSocket 快照/事件/心跳驱动，不再轮询审批接口 |
-| 部署 | `deploy/` | podman compose、nginx、TLS 脚本、备份恢复、Agent install/systemd/sudoers；M3.5 暂不使用 podman；已补充 Arch chroot（无 systemd/nosuid）真实部署，见 `docs/development/arch-chroot-deployment.md` |
+| 部署 | `deploy/` | podman compose、nginx、TLS 脚本、备份恢复、Agent install/systemd/sudoers；M3.5 暂不使用 podman；已补充无 systemd/nosuid 环境真实部署，见本地私有部署记录 |
 | 原生审批客户端 | `client/` | Avalonia 12.2.2 / .NET 11 共享库、Android（`com.dom.client`，含 Kotlin ntfy 服务）与 Desktop；M5 WebSocket 版本 APK 已构建并安装并验收 |
 | 推送 | `host-a` 的 `dom-ntfy` | ntfy 2.39.0；公开 `/ntfy` 路径，主题 `dom-approvals`，发布/订阅令牌分离；已接入待审批推送 |
 | DSH 配置型 bundle | `mcp-plugin/dsh-bundle/` | 已提供；本次未安装到任何 DSH profile |
 
-**M0 骨架**、**M1**（配对、心跳、采集、设备面板）与 **M2**（申请→审批→公钥下发→吊销/到期）的最小闭环已落地；**M3 能力操作核心**已完成（详见 §7/§8），M2 专用密钥链路已移除。2026-12-23 在真机上验证了真实 root helper、sudoers、systemd 与真实 OpenSSH；2026-12-24 完成首个 Arch chroot 部署与授权密钥全链路（见下）。**M3.5 已于 2026-12-25 验收完成；M3.6 已于 2026-12-28 部署到 host-a 与 host-b，用户确认现场问题解决，验收通过；M4 已于 2026-12-28 部署并验收通过；M5 已实现并部署到 host-a，用户确认验收通过。**
+**M0 骨架**、**M1**（配对、心跳、采集、设备面板）与 **M2**（申请→审批→公钥下发→吊销/到期）的最小闭环已落地；**M3 能力操作核心**已完成（详见 §7/§8），M2 专用密钥链路已移除。2026-12-23 在真机上验证了真实 root helper、sudoers、systemd 与真实 OpenSSH；2026-12-24 完成首个无 systemd 环境部署与授权密钥全链路（见下）。**M3.5 已于 2026-12-25 验收完成；M3.6 已于 2026-12-28 部署到 host-a 与 host-b，用户确认现场问题解决，验收通过；M4 已于 2026-12-28 部署并验收通过；M5 已实现并部署到 host-a，用户确认验收通过。**
 
-> **2026-12-24 部署更新**：已在 Arch Linux ARM chroot（无 systemd、根文件系统 `nosuid`）上完成真实控制面部署、DSH 插件本地 profile 配置、第一台 Agent 接入，并验证 DSH → 审批 → Agent `dom-helperd` → `authorized_keys.set` → root SSH 登录及撤销清理。部署细节见 [arch-chroot-deployment.md](arch-chroot-deployment.md)，遗留问题见 [known-issues.md](known-issues.md)。本节早先的“未验证”边界中，root SSH 登录与真实 nginx/OpenSSH 现已补验；`service.status`/`service.control` 在该无 systemd 目标上不可用。
+> **2026-12-24 部署更新**：已在无 systemd 环境（根文件系统 `nosuid`）上完成真实控制面部署、DSH 插件本地 profile 配置、第一台 Agent 接入，并验证 DSH → 审批 → Agent `dom-helperd` → `authorized_keys.set` → root SSH 登录及撤销清理。部署细节见本地私有部署记录，遗留问题见 [known-issues.md](known-issues.md)。本节早先的“未验证”边界中，root SSH 登录与真实 nginx/OpenSSH 现已补验；`service.status`/`service.control` 在该无 systemd 目标上不可用。
 
 > 阅读提示：§3–§6 保留 2026-12-21 M2 链路的历史实现说明；M2 专用链路已于 2026-12-24 移除。现行能力操作、通用资源和授权密钥流程见 §7、§8。
 
@@ -386,7 +386,7 @@ DOM_PLUGIN_DATA_DIR="$PWD/../.agent/plugin-data" node smoke.mjs
 
 ### 9.4 目标机只读沙箱限制与后续
 
-- 目标机为 Android 5.10 内核的 Arch chroot；bwrap 0.13.1 在 dom-agent 下报“No permissions to create a new namespace”，root 下报 `mount_setattr() failed: Function not implemented`。此前目标机没有跑通只读能力的 bwrap 路径。
+- 目标机为 Android 5.10 内核的无 systemd 环境；bwrap 0.13.1 在 dom-agent 下报“No permissions to create a new namespace”，root 下报 `mount_setattr() failed: Function not implemented`。此前目标机没有跑通只读能力的 bwrap 路径。
 - 用户决定先允许只读能力直接执行，后续再解决沙箱；Agent 0.3.1 因此提供 `capability_readonly_sandbox=off`，目标机已设置并重启。默认仍为 `required`，其他设备不受影响。
 - 保底方案（尚未实现）：若后续无法恢复只读沙箱，在管理后台设备页以及设备加入设备组时提示“该设备没有只读沙箱保护”。已记录到 `docs/development/backlog.md` 与 I-23。
 
@@ -498,7 +498,7 @@ DOM_PLUGIN_DATA_DIR="$PWD/../.agent/plugin-data" node smoke.mjs
   `configure-helper-trust.sh` 记录 Agent 配置和数据目录；`helper.json.example`
   增加更新器相关字段。
 - `deploy/supervisor/` 提供 host-a chroot 的 supervisord + watchdog 方案：
-  手动运行 `arch-chroot.sh` 后拉起 watchdog，由 supervisord 管理 MySQL、DOM server、
+  手动运行部署启动脚本后拉起 watchdog，由 supervisord 管理 MySQL、DOM server、
   nginx、helperd、agent；不注册开机入口。`stopasgroup`/`killasgroup` 为 false，
   保证更新器不被受管服务停止时连带杀掉。
 - 完整安装包脚本 `deploy/scripts/build-install-package.sh` 生成
@@ -564,8 +564,8 @@ DOM_PLUGIN_DATA_DIR="$PWD/../.agent/plugin-data" node smoke.mjs
 - Agent 自更新从 **0.3.x 升级到 0.4.0** 需要一次手动升级（0.3.x 不认识
   `agent_update` 消息）；之后才走自动更新路径。
 - 完整安装包中的 MySQL/JDK/nginx 等第三方依赖不打包，仍需按部署文档安装。
-- host-a 的 `/data/local/tmp/arch-chroot.sh` 已加入 watchdog 启动行（不启动 sshd）；
-  备份在 `/root/arch-chroot.sh.backup-20261228-m36*`，已做命令路径验证。
+- host-a 的部署启动脚本已加入 watchdog 启动行（不启动 sshd）；
+  备份保留在原位置，已做命令路径验证。
 
 ### 11.6 2026-12-28 host-a / host-b 部署记录
 
@@ -622,8 +622,8 @@ DOM_PLUGIN_DATA_DIR="$PWD/../.agent/plugin-data" node smoke.mjs
 - 管理台：审计“清空”不再显示全部（只在不选分类时为空），详情字段中文化并可展开
   JSON；上一次审批结果完整显示；电池状态中文化；设备可用能力显示 sudo；能力页
   只显示最新版本并去掉“返回配置”；授权页组能力按中文名/版本/ID 排列，“加入”按钮。
-- 入口：`/data/local/tmp/arch-chroot.sh` 已加入 watchdog 启动行，仅启动 DOM 服务，
-  不启动/不管理 sshd；备份为 `/root/arch-chroot.sh.backup-20261228-m36*`。
+-入口：部署启动脚本已加入 watchdog 启动行，仅启动 DOM 服务，
+  不启动/不管理 sshd；备份保留在原位置。
 - 验证：服务端 **44 条**测试、Agent **33 条**测试通过；Web 构建通过；部署后两台
   Agent 均为 0.4.0、online，库存与指标更新正常。
 - 备份：host-a `/root/dom-backup-20261228-fixes`（control 91906ae6…、agent

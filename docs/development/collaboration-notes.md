@@ -175,11 +175,11 @@
 ## 2026-12-24 部署联调新增决策与待讨论
 
 ### 已实施
-- **DSH 插件本地配置**：DSH 容器不通过 Docker `environment` 传令牌；令牌放在挂载的 profile 目录内，通过 `cordis.patch.yml` 的 `dom-mcp` 覆盖用 `!!js` 读取文件。插件数据目录也必须放在挂载卷。web profile 使用 HMR，修改 profile 配置不需要重建容器。实际部署记录见 `docs/development/arch-chroot-deployment.md`。
+- **DSH 插件本地配置**：DSH 容器不通过 Docker `environment` 传令牌；令牌放在挂载的 profile 目录内，通过 `cordis.patch.yml` 的 `dom-mcp` 覆盖用 `!!js` 读取文件。插件数据目录也必须放在挂载卷。web profile 使用 HMR，修改 profile 配置不需要重建容器。实际部署记录见本地私有部署记录。
 - **nosuid 环境的 root helper**：目标机根文件系统为 f2fs 且挂载 `nosuid`，`sudo`/setuid 无法提权。Agent 仍以 `dom-agent` 运行；`dom-helperd` 由 root 启动并通过 `/run/dom-helper.sock` 接收已签名请求，Agent 不获得 root。该路径已通过真实 `authorized_keys.set` → root SSH 登录验证。
 - **无 systemd 安装**：Agent 安装包增加手动启停脚本；无 systemd 时跳过 systemd unit。首次 `authorized_keys.set/remove` 真机链路与资源撤销清理验证通过。
 - **Web 命名**：用户确认设备页与配对码不改；仅将“机器令牌”统一为“DSH 令牌”。生产 Web 已重新构建部署并验证。后续又把内部 API 路径、数据库表、类型、权限角色和环境变量统一为 DSH，并于 2026-12-24 晚完成线上 V10 迁移、Web 与插件 0.2.0 切换；旧 `dom_m_` 令牌前缀保留兼容。
-- **SSH 用户选择**：设备不再保存 `ssh_user`，每次 `authorized_keys.set` 显式传 `ssh_user`，只保留 `ssh_host`/`ssh_port`。Agent 上报 `/etc/dom-agent/ssh-users.json` 本地白名单用户，服务端维护按设备禁止名单；黑名单用户请求强制人工审批并显示黄色警告。2026-12-25 已上线：V11、Agent 0.2.0、插件 0.3.0；dsh 真实 SSH 登录与撤销清理通过（见 `docs/development/arch-chroot-deployment.md` §8）。2026-12-25 后续把 SSH 查询改为独立只读能力并删除心跳字段，服务端 V12、Web、Agent 0.3.2、插件 0.4.0 已部署；目标机 bwrap 不可用，按用户决定以 `capability_readonly_sandbox=off` 允许只读能力直接执行；`default-linux` 已允许 `ssh.users.list`，DSH 查询经审批成功，结果包装过滤修复后 `alarm` 已从 `data`/`stdout`/顶层移除；I-22 已修复，设备页 Agent 版本由心跳更新为 0.3.2。I-23/I-12 已转入 M3.6，I-16 不解决。见 `docs/development/implementation.md` §9。
+- **SSH 用户选择**：设备不再保存 `ssh_user`，每次 `authorized_keys.set` 显式传 `ssh_user`，只保留 `ssh_host`/`ssh_port`。Agent 上报 `/etc/dom-agent/ssh-users.json` 本地白名单用户，服务端维护按设备禁止名单；黑名单用户请求强制人工审批并显示黄色警告。2026-12-25 已上线：V11、Agent 0.2.0、插件 0.3.0；dsh 真实 SSH 登录与撤销清理通过（见本地私有部署记录 §8）。2026-12-25 后续把 SSH 查询改为独立只读能力并删除心跳字段，服务端 V12、Web、Agent 0.3.2、插件 0.4.0 已部署；目标机 bwrap 不可用，按用户决定以 `capability_readonly_sandbox=off` 允许只读能力直接执行；`default-linux` 已允许 `ssh.users.list`，DSH 查询经审批成功，结果包装过滤修复后 `alarm` 已从 `data`/`stdout`/顶层移除；I-22 已修复，设备页 Agent 版本由心跳更新为 0.3.2。I-23/I-12 已转入 M3.6，I-16 不解决。见 `docs/development/implementation.md` §9。
 - **只读能力沙箱按能力版本声明**：2026-12-25 用户确认，`sandbox` 放在能力版本定义（随签名 manifest）而不放设备页；写能力强制不为沙箱，只读能力默认沙箱、可显式关闭；设备级仍由 `capability_readonly_sandbox` 总开关控制。`ssh.users.list@1.0.1` 设 `sandbox=false`，解决 host-b 上 bwrap 用户命名空间将宿主 root 显示为 UID 65534 导致 `allowed` 全为 false 的问题。Web 暂只做只读展示（读写选择列表、沙箱勾选标识）；新建/修改能力流程后续开发。2026-12-25 已部署服务端/Web，host-b Agent 升级到 0.3.3，DSH 经审批查询成功且 `devuser` 为 `allowed=true`；临时 root 白名单和密钥已撤销并清理。
 
 ### 待讨论
@@ -206,7 +206,7 @@
 - M3.6 代码实现完成（服务端 V13/V14、Agent 0.4.0、管理台 v2、完整安装包构建），
   本机服务端 40 条、Agent 30 条测试通过，Web/插件构建通过。**尚未部署到 host-a/host-b，
   也未在真实设备复验**；下一阶段是部署、现场体验验收和必要的回退准备。
-- 目标机实现要点：host-a 用 supervisor + watchdog，由手动运行的 `arch-chroot.sh`
+- 目标机实现要点：host-a 用 supervisor + watchdog，由手动运行的部署启动脚本
   拉起，不做开机自启；服务能力支持 systemd/supervisor；Agent 初次从 0.3.x 到
   0.4.0 需手动升级一次，之后才使用管理台自更新。
 
@@ -222,7 +222,7 @@
   上一次审批结果完整显示；电池/服务状态中文；服务管理方式单处显示；能力页去掉
   版本切换与“返回配置”；授权页中文名/版本/能力 ID 列与“加入”按钮。
 - 能力限制页打开 `ssh.users.list` 的 500 已修复（Gson JsonElement 与 Jackson 3
-  序列化冲突）；`arch-chroot.sh` 已加入 watchdog 启动行。
+  序列化冲突）；部署启动脚本已加入 watchdog 启动行。
 - 验证：服务端 44 条、Agent 33 条测试通过，Web 构建通过；部署后 host-a/host-b 在线。
 
 ## 2026-12-28 M3.6 验收与 M4 准备
@@ -250,7 +250,7 @@
   [ntfy 开发文档](https://docs.ntfy.sh/develop/) 与 [配置文档](https://docs.ntfy.sh/config/)。
   用户希望把 ntfy 订阅集成进自研 Android 客户端，避免同时开多个 App。
 - **ntfy 服务端**：用户同意自建在 host-a 上，不依赖公共 ntfy.sh；M4 设计时再定 HTTPS
-  入口、主题权限与 supervisor 运行方式。
+ 入口、主题权限与 supervisor 运行方式。
 - **Android 技术栈**：整体 UI 继续走 Avalonia；Android 系统服务（ntfy 订阅/前台服务、
   后续音频等）可以用 Kotlin 模块，通过 .NET for Android 绑定 AAR，与 Avalonia 一起打进
   同一个 APK。ntfy 官方是完整 App 源码而非 SDK，可抽取订阅服务核心做小改动适配，

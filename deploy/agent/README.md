@@ -5,7 +5,7 @@
 使用沙箱）。systemd 可选；没有
 systemd 时使用 Agent 安装包里的 `start-agent.sh` / `stop-agent.sh` / `status-agent.sh`。
 安装脚本已在两类真机上验证：2026-12-23 的 systemd 环境（helper/sudoers/systemd/OpenSSH），
-以及 2026-12-24 的 Android Arch chroot（无 systemd、根文件系统 `nosuid`，使用 root
+以及 2026-12-24 的无 systemd 环境（根文件系统 `nosuid`，使用 root
 `dom-helperd` socket 路径）。
 
 ```bash
@@ -22,7 +22,7 @@ sudo deploy/agent/configure-helper-trust.sh \
 sudo systemctl start dom-agent
 ```
 
-没有 systemd 时（例如 Android 上的 Arch chroot）：
+没有 systemd 时（例如某些 Android 上的 rootfs）：
 
 ```bash
 /opt/dom-agent/start-agent.sh
@@ -71,8 +71,8 @@ helper 的签名公钥是固化信任锚，不要从 agent 运行时可写目录
   root helper 启动独立更新器。更新器停服务、备份、安装 wheel、重启并检查，
   失败恢复旧包；不会随受管服务被停止而连带杀掉。
 - 从 0.3.x 升级到 0.4.0 需手动安装一次；0.3.x 不认识更新消息。
-- host-a/Arch chroot 可用 `deploy/supervisor/` 的 supervisord + watchdog；
-  不注册开机入口，由用户手动运行 `arch-chroot.sh` 时启动。
+-无 systemd 环境可使用 `deploy/supervisor/` 的 supervisord + watchdog；
+  不注册开机入口，由用户手动启动。
 
 ## 0.4.2 服务采集
 

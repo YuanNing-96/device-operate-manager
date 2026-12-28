@@ -27,9 +27,9 @@
 | 2026-12-28 | v1.14 | 确认能力版本升级的配置继承规则；M3.6 不再有待确认设计项 |
 | 2026-12-28 | v1.15 | M3.6 代码实现完成（待部署验收）：更新入口、能力 zip/删除、配置继承、心跳/指标、沙箱探测、服务能力、管理台 v2、完整安装包 |
 | 2026-12-28 | v1.16 | host-a 已部署 M3.6（服务端 V14、Web、Agent/helperd 0.4.0、supervisor，不含 sshd）；service 能力修复并升到 1.1.1；host-b 待更新 |
-| 2026-12-28 | v1.17 | host-b 已部署 Agent/helperd 0.4.0（systemd，bwrap 可用）；两台 1 秒心跳稳定；现场授权、arch-chroot 入口和旧配置迁移待处理 |
+| 2026-12-28 | v1.17 | host-b 已部署 Agent/helperd 0.4.0（systemd，bwrap 可用）；两台 1 秒心跳稳定；现场授权、启动入口和旧配置迁移待处理 |
 | 2026-12-28 | v1.18 | `default-linux` 允许 `service.status`；host-a（supervisor）与 host-b（systemd）经 DSH 端到端复验成功；`service.control` 等需要时再授权 |
-| 2026-12-28 | v1.19 | 完成现场体验修复：设备识别、服务端口、审计/审批展示、能力/授权页面简化、能力限制 500、arch-chroot watchdog 入口；`service.status@1.1.2` 已验证 |
+| 2026-12-28 | v1.19 | 完成现场体验修复：设备识别、服务端口、审计/审批展示、能力/授权页面简化、能力限制 500、启动入口 watchdog；`service.status@1.1.2` 已验证 |
 | 2026-12-28 | v1.20 | 用户确认 M3.6 现场问题解决、验收通过；剩余阶段为 M4、M5 |
 | 2026-12-28 | v1.21 | M5 已实现并部署，范围调整为 ntfy 修复、审批 WebSocket 与 DSH 语音输入环境；AndroidMic/VoiceBox 保持独立 App，未合并 APK、未改许可证 |
 | 2026-12-28 | v1.22 | 语音输入能力 1.0.1 发布并通过 root helper 复验；启动/停止、模块卸载和默认输入源恢复成功，VoiceBox 未受影响 |
@@ -103,7 +103,7 @@ M3.5 验收后，用户确认将下列联调发现的问题转入 **M3.6**（排
 | 能力发布 / 更新界面 | M3.6 #1b 设计已定：能力包 zip 上传，管理台只解析、校验、签名和发布，不做直接字段编辑和生成；已发布版本不可改，同 key 更新新版本；删除入口在更新能力下方，软删除、无恢复、前端不再显示。 | M3.6（host-a、host-b 均已部署） |
 | Agent / 管控台热更新 | M3.6 #1a 设计已定：Agent 与 helperd 一起升级，当前一次性全量发布；心跳发现版本，失败自动回滚，不自动重试；新增“更新”入口，更新包沿用 Ed25519 签名；升级前停受管服务。 | M3.6（host-a、host-b 均已部署） |
 | 心跳频率与设备状态模型 | M3.6 #2/#10 设计已定：1 秒心跳；CPU/内存/GPU 每秒，磁盘/服务/电源每 10 秒；运行时长每次携带；没有指标就不带、不补 0；按完整时间桶降采样；5 秒 warning/10 秒 offline，告警只做掉线。 | M3.6（host-a、host-b 均已部署） |
-| host-a 无 systemd 的服务开机自启 | M3.6 #5 设计已定：不做开机自动入口；手动运行 `arch-chroot.sh` 触发；sshd 保持现有启动方式、**不放进 supervisor**，避免 supervisor 重启/停止时切断 SSH；supervisord 外层 watchdog；仅 DOM 服务迁移到 supervisor。 | M3.6（host-a、host-b 均已部署） |
+| host-a 无 systemd 的服务开机自启 | M3.6 #5 设计已定：不做开机自动入口；手动运行部署启动脚本触发；sshd 保持现有启动方式、**不放进 supervisor**，避免 supervisor 重启/停止时切断 SSH；supervisord 外层 watchdog；仅 DOM 服务迁移到 supervisor。 | M3.6（host-a、host-b 均已部署） |
 | 管理台时间显示时区 | M3.6 #7 设计已定：绝对时间按浏览器时区显示，取不到浏览器时区时使用服务器时区；近期事件可显示“2 分钟前”。 | M3.6（host-a、host-b 均已部署） |
 | 管理台 Web UI 视觉与交互 | M3.6 #8/#9 原型已确认：v2 原型覆盖审批与审计、设备页、能力、授权、能力限制、受管资源等；删除设备组需补后端接口。 | M3.6（host-a、host-b 均已部署） |
 | 能力字段化展示 | M3.6 #9 设计已定：输入/返回字段按类型展示；只有单选、多选候选值可设置黑名单；输入限制和结果过滤按设备，统一在“能力限制”页；时间定义不显示时区；数字不设范围入口。 | M3.6（host-a、host-b 均已部署） |
@@ -137,5 +137,5 @@ M3.6 #4 当前采用的更简单方案是 `service.status` 也走 helperd，并�
 - 2026-12-21：DSH 令牌吊销级联 active 密钥、审计查询、Web 五页签、到期与吊销清理（sandbox 验证）。
 - 2026-12-24：真机 M3 验证（真实 bwrap 0.13.1、离线 root helper、systemd `service.status`/`service.control`、限时/永久同意复用、卸载回退）。
 - 2026-12-24：通用资源 TTL/清理与系统清理操作；待审批操作过期；M2 专用密钥链路迁移并移除；DSH 插件/Web M3 接入。
-- 2026-12-24：真实 Arch Linux ARM chroot 部署；DSH profile 本地配置、无 systemd/nosuid Agent root helperd、`authorized_keys.set/remove` 全链路真实验证；临时授权撤销清理通过。
+- 2026-12-24：无 systemd 环境的真实部署；DSH profile 本地配置、无 systemd/nosuid Agent root helperd、`authorized_keys.set/remove` 全链路真实验证；临时授权撤销清理通过。
 - 2026-12-24：I-14 命名统一：Web “机器令牌”改为“DSH 令牌”；设备与配对码名称不变。后续 I-18 又把内部 API 路径、数据库表、类型、权限角色和环境变量统一为 DSH，并于 2026-12-24 晚完成线上 V10 迁移、Web 与插件 0.2.0 切换；旧 `dom_m_` 令牌前缀保留兼容。

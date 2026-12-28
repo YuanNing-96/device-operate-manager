@@ -19,7 +19,7 @@
 | 2026-12-24 | v0.10 | 采用 AGPL-3.0-NC（AGPL-3.0 + NO CLAUDE）许可证；开始 M3.5 开源整理 |
 | 2026-12-24 | v0.11 | 清理公开文档中的本机路径与测试环境标识；删除旧 git 历史并重建干净基线 |
 | 2026-12-24 | v0.12 | 全仓库更名为 DOM；仓库名 device-operate-manager；包名/环境变量/数据库/服务名/DSH 工具名/authorized_keys 标记同步迁移 |
-| 2026-12-24 | v0.13 | 记录 Arch Linux ARM chroot 真实部署与首轮联调；补充无 systemd/nosuid Agent helperd、DSH profile 本地配置和已知问题清单 |
+| 2026-12-24 | v0.13 | 记录无 systemd 环境的真实部署与首轮联调；补充无 systemd/nosuid Agent helperd、DSH profile 本地配置和已知问题清单 |
 | 2026-12-24 | v0.14 | Web 管理台将“机器令牌”统一为“DSH 令牌”；记录 I-12/I-15/I-16/I-17 暂缓与后续设计方向 |
 | 2026-12-24 | v0.15 | 内部 API、权限角色、类名、数据库表和环境变量统一为 DSH 命名；新增 V10 迁移；插件版本升至 0.2.0；修复 DSH 令牌 last_used_at 未更新 |
 | 2026-12-24 | v0.16 | 内部 DSH 命名迁移已部署生产：V10 迁移、Web 与插件 0.2.0 切换完成；旧 dom_m_ 令牌前缀仍兼容 |
@@ -35,9 +35,9 @@
 | 2026-12-25 | v0.26 | M3.5 验收完成：Web 能力属性只读展示正确；host-a 在 `ssh.users.list@1.0.1` 下查询成功，保存 root 黑名单后 DSH 结果仅剩 dsh；host-a 24 小时 root 授权已到期，host-b 未操作。新增 M3.6（M3.5 联调反馈与体验修复，排在 M4 之前），#6 的 24 小时 TTL 暂缓 |
 | 2026-12-28 | v0.27 | M3.6 代码实现完成（待部署与真机验收）：新增更新入口与签名 Agent 更新包、能力 zip 发布/删除/版本继承、设备状态与心跳降采样、bwrap 自动探测、systemd/supervisor 服务能力、管理台 v2 页面与浏览器时区、完整安装包构建；服务端 38 条、Agent 30 条测试通过 |
 | 2026-12-28 | v0.28 | host-a 已部署 M3.6：服务端 V14、Web、Agent/helperd 0.4.0；supervisor 接管 DOM 服务但未纳入 sshd；修复 service 能力读取自定义 supervisor 配置并升到 1.1.1；服务端 42 条测试通过。host-b 仍为 0.3.3，待放行后更新 |
-| 2026-12-28 | v0.29 | host-b 已部署 Agent/helperd 0.4.0（systemd，bwrap 可用）；host-a/host-b 旧 `heartbeat_seconds=10` 手动改为 1，两台持续在线；服务授权、arch-chroot 入口等待统一处理 |
+| 2026-12-28 | v0.29 | host-b 已部署 Agent/helperd 0.4.0（systemd，bwrap 可用）；host-a/host-b 旧 `heartbeat_seconds=10` 手动改为 1，两台持续在线；服务授权、启动入口等待统一处理 |
 | 2026-12-28 | v0.30 | `default-linux` 允许 `service.status`；host-a（supervisor，all=true）与 host-b（systemd，指定服务）经 DSH 端到端复验成功；`service.control` 仍未授权 |
-| 2026-12-28 | v0.31 | 现场体验修复并部署：CPU/GPU/系统/架构/安卓内核检测、服务端口与管理方式、审计/审批展示、电池中文、能力/授权页面简化、能力限制 500 修复、arch-chroot watchdog 启动；服务端 44 条、Agent 33 条测试通过 |
+| 2026-12-28 | v0.31 | 现场体验修复并部署：CPU/GPU/系统/架构/安卓内核检测、服务端口与管理方式、审计/审批展示、电池中文、能力/授权页面简化、能力限制 500 修复、启动入口 watchdog 启动；服务端 44 条、Agent 33 条测试通过 |
 | 2026-12-28 | v0.32 | 用户确认现场问题解决，M3.6 现场验收通过；剩余阶段为 M4 推送与登录安全、M5 虚拟麦克风，准备进入 M4 范围定稿 |
 | 2026-12-28 | v0.33 | M4 范围同步：Android 客户端纳入；JWT/refresh 暂不迁移；ntfy 为 Apache-2.0 开源，探索把 ntfy 订阅集成进客户端以避免多 App，未来单 App 承载 M5/语音功能 |
 | 2026-12-28 | v0.34 | M4 方案同步：ntfy 服务端自建 host-a；Android UI 继续 Avalonia，ntfy 订阅服务可用 Kotlin 模块集成；DSH 继续 Web，不嵌入 Android 客户端 |
@@ -49,7 +49,7 @@
 
 **M0 骨架、M1 设备面板、M2 授权链路的最小可演示闭环已落地**（2026-12-21 夜班），并在 **2026-12-23 于真机验证了 helper / systemd / 真实 OpenSSH**（含吊销、到期与回退）。**M3 能力操作的签名、许可、Agent/helper 执行、通用资源 TTL/清理与授权密钥写能力迁移已完成**（2026-12-24；`service.status` / `service.control` 已在真机验证，插件/Web 与通用授权密钥流程已在本地 sandbox 验证）。M2 专用申请/密钥链路及其表已移除。
 
-**2026-12-24 真实部署与首轮联调**：在 Arch Linux ARM aarch64 chroot（无 systemd、根文件系统 `nosuid`）上部署控制面、DSH 插件和第一台 Agent。已通过 DSH → 审批 → Agent root helperd → `authorized_keys.set` → root SSH 登录的完整链路，并验证资源撤销后的清理。部署细节见 [docs/development/arch-chroot-deployment.md](arch-chroot-deployment.md)，剩余问题见 [docs/development/known-issues.md](known-issues.md)。
+**2026-12-24 真实部署与首轮联调**：在无 systemd 环境（根文件系统 `nosuid`）上部署控制面、DSH 插件和第一台 Agent。已通过 DSH → 审批 → Agent root helperd → `authorized_keys.set` → root SSH 登录的完整链路，并验证资源撤销后的清理。部署细节见本地私有部署记录，剩余问题见 [docs/development/known-issues.md](known-issues.md)。
 
 **2026-12-25 SSH 用户策略上线**：服务端 V11、Web、Agent 0.2.0 与插件 0.3.0 已部署。Agent 上报 `/etc/dom-agent/ssh-users.json` 本地白名单和本机登录用户；服务端按设备维护禁止名单；DSH 申请必须显式选 `ssh_user`。已用插件以 `dsh` 申请临时密钥并真实 SSH 登录，撤销后资源清理成功；旧 `helper.json` 的 `allowed_ssh_users` 字段已移除。
 
@@ -59,7 +59,7 @@
 
 **2026-12-25 M3.5 验收完成**：用户目视验收 Web 能力属性展示通过；`host-a` 在 `ssh.users.list@1.0.1` 下查询成功，保存 `root` 结果黑名单后 DSH 查询结果只剩 `dsh`，该黑名单暂时保留；`host-a` 的 24 小时 root 授权已到期，host-b 未操作（其 `service.status` 不再复验）。用户确认其他部分通过，M3.5 验收完成。host-a 上 Agent 与控制面服务的开机自启（无 systemd）以及 M3.5 联调中发现的其他体验问题，统一转入 **M3.6**，排在 M4 之前；`#6` 的 24 小时 SSH 密钥 TTL 暂缓。详见 [docs/development/m3.6-plan.md](m3.6-plan.md)。
 
-**2026-12-28 M3.6 host-a、host-b 均已部署**：管理台改为 v2 布局，一级入口为审批、设备、能力、授权、能力限制、受管资源、更新、DSH 令牌，审计并入审批；新增能力 zip 上传/版本/软删除、设备组删除、能力限制按设备设置、Agent 更新包上传/版本历史/失败记录、浏览器时区与服务器时区回退。Agent 0.4.0 改为 1 秒心跳、CPU 每核心、磁盘/服务/电源 10 秒采样，启动时探测 bwrap，不可用时只读能力自动降级并要求 DSH 逐次审批；服务能力支持 systemd 与 supervisor。服务端 V13/V14 已在 host-a 升级；host-a Agent/helperd 0.4.0 与 supervisor 已运行，sshd 保持独立；host-b Agent/helperd 0.4.0 由 systemd 运行，bwrap 可用。现场发现 service 能力读取默认 supervisor socket 的问题，已修复并升到 1.1.2 后重新部署；服务端 44 条测试通过。两台旧配置 `heartbeat_seconds=10` 已手动改为 1，心跳稳定。`default-linux` 已允许 `service.status`，host-a/host-b 均已端到端复验成功；`service.control` 未授权。随后完成现场体验修复：CPU/GPU/系统架构/安卓内核识别、Mali 使用率与频率、服务状态端口、审计/审批展示、电池中文、能力/授权页面简化、能力限制 500 修复以及 arch-chroot watchdog 启动行；33 条 Agent 测试通过。用户已确认现场问题解决，M3.6 现场验收通过。详见 [docs/development/implementation.md](implementation.md) §11。
+**2026-12-28 M3.6 host-a、host-b 均已部署**：管理台改为 v2 布局，一级入口为审批、设备、能力、授权、能力限制、受管资源、更新、DSH 令牌，审计并入审批；新增能力 zip 上传/版本/软删除、设备组删除、能力限制按设备设置、Agent 更新包上传/版本历史/失败记录、浏览器时区与服务器时区回退。Agent 0.4.0 改为 1 秒心跳、CPU 每核心、磁盘/服务/电源 10 秒采样，启动时探测 bwrap，不可用时只读能力自动降级并要求 DSH 逐次审批；服务能力支持 systemd 与 supervisor。服务端 V13/V14 已在 host-a 升级；host-a Agent/helperd 0.4.0 与 supervisor 已运行，sshd 保持独立；host-b Agent/helperd 0.4.0 由 systemd 运行，bwrap 可用。现场发现 service 能力读取默认 supervisor socket 的问题，已修复并升到 1.1.2 后重新部署；服务端 44 条测试通过。两台旧配置 `heartbeat_seconds=10` 已手动改为 1，心跳稳定。`default-linux` 已允许 `service.status`，host-a/host-b 均已端到端复验成功；`service.control` 未授权。随后完成现场体验修复：CPU/GPU/系统架构/安卓内核识别、Mali 使用率与频率、服务状态端口、审计/审批展示、电池中文、能力/授权页面简化、能力限制 500 修复以及启动入口 watchdog 启动行；33 条 Agent 测试通过。用户已确认现场问题解决，M3.6 现场验收通过。详见 [docs/development/implementation.md](implementation.md) §11。
 
 **2026-12-28 M4 推送与登录安全验收通过**：服务端已部署到 host-a，增加可选 TOTP、账号安全页、会话数限制、登录历史和密码重置 CLI；`dom-server` 通过 ntfy 推送待审批通知，ntfy 以 supervisor 服务 `dom-ntfy` 运行，公开路径为 `https://dom.example.com/ntfy`，主题 `dom-approvals`，发布/订阅 token 分离且只存在部署环境与客户端本机配置中。服务端发布侧因 host-a 首次 Java TLS 冷启动超过 2 秒默认连接超时，已改用同机 `127.0.0.1:2586` 并在文档中记录。Agent 0.4.2 改用 root helper 读取 supervisor 服务列表，心跳已恢复全部 DOM 服务。Android 正式客户端（包名 `com.dom.client`）已实现登录/TOTP、待审批、同意/拒绝、通知设置、前台 ntfy 服务、通知点击和自动重连，并完成真机登录、TOTP、手机/手环通知、锁屏通知验收；当前仍为 debug 签名 APK，自动重连未做专项断网复测。服务端 49 条测试、Agent 38 条测试通过，Android/Desktop 构建无警告。TOTP key、数据、DB、Web 和配置已在 `/root/dom-backup-20261228-m4-accepted` 双份备份。详见 [docs/development/implementation.md](implementation.md) §12。
 

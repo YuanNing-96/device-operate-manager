@@ -6,8 +6,7 @@
 > M3.5 联调阶段暂不使用 podman；实际部署按目标机器的 nginx 反向代理方式执行。
 > 本目录的 podman 编排保留为后续可选方案。
 
-Arch Linux ARM chroot（无 systemd / nosuid）的真实部署记录见
-[docs/development/arch-chroot-deployment.md](../docs/development/arch-chroot-deployment.md)。
+实际设备的启动和部署记录保存在本机私有目录，不纳入仓库。
 
 ## 1. 准备
 
@@ -60,8 +59,8 @@ podman exec dom-server cat /var/lib/dom/setup-token
 
 ## 6. M3.6 部署入口
 
-- host-a / Arch chroot（无 systemd）：`deploy/supervisor/README.md`，由手动运行的
-  `arch-chroot.sh` 拉起 supervisord + watchdog，不做开机自启。
+-无 systemd 环境：`deploy/supervisor/README.md`，由用户手动拉起
+  supervisord + watchdog，不做开机自启。
 - Agent 自更新包构建：`scripts/build-agent-update.sh`，输出 `out/dom-agent-update-<version>.tar.gz`。
 - 完整安装包构建：`scripts/build-install-package.sh <release>`，输出
   `out/dom-install-<release>.tar.gz`（结构见根目录 `INSTALL.md`）。

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Run manually from arch-chroot.sh after the chroot is entered. supervisord
-# runs in the foreground; this loop restarts it if it exits unexpectedly.
+# Run manually after entering the target rootfs. supervisord runs in the
+# foreground; this loop restarts it if it exits unexpectedly.
 CONF=/opt/dom/supervisor/supervisord.conf
 mkdir -p /opt/dom/logs /run
 if getent group mysql >/dev/null 2>&1; then

@@ -31,7 +31,7 @@ Agent 0.3.2 起心跳携带安装包版本 `agent_version`，服务端据此更�
 Agent 0.4.0 起默认 1 秒心跳、按 10 秒缓存慢指标，并在启动时只探测一次 bwrap。
 Agent 0.4.2 起，supervisor 部署的服务列表由 root helper 读取
 `/opt/dom/supervisor/supervisord.conf`；`dom-agent` 用户不再直接连接 root-only
-的 supervisor socket（nosuid 的 host-a 环境也不能依赖 sudo）。
+的 supervisor socket（无 systemd 且根文件系统为 `nosuid` 的环境也不能依赖 sudo）。
 设备识别会从 `/proc/cpuinfo` 或设备树取 CPU/SoC 型号，系统上报发行版、架构和
 Android 内核标记；GPU 支持 NVIDIA、AMD 和 Mali sysfs（型号、核心、使用率、频率）。
 
@@ -58,7 +58,7 @@ M2 的专用 `authorized_keys.install/remove` 命令路径已移除；授权密�
   默认降级”。见 `docs/development/known-issues.md` I-23。
 - 根文件系统为 `nosuid` 时 `sudo`/setuid helper 不可用；无 systemd 部署包会启动 root
   `dom-helperd`（`/run/dom-helper.sock`），Agent 通过 `DOM_HELPER_SOCKET` 提交同一份
-  已签名请求，不调用 `sudo`。参见 `docs/development/arch-chroot-deployment.md`。
+  已签名请求，不调用 `sudo`。部署方式见 `deploy/agent/README.md`。
 - 本地开发可用 `--capability-backend sandbox` 让需要 sudo 的能力以当前用户执行，
   仅用于验证流程，不代表真实提权路径。只读能力仍需要可用的 bwrap（或测试用包装脚本）。
 - 能力包/许可的签名与哈希规范以 `dom_agent/capability.py` 和

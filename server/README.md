@@ -30,7 +30,7 @@ java -jar dom-server.jar reset-password <username>
 新密码只输出一次；登录后请立即在管理台“账号安全”里修改密码并按需重新开启两步验证。
 运行命令需要与管控服务相同的数据库环境变量（`DOM_DB_URL`、`DOM_DB_USER`、`DOM_DB_PASSWORD`）。
 
-当前 host-a 部署的等价命令为：
+当前部署的等价命令为：
 
 ```bash
 sudo -u dom bash -c 'set -a; . /opt/dom/dom.env; set +a; /usr/bin/java -jar /opt/dom/dom-server.jar reset-password <username>'
