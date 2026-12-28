@@ -1,0 +1,399 @@
+{
+  "schema": 2,
+  "kind": "architecture",
+  "title": "设备操作管理（DOM）· M3 能力操作架构",
+  "subtitle": "M3 已实现 · 服务能力真机验证 · 授权密钥迁移本地验证 · 2026-12-24",
+  "lang": "zh-CN",
+  "caption": "① DSH / Web 发起能力操作单；② 管控服务按组能力、设备覆盖与参数策略计算生效能力，匹配审批同意，签发能力包与短效操作许可；③ 设备 Agent 先验签、验许可，requires_sudo 交给离线 root helper（再验签、验许可并一次性消费许可）执行，其余由 Agent 自行执行；只读能力在 bwrap 只读沙箱中运行；结果回传并写审计。操作成功后按 manifest 声明登记受管资源；资源到期或被撤销时，管控服务生成系统清理操作单（仍走签名能力包与许可），失败按间隔重试。内置 service.status、service.control、authorized_keys.set/remove 由服务端启动时签发；待审批操作 600 秒过期。M2 专用申请/密钥表与接口已移除，DSH 插件保留 dom_request_access 等便利工具但内部改走 authorized_keys.set。SSH 私钥仍由 DSH 插件本地生成，SSH 直连目标设备。2026-12-24 已在真机验证 service.status/service.control 与回退清理；迁移后的 authorized_keys.set/remove 已在本地 sandbox 验证，真机复验待做。",
+  "components": [
+    {
+      "id": "user",
+      "label": "你",
+      "role": "user",
+      "note": "审批 · 直接执行"
+    },
+    {
+      "id": "web",
+      "label": "Web 管理台",
+      "role": "frontend",
+      "note": "审批 / 操作单 / 能力授权 / 受管资源",
+      "tag": "M3 已接入"
+    },
+    {
+      "id": "dsh",
+      "label": "DSH 插件",
+      "role": "service",
+      "note": "MCP · 通用能力操作 / authorized_keys.set 便利流程",
+      "tag": "M3 已接入"
+    },
+    {
+      "id": "server",
+      "label": "管控服务",
+      "role": "backend",
+      "focal": true,
+      "note": "PDP · 操作单 / 审批 / 资源 / 审计",
+      "tag": "M3 实现；真机服务能力已验"
+    },
+    {
+      "id": "policy",
+      "label": "能力授权",
+      "role": "policy",
+      "note": "组能力 / 设备覆盖 · 参数 · 禁用优先",
+      "tag": "M3 已实现"
+    },
+    {
+      "id": "consent",
+      "label": "审批同意",
+      "role": "security",
+      "note": "单次 / 限时 / 永久 · 精确匹配",
+      "tag": "M3 已实现"
+    },
+    {
+      "id": "packages",
+      "label": "能力包",
+      "role": "artifact",
+      "note": "内置 / 热载 · 版本 / schema / 文件哈希 · 含 authorized_keys.*",
+      "tag": "M3 已实现"
+    },
+    {
+      "id": "signer",
+      "label": "Ed25519 签名",
+      "role": "security",
+      "note": "能力包 + 操作许可 · 私钥 0600",
+      "tag": "M3 已实现"
+    },
+    {
+      "id": "resources",
+      "label": "受管资源",
+      "role": "storage",
+      "note": "TTL / 撤销 / 清理重试 · authorized_keys 等",
+      "tag": "M3 已实现"
+    },
+    {
+      "id": "db",
+      "label": "MySQL",
+      "role": "database",
+      "note": "能力 / 操作单 / 同意 / 许可 / 受管资源 / 审计"
+    },
+    {
+      "id": "agent",
+      "label": "设备 Agent",
+      "role": "service",
+      "note": "PEP · 验签 · 验许可 · 不感知组",
+      "tag": "真机已验证"
+    },
+    {
+      "id": "capstore",
+      "label": "能力包缓存",
+      "role": "storage",
+      "note": "Agent 缓存 / helper root-only 版本目录",
+      "tag": "真机已验证"
+    },
+    {
+      "id": "helper",
+      "label": "离线 root helper",
+      "role": "security",
+      "note": "验签验许可 · 一次性 · 执行 requires_sudo 能力",
+      "tag": "真机已验证"
+    },
+    {
+      "id": "bwrap",
+      "label": "bwrap 沙箱",
+      "role": "security",
+      "note": "只读根 · /tmp 内存 tmpfs",
+      "tag": "真机已验证"
+    },
+    {
+      "id": "host",
+      "label": "目标 Linux 设备",
+      "role": "external",
+      "note": "systemd · sshd · authorized_keys（dom: 标记）",
+      "tag": "service 能力真机已验；授权密钥迁移待真机复验"
+    }
+  ],
+  "boundaries": [
+    {
+      "id": "approval",
+      "type": "group",
+      "label": "审批 / 操作端",
+      "members": [
+        "user",
+        "web"
+      ]
+    },
+    {
+      "id": "control",
+      "type": "group",
+      "label": "管控服务（控制面）",
+      "members": [
+        "server",
+        "policy",
+        "consent",
+        "packages",
+        "signer",
+        "resources",
+        "db"
+      ]
+    },
+    {
+      "id": "device",
+      "type": "group",
+      "label": "被管设备（Linux）",
+      "members": [
+        "agent",
+        "capstore",
+        "helper",
+        "bwrap",
+        "host"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "user",
+      "to": "web",
+      "label": "审批 / 执行"
+    },
+    {
+      "from": "web",
+      "to": "server",
+      "label": "提交 / 批准",
+      "kind": "security"
+    },
+    {
+      "from": "dsh",
+      "to": "server",
+      "label": "调用 / 申请",
+      "kind": "emphasis"
+    },
+    {
+      "from": "server",
+      "to": "policy",
+      "label": "读取策略"
+    },
+    {
+      "from": "server",
+      "to": "consent",
+      "label": "匹配同意"
+    },
+    {
+      "from": "server",
+      "to": "packages",
+      "label": "读取能力包"
+    },
+    {
+      "from": "server",
+      "to": "signer",
+      "label": "签名能力包 / 许可"
+    },
+    {
+      "from": "signer",
+      "to": "packages",
+      "label": "Ed25519 + SHA-512",
+      "kind": "security"
+    },
+    {
+      "from": "server",
+      "to": "db",
+      "label": "策略 / 操作单 / 审计"
+    },
+    {
+      "from": "server",
+      "to": "agent",
+      "label": "生效能力 + 操作单 + 许可",
+      "kind": "emphasis"
+    },
+    {
+      "from": "agent",
+      "to": "server",
+      "label": "心跳 / 结果",
+      "kind": "async"
+    },
+    {
+      "from": "packages",
+      "to": "capstore",
+      "label": "签名能力包（经 WS）",
+      "kind": "async"
+    },
+    {
+      "from": "agent",
+      "to": "capstore",
+      "label": "验签后缓存"
+    },
+    {
+      "from": "agent",
+      "to": "helper",
+      "label": "requires_sudo 包 + 许可"
+    },
+    {
+      "from": "helper",
+      "to": "capstore",
+      "label": "验签后写入 root-only"
+    },
+    {
+      "from": "agent",
+      "to": "bwrap",
+      "label": "只读能力"
+    },
+    {
+      "from": "helper",
+      "to": "bwrap",
+      "label": "只读"
+    },
+    {
+      "from": "bwrap",
+      "to": "host",
+      "label": "systemctl / 文件只读"
+    },
+    {
+      "from": "helper",
+      "to": "host",
+      "label": "service.control / authorized_keys"
+    },
+    {
+      "from": "dsh",
+      "to": "host",
+      "label": "SSH 直连（本地私钥）",
+      "kind": "security"
+    },
+    {
+      "from": "server",
+      "to": "resources",
+      "label": "登记 / 查询 / 撤销"
+    },
+    {
+      "from": "resources",
+      "to": "server",
+      "label": "到期 → 系统清理操作单",
+      "kind": "async"
+    },
+    {
+      "from": "resources",
+      "to": "db",
+      "label": "资源与清理状态"
+    }
+  ],
+  "tiers": [
+    [
+      "approval",
+      "dsh"
+    ],
+    [
+      "control"
+    ],
+    [
+      "device"
+    ]
+  ],
+  "mainPath": [
+    "dsh",
+    "server",
+    "agent",
+    "host"
+  ],
+  "cards": [
+    {
+      "title": "M3 能力模型",
+      "items": [
+        "能力统一为能力包：内置 / 热载结构相同；版本、输入/输出 schema、mutates_state、requires_sudo、文件 SHA-512 与 Ed25519 签名。",
+        "设备 Agent 不感知组，只拿服务端计算的生效能力；组能力 ∪ 设备允许 − 组禁用 − 设备禁用，禁用优先。",
+        "参数级权限同样支持组与设备；能力 schema 先校验，参数策略再收窄；设备加入组即继承组配置。",
+        "写能力必须在 manifest 声明回滚策略或明确不可逆；当前 service.control 的 restart 需人工确认。",
+        "资源契约：能力 manifest 可声明 resource（标识、过期参数、清理能力与参数映射）；操作成功后登记资源，到期/撤销生成系统清理操作。"
+      ]
+    },
+    {
+      "title": "审批与执行",
+      "items": [
+        "操作单：Web 直接执行；DSH 请求进入待审批。同意分单次、限时、永久；永久当前只读。",
+        "同意绑定主体、设备、能力 key、版本与规范化参数哈希；参数或版本变化不复用。",
+        "操作许可绑定 permitId、操作单、设备、能力版本、参数 SHA-512 与有效期；helper 一次性消费并拒绝重复。",
+        "helper 独立验签、验许可，复制到 root-only 版本目录后执行；只读能力走 bwrap，旧版本目录会清理。",
+        "待审批操作沿用 600 秒审批窗口并自动过期；过期后不可批准。"
+      ]
+    },
+    {
+      "title": "验证与边界",
+      "items": [
+        "服务端 21 条测试、Agent 11 条测试通过；本地 sandbox 完成 service.status、资源生命周期、authorized_keys.set/remove 与插件两条 smoke；Web 页面已渲染验证。",
+        "真机（CachyOS / bwrap 0.13.1 / systemd 262.3）：service.status 在真实 bwrap 中成功；service.control 的 start/restart/stop 经离线 root helper 成功；限时/永久同意可复用，撤销后失效；回退后无残留。",
+        "M2 专用申请/密钥链路已移除：V9 删除 access_requests / ssh_keys / operations；旧 REST、Agent key manager/state、Web 旧页签已删除；插件便利工具改走 authorized_keys.set + 受管资源。",
+        "待确认：迁移后的 authorized_keys.set/remove 尚未在真机复验；写能力自动回滚、root SSH、wss://+CA、nginx/podman、真实 GPU 与 DSH bundle 安装仍未验证。"
+      ]
+    }
+  ],
+  "requirements": [
+    {
+      "need": "设备 Agent 不感知组，只拿生效能力",
+      "by": [
+        "agent",
+        "server->agent"
+      ]
+    },
+    {
+      "need": "能力包可更新",
+      "by": [
+        "packages",
+        "signer",
+        "packages->capstore"
+      ]
+    },
+    {
+      "need": "组能力与参数权限",
+      "by": [
+        "policy"
+      ]
+    },
+    {
+      "need": "审批同意三种模式",
+      "by": [
+        "consent"
+      ]
+    },
+    {
+      "need": "Ed25519 签名与 SHA-512",
+      "by": [
+        "signer",
+        "signer->packages"
+      ]
+    },
+    {
+      "need": "requires_sudo 走离线 root helper",
+      "by": [
+        "helper",
+        "agent->helper"
+      ]
+    },
+    {
+      "need": "只读能力使用 bwrap 沙箱",
+      "by": [
+        "bwrap",
+        "agent->bwrap",
+        "helper->bwrap"
+      ]
+    },
+    {
+      "need": "同时支持只读与写能力",
+      "by": [
+        "agent->bwrap",
+        "helper->host"
+      ]
+    },
+    {
+      "need": "通用资源 TTL / 清理",
+      "by": [
+        "resources",
+        "server->resources",
+        "resources->server"
+      ]
+    },
+    {
+      "need": "授权密钥迁移为通用写能力",
+      "by": [
+        "resources",
+        "helper->host",
+        "packages"
+      ]
+    }
+  ]
+}

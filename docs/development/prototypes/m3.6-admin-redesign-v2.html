@@ -1,0 +1,3341 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DOM · 设备操作管理</title>
+  <style>
+    :root {
+      --bg: #f2f5f3;
+      --surface: #ffffff;
+      --surface-soft: #f7faf8;
+      --surface-tint: #f4faf7;
+      --ink: #17221e;
+      --muted: #64716b;
+      --muted-2: #87948e;
+      --line: #e0e7e3;
+      --line-strong: #c9d4cf;
+      --accent: #0d6b62;
+      --accent-dark: #0a534c;
+      --accent-soft: #e6f2ef;
+      --accent-line: #b8dad3;
+      --amber: #936100;
+      --amber-soft: #fff4d9;
+      --amber-line: #edd49a;
+      --danger: #a82a1f;
+      --danger-soft: #fcebe8;
+      --danger-line: #f0b8b2;
+      --blue: #285f8a;
+      --blue-soft: #e8f1f9;
+      --sidebar: #0e1b18;
+      --sidebar-2: #12231f;
+      --sidebar-ink: #eef5f2;
+      --sidebar-muted: #8da19a;
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      --sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      --shadow: 0 14px 37px rgba(20, 37, 30, 0.08);
+      --radius: 14px;
+      color: var(--ink);
+      background: var(--bg);
+      font-family: var(--sans);
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+    body.modal-open { overflow: hidden; }
+    h1, h2, h3, p { margin: 0; }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: 0.5; }
+    a { color: var(--accent-dark); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+    [hidden] { display: none !important; }
+    ::selection { background: var(--accent-soft); color: var(--accent-dark); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .mono { font-family: var(--mono); }
+    .muted { color: var(--muted); }
+    .eyebrow {
+      margin-bottom: 7px;
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .hint { color: var(--muted); font-size: 12px; }
+
+    .app-shell { display: flex; min-height: 100vh; }
+    .sidebar {
+      position: sticky;
+      top: 0;
+      display: flex;
+      flex: 0 0 236px;
+      flex-direction: column;
+      width: 236px;
+      height: 100vh;
+      padding: 23px 14px 16px;
+      overflow: hidden;
+      color: var(--sidebar-ink);
+      background:
+        radial-gradient(circle at 15% 0%, rgba(39, 130, 112, 0.24), transparent 34%),
+        var(--sidebar);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 2px 8px 26px;
+    }
+    .brand-mark {
+      display: grid;
+      flex: 0 0 38px;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      color: #fff;
+      background: var(--accent);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.07em;
+    }
+    .brand-name { font-size: 14px; font-weight: 700; letter-spacing: 0.01em; }
+    .brand-sub { margin-top: 1px; color: var(--sidebar-muted); font-size: 10px; }
+    .nav { display: flex; flex: 1; flex-direction: column; gap: 17px; overflow-y: auto; }
+    .nav-group { display: grid; gap: 3px; }
+    .nav-label {
+      padding: 0 10px 4px;
+      color: #687d76;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+    }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      color: #b4c5bf;
+      background: transparent;
+      font-size: 13px;
+      text-align: left;
+      transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
+    }
+    .nav-item:hover { color: #fff; background: rgba(255, 255, 255, 0.055); }
+    .nav-item.is-active {
+      color: #fff;
+      background: rgba(20, 113, 99, 0.31);
+      border-color: rgba(84, 185, 166, 0.15);
+    }
+    .nav-badge {
+      display: inline-grid;
+      min-width: 19px;
+      height: 19px;
+      place-items: center;
+      padding: 0 5px;
+      border-radius: 999px;
+      color: #2a1a00;
+      background: #edb654;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .sidebar-foot { padding: 16px 6px 0; border-top: 1px solid rgba(255, 255, 255, 0.09); }
+    .user { display: flex; align-items: center; gap: 10px; }
+    .avatar {
+      display: grid;
+      flex: 0 0 32px;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      color: #d5efe9;
+      background: rgba(67, 161, 143, 0.25);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .user-info { display: grid; gap: 1px; }
+    .user-info strong { font-size: 12px; }
+    .user-info span { color: var(--sidebar-muted); font-size: 11px; }
+
+    .main { flex: 1; min-width: 0; }
+    .content { width: min(1280px, 100%); margin: 0 auto; padding: 38px 48px 56px; }
+    .view { display: none; animation: view-in 180ms ease both; }
+    .view.is-active { display: block; }
+    @keyframes view-in {
+      from { opacity: 0; transform: translateY(3px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .view { animation: none; }
+      * { scroll-behavior: auto !important; }
+    }
+
+    .page-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 23px;
+    }
+    .page-head h1 {
+      font-size: 29px;
+      line-height: 1.16;
+      letter-spacing: -0.035em;
+    }
+    .page-sub {
+      max-width: 760px;
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .page-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding-top: 19px; }
+
+    .tabs {
+      display: flex;
+      gap: 5px;
+      margin-bottom: 21px;
+      border-bottom: 1px solid var(--line);
+    }
+    .tab {
+      position: relative;
+      margin-bottom: -1px;
+      padding: 10px 14px;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      color: var(--muted);
+      background: transparent;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .tab:hover { color: var(--ink); }
+    .tab.is-active { color: var(--accent-dark); border-bottom-color: var(--accent); }
+    .count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 20px;
+      height: 20px;
+      margin-left: 5px;
+      padding: 0 6px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      background: var(--surface-soft);
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .tab.is-active .count { border-color: var(--accent-line); color: var(--accent-dark); background: var(--accent-soft); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 34px;
+      padding: 7px 12px;
+      border: 1px solid var(--line-strong);
+      border-radius: 9px;
+      color: var(--ink);
+      background: #fff;
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.2;
+      white-space: nowrap;
+      transition: background 140ms ease, border-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+    }
+    .btn:hover:not(:disabled) { border-color: #a7b5ae; background: var(--surface-soft); }
+    .btn-primary {
+      border-color: var(--accent);
+      color: #fff;
+      background: var(--accent);
+    }
+    .btn-primary:hover:not(:disabled) { border-color: var(--accent-dark); background: var(--accent-dark); }
+    .btn-quiet { border-color: transparent; color: var(--muted); background: transparent; font-weight: 500; }
+    .btn-quiet:hover:not(:disabled) { color: var(--ink); background: var(--surface-soft); }
+    .btn-danger { border-color: var(--danger-line); color: var(--danger); background: #fff; }
+    .btn-danger:hover:not(:disabled) { border-color: var(--danger); background: var(--danger-soft); }
+    .btn-sm { min-height: 28px; padding: 5px 9px; font-size: 12px; }
+    .btn-wide { width: 100%; }
+
+    .card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+    }
+    .section { margin-top: 25px; }
+    .section-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 11px;
+    }
+    .section-head h2 { font-size: 17px; line-height: 1.3; letter-spacing: -0.015em; }
+    .section-head p { margin-top: 3px; color: var(--muted); font-size: 12px; }
+    .stack { display: grid; gap: 11px; }
+    .empty {
+      padding: 32px 20px;
+      border: 1px dashed var(--line-strong);
+      border-radius: 12px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.5);
+      font-size: 13px;
+      text-align: center;
+    }
+    .empty.small { padding: 20px 16px; }
+
+    .last-result {
+      padding: 17px 20px 18px;
+      margin: 25px 0;
+      border: 1px solid var(--accent-line);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, #ffffff 0%, var(--surface-tint) 100%);
+    }
+    .last-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 9px;
+    }
+    .last-meta .eyebrow { margin: 0; }
+    .last-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 22px;
+    }
+    .last-row h2 { font-size: 17px; letter-spacing: -0.015em; }
+    .last-detail { margin-top: 4px; color: var(--muted); font-size: 12px; }
+    .last-side {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px 13px;
+      max-width: 52%;
+      padding-top: 1px;
+    }
+    .last-result-text { color: var(--muted); font-size: 12px; text-align: right; }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .status-pill::before {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      content: "";
+      opacity: 0.85;
+    }
+    .status-pill.success { color: #0b6549; background: #e2f2ea; }
+    .status-pill.warning { color: #7d5200; background: var(--amber-soft); }
+    .status-pill.danger { color: var(--danger); background: var(--danger-soft); }
+    .status-pill.neutral { color: #59685f; background: #edf2ef; }
+    .status-pill.info { color: var(--blue); background: var(--blue-soft); }
+
+    .approval-card {
+      padding: 17px 19px 16px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+      transition: border-color 160ms ease, box-shadow 160ms ease;
+    }
+    .approval-card:hover { border-color: var(--line-strong); box-shadow: 0 10px 27px rgba(22, 39, 32, 0.045); }
+    .approval-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 9px;
+      color: var(--muted);
+      font-size: 11.5px;
+    }
+    .request-source { display: inline-flex; align-items: center; gap: 7px; }
+    .request-source::before {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      content: "";
+    }
+    .approval-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .approval-head h3 { font-size: 17px; line-height: 1.25; letter-spacing: -0.015em; }
+    .approval-head .version {
+      margin-left: 5px;
+      color: var(--muted-2);
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0;
+    }
+    .approval-purpose { margin-top: 5px; color: var(--muted); font-size: 12.5px; }
+    .request-kind {
+      flex: 0 0 auto;
+      padding: 3px 9px;
+      border-radius: 7px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .request-kind.read { color: var(--accent-dark); background: var(--accent-soft); }
+    .request-kind.write { color: var(--amber); background: var(--amber-soft); }
+    .param-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      gap: 12px 22px;
+      padding: 13px 14px;
+      margin: 14px 0 14px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: var(--surface-soft);
+    }
+    .param-label { display: block; margin-bottom: 4px; color: var(--muted-2); font-size: 10.5px; }
+    .param-value { display: block; color: var(--ink); font-size: 12.5px; }
+    .value-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .value-chip {
+      display: inline-flex;
+      padding: 2px 7px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      color: #3f5148;
+      background: #fff;
+      font-size: 11.5px;
+    }
+    .approval-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .approval-actions .spacer { flex: 1; }
+    .warning-note {
+      padding: 8px 10px;
+      margin: 0 0 13px;
+      border: 1px solid var(--amber-line);
+      border-radius: 8px;
+      color: #7a5604;
+      background: #fffaf0;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .consent-list { display: grid; gap: 8px; }
+    .consent-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 11px 14px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: #fff;
+      font-size: 12.5px;
+    }
+    .consent-main { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 10px; }
+    .consent-main .meta { color: var(--muted); font-size: 11.5px; }
+
+    .filter-bar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 22px;
+      padding: 13px 15px 14px;
+      margin-bottom: 11px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: #fff;
+    }
+    .filter-label { display: block; margin-bottom: 8px; color: var(--muted); font-size: 11px; letter-spacing: 0.02em; }
+    .filter-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      background: #fff;
+      font-size: 11.5px;
+      font-weight: 600;
+      transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+    .filter-chip:hover { border-color: var(--line-strong); color: var(--ink); }
+    .filter-chip[aria-pressed="true"] {
+      color: var(--accent-dark);
+      border-color: var(--accent-line);
+      background: var(--accent-soft);
+    }
+    .chip-count {
+      display: inline-grid;
+      min-width: 17px;
+      height: 17px;
+      place-items: center;
+      padding: 0 4px;
+      border-radius: 999px;
+      color: var(--muted);
+      background: rgba(99, 113, 107, 0.09);
+      font-size: 10px;
+    }
+    .filter-chip[aria-pressed="true"] .chip-count { color: var(--accent-dark); background: rgba(13, 107, 98, 0.11); }
+    .filter-hint { flex: 0 0 auto; padding-top: 21px; color: var(--muted-2); font-size: 11px; }
+    .filter-actions { display: flex; align-items: center; gap: 11px; padding-top: 18px; white-space: nowrap; }
+    .filter-action {
+      padding: 0;
+      border: 0;
+      color: var(--accent-dark);
+      background: none;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .filter-action:hover { text-decoration: underline; }
+    .audit-summary { margin: 0 2px 9px; color: var(--muted); font-size: 12px; }
+    .audit-list {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: #fff;
+    }
+    .audit-row {
+      display: grid;
+      grid-template-columns: 92px 112px minmax(0, 1fr) 92px;
+      gap: 15px;
+      align-items: start;
+      padding: 13px 17px;
+      border-top: 1px solid #eef2ef;
+    }
+    .audit-row:first-child { border-top: 0; }
+    .audit-time, .audit-actor { color: var(--muted); font-size: 11.5px; }
+    .audit-actor { text-align: right; }
+    .audit-kind { display: grid; justify-items: start; gap: 5px; }
+    .audit-category-label { color: var(--muted-2); font-size: 10.5px; }
+    .audit-body { min-width: 0; }
+    .audit-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px 9px; }
+    .audit-title strong { font-size: 13px; }
+    .audit-target { color: var(--muted); font-family: var(--mono); font-size: 11px; }
+    .audit-body p { margin-top: 4px; color: var(--muted); font-size: 11.5px; }
+
+    .cap-layout {
+      display: grid;
+      grid-template-columns: 285px minmax(0, 1fr);
+      gap: 17px;
+      align-items: start;
+    }
+    .cap-list { padding: 7px; }
+    .cap-item {
+      display: grid;
+      width: 100%;
+      gap: 5px;
+      padding: 10px 11px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      color: var(--ink);
+      background: transparent;
+      text-align: left;
+    }
+    .cap-item + .cap-item { margin-top: 2px; }
+    .cap-item:hover { background: var(--surface-soft); }
+    .cap-item.is-active { border-color: var(--accent-line); background: var(--accent-soft); }
+    .cap-item-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .cap-name { font-size: 13px; font-weight: 650; }
+    .cap-version { color: var(--muted-2); font-family: var(--mono); font-size: 10.5px; white-space: nowrap; }
+    .cap-key { color: var(--muted); font-family: var(--mono); font-size: 10.5px; }
+    .cap-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 7px; color: var(--muted); font-size: 10.5px; }
+    .kind-tag {
+      display: inline-flex;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: 10px;
+      font-weight: 700;
+    }
+    .kind-tag.readonly { color: var(--accent-dark); background: rgba(13, 107, 98, 0.09); }
+    .kind-tag.writeable { color: var(--amber); background: var(--amber-soft); }
+    .cap-detail { padding: 21px 23px 19px; }
+    .cap-detail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
+    .cap-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+    .cap-title-row h2 { margin-right: 3px; font-size: 20px; line-height: 1.25; letter-spacing: -0.02em; }
+    .cap-summary { max-width: 740px; margin-top: 7px; color: var(--muted); font-size: 12.5px; }
+    .trait-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 11px; }
+    .trait {
+      display: inline-flex;
+      padding: 2px 7px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      color: var(--muted);
+      background: var(--surface-soft);
+      font-size: 10.5px;
+    }
+    .version-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; }
+    .version-label { margin-right: 2px; color: var(--muted-2); font-size: 10.5px; }
+    .version-chip {
+      display: inline-flex;
+      padding: 2px 7px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      color: var(--muted);
+      background: #fff;
+      font-family: var(--mono);
+      font-size: 10.5px;
+    }
+    .version-chip.is-current { color: var(--accent-dark); border-color: var(--accent-line); background: var(--accent-soft); font-weight: 700; }
+    .detail-section { margin-top: 22px; }
+    .detail-section h3 { margin-bottom: 7px; font-size: 14px; }
+    .detail-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+    .detail-section-head span { color: var(--muted); font-size: 11px; }
+    .field-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .field-table th {
+      padding: 7px 0 7px;
+      border-bottom: 1px solid var(--line);
+      color: var(--muted-2);
+      font-size: 10.5px;
+      font-weight: 600;
+      text-align: left;
+    }
+    .field-table th:nth-child(2), .field-table td:nth-child(2) { width: 92px; }
+    .field-table th:nth-child(3), .field-table td:nth-child(3) { width: 100px; }
+    .field-table th:nth-child(4), .field-table td:nth-child(4) { width: 210px; }
+    .field-table td { padding: 9px 0; border-bottom: 1px solid #f0f3f1; vertical-align: top; }
+    .field-table tr:last-child td { border-bottom: 0; }
+    .field-table strong { font-size: 12px; }
+    .field-key { display: block; margin-top: 1px; color: var(--muted-2); font-family: var(--mono); font-size: 10px; }
+    .type-chip {
+      display: inline-flex;
+      padding: 2px 7px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      color: #506057;
+      background: var(--surface-soft);
+      font-size: 10.5px;
+      white-space: nowrap;
+    }
+    .type-chip.enum { color: var(--accent-dark); border-color: var(--accent-line); background: var(--accent-soft); }
+    .type-chip.write { color: #7c5606; border-color: var(--amber-line); background: #fffaf0; }
+    .empty-cell { padding: 22px 0 !important; color: var(--muted); text-align: center !important; }
+    .package-note { margin: 0 0 9px; color: var(--muted); font-size: 11.5px; line-height: 1.55; }
+    .package-files { display: flex; flex-wrap: wrap; gap: 6px; }
+    .package-file {
+      display: inline-flex;
+      padding: 3px 7px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      color: #53645b;
+      background: var(--surface-soft);
+      font-family: var(--mono);
+      font-size: 10px;
+    }
+    .detail-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding-top: 15px;
+      margin-top: 17px;
+      border-top: 1px solid var(--line);
+    }
+
+    .device-list { display: grid; gap: 14px; }
+    .device-card { padding: 19px 20px 17px; }
+    .device-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .device-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .device-title h2 { font-size: 18px; letter-spacing: -0.015em; }
+    .device-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted-2); }
+    .device-dot.online { background: #1f9d76; box-shadow: 0 0 0 3px rgba(31, 157, 118, 0.11); }
+    .device-dot.warning { background: #c18a1a; }
+    .device-sub { margin-top: 5px; color: var(--muted); font-size: 11.5px; }
+    .device-metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+      gap: 11px 18px;
+      padding: 13px 0 14px;
+      margin: 14px 0 15px;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+    .metric-label { color: var(--muted-2); font-size: 10.5px; }
+    .metric-value { margin-top: 2px; font-size: 12px; }
+    .cap-chip-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .cap-chip {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 5px;
+      padding: 4px 8px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--surface-soft);
+      font-size: 11px;
+    }
+    .cap-chip small { color: var(--muted-2); font-family: var(--mono); font-size: 9.5px; }
+
+    .device-switcher { display: flex; flex-wrap: wrap; gap: 9px; margin-bottom: 16px; }
+    .device-tab {
+      display: grid;
+      gap: 5px;
+      min-width: 190px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      color: var(--ink);
+      background: #fff;
+      text-align: left;
+    }
+    .device-tab:hover { border-color: var(--line-strong); }
+    .device-tab.is-active { border-color: var(--accent-line); background: var(--accent-soft); }
+    .device-tab-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .device-tab-name { font-weight: 650; }
+    .device-tab-meta { color: var(--muted); font-size: 10.5px; }
+    .device-detail { padding: 20px 22px 20px; }
+    .device-detail-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+    .device-identity { display: flex; align-items: flex-start; gap: 10px; }
+    .device-identity h2 { font-size: 21px; line-height: 1.2; letter-spacing: -0.02em; }
+    .device-identity p { margin-top: 4px; color: var(--muted); font-size: 11.5px; }
+    .device-detail-actions { display: flex; align-items: center; gap: 8px; }
+    .device-meta-line {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px 24px;
+      padding-top: 13px;
+      margin-top: 12px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 11px;
+    }
+    .device-meta-line strong { color: var(--ink); font-weight: 600; }
+    .device-warning {
+      padding: 9px 11px;
+      margin-top: 12px;
+      border: 1px solid var(--amber-line);
+      border-radius: 9px;
+      color: #7a5604;
+      background: #fffaf0;
+      font-size: 11.5px;
+    }
+    .cpu-panel {
+      padding: 16px;
+      margin-top: 16px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--surface-soft);
+    }
+    .cpu-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
+    .cpu-title { font-size: 15px; }
+    .cpu-sub { margin-top: 3px; color: var(--muted); font-size: 11px; }
+    .cpu-big { color: var(--accent-dark); font-size: 26px; font-weight: 700; line-height: 1; letter-spacing: -0.03em; }
+    .cpu-big small { color: var(--muted); font-size: 13px; font-weight: 600; }
+    .core-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 13px 20px; margin-top: 16px; }
+    .core-group { min-width: 0; }
+    .core-group-title { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; margin-bottom: 7px; color: var(--muted); font-size: 10.5px; }
+    .core-row { display: grid; grid-template-columns: 18px minmax(0, 1fr) 42px; align-items: center; gap: 8px; margin-top: 5px; color: var(--muted); font-size: 10.5px; }
+    .bar { height: 5px; overflow: hidden; border-radius: 999px; background: #e8efeb; }
+    .bar-fill { height: 100%; border-radius: inherit; background: var(--accent); }
+    .core-value { text-align: right; font-variant-numeric: tabular-nums; }
+    .metric-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+    .metric-card { padding: 13px 14px; border: 1px solid var(--line); border-radius: 11px; background: #fff; }
+    .mini-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 11px; }
+    .mini-percent { color: var(--ink); font-size: 14px; font-weight: 700; }
+    .mini-value { margin: 5px 0 9px; color: var(--muted); font-size: 11px; }
+    .mini-foot { margin-top: 7px; color: var(--muted-2); font-size: 10px; }
+    .info-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 20px; padding: 13px 0 15px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .info-item span { display: block; color: var(--muted-2); font-size: 10px; }
+    .info-item strong { display: block; margin-top: 3px; font-size: 11.5px; font-weight: 600; }
+    .service-list { overflow: hidden; border: 1px solid var(--line); border-radius: 11px; background: #fff; }
+    .service-row { display: flex; align-items: center; gap: 9px; padding: 10px 12px; border-top: 1px solid #eef2ef; font-size: 11.5px; }
+    .service-row:first-child { border-top: 0; }
+    .service-dot { flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: #1f9d76; }
+    .service-dot.warning { background: #c18a1a; }
+    .service-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px 10px; }
+    .service-name { font-weight: 650; }
+    .service-desc { color: var(--muted); font-size: 10.5px; }
+    .service-badge { margin-left: auto; color: var(--muted); font-size: 10.5px; }
+    .device-section-head { display: flex; align-items: baseline; gap: 10px; margin-top: 19px; margin-bottom: 8px; }
+    .device-section-head h3 { font-size: 14px; }
+
+    .grant-layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px; align-items: start; }
+    .grant-card { padding: 19px 19px 17px; }
+    .grant-card h2 { margin-bottom: 11px; font-size: 16px; }
+    .card-title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .card-title-row h2 { margin-bottom: 0; }
+    .group-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+    .group-head h2 { margin-bottom: 3px; }
+    .group-head-meta { color: var(--muted); font-size: 11px; }
+    .group-section { margin-top: 18px; }
+    .group-section-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+    .group-section-head h3 { font-size: 12px; }
+    .group-section-head span { color: var(--muted); font-size: 10.5px; }
+    .entity-list { overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+    .entity-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 11px; border-top: 1px solid #eef2ef; }
+    .entity-row:first-child { border-top: 0; }
+    .entity-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px 9px; min-width: 0; }
+    .entity-name { font-size: 12px; font-weight: 600; }
+    .entity-meta { color: var(--muted); font-size: 10.5px; }
+    .entity-empty { padding: 11px; color: var(--muted); font-size: 11.5px; }
+    .add-controls { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px; }
+    .add-controls .select { min-width: 145px; padding-top: 6px; padding-bottom: 6px; font-size: 11.5px; }
+    .add-controls .select.tiny-select { min-width: 105px; }
+    .add-controls .btn { min-height: 31px; padding: 5px 10px; font-size: 11.5px; }
+    .group-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      padding: 10px 11px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      color: var(--ink);
+      background: transparent;
+      text-align: left;
+    }
+    .group-row + .group-row { margin-top: 3px; }
+    .group-row:hover { background: var(--surface-soft); }
+    .group-row.is-active { border-color: var(--accent-line); background: var(--accent-soft); }
+    .group-name { font-weight: 650; font-size: 13px; }
+    .group-name, .group-sub { display: block; }
+    .group-sub { margin-top: 1px; color: var(--muted); font-size: 11px; }
+    .grant-note { margin: 0 0 12px; color: var(--muted); font-size: 12px; }
+    .policy-list { display: grid; gap: 0; }
+    .policy-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 0;
+      border-top: 1px solid #eef2ef;
+      font-size: 12px;
+    }
+    .policy-row:first-child { border-top: 0; }
+    .policy-name { font-family: var(--mono); font-size: 11.5px; }
+    .policy-meta { color: var(--muted-2); font-size: 10.5px; }
+    .inline-note {
+      padding: 10px 12px;
+      margin-top: 12px;
+      border-left: 2px solid var(--accent-line);
+      color: var(--muted);
+      background: var(--surface-soft);
+      font-size: 11.5px;
+      line-height: 1.55;
+    }
+    .inline-note .btn { vertical-align: baseline; }
+    .device-grant { padding: 20px; margin-top: 16px; }
+    .device-grant .section-head { margin-bottom: 14px; }
+    .select-label { display: grid; gap: 5px; color: var(--muted); font-size: 11px; }
+    .select {
+      min-width: 190px;
+      padding: 8px 31px 8px 10px;
+      border: 1px solid var(--line-strong);
+      border-radius: 9px;
+      color: var(--ink);
+      background: #fff;
+      font-size: 12.5px;
+    }
+    .grant-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
+
+    .info-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 13px;
+      margin-bottom: 15px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      color: var(--muted);
+      background: #fff;
+      font-size: 11.5px;
+    }
+    .info-strip strong { color: var(--ink); }
+    .context-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 15px 25px;
+      padding: 15px 18px;
+      margin-bottom: 16px;
+      background: #fff;
+    }
+    .context-field { display: grid; gap: 5px; min-width: 195px; }
+    .context-field label { color: var(--muted); font-size: 10.5px; }
+    .context-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-left: auto; padding-bottom: 2px; color: var(--muted); font-size: 11px; }
+    .limit-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+    .limit-section { padding: 19px 19px 16px; }
+    .limit-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .limit-head h2 { font-size: 17px; letter-spacing: -0.015em; }
+    .limit-head p { margin-top: 3px; color: var(--muted); font-size: 11.5px; }
+    .limit-field { padding: 13px 0; border-top: 1px solid #eef2ef; }
+    .limit-field:first-of-type { padding-top: 3px; border-top: 0; }
+    .limit-field-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .limit-field-name { font-size: 12.5px; font-weight: 650; }
+    .limit-field-key { color: var(--muted-2); font-family: var(--mono); font-size: 10px; }
+    .limit-status { margin-left: auto; color: var(--muted-2); font-size: 10px; white-space: nowrap; }
+    .limit-body { margin-top: 9px; }
+    .limit-onoff { display: flex; flex-wrap: wrap; gap: 6px; }
+    .limit-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 8px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: #46564d;
+      background: #fff;
+      font-size: 11.5px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .limit-chip input { width: 13px; height: 13px; margin: 0; accent-color: var(--accent); }
+    .limit-chip.is-blocked { color: #8a2018; border-color: var(--danger-line); background: var(--danger-soft); }
+    .limit-chip.is-blocked span { text-decoration: line-through; text-decoration-color: rgba(138, 32, 24, 0.45); }
+    .limit-help { margin-top: 7px; color: var(--muted-2); font-size: 10.5px; }
+    .limit-inert { padding: 6px 9px; border-radius: 7px; color: var(--muted-2); background: var(--surface-soft); font-size: 11px; }
+    .limit-empty { padding: 18px 0; color: var(--muted); font-size: 12px; }
+    .limit-savebar {
+      position: sticky;
+      bottom: 16px;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 11px 15px 11px 18px;
+      margin-top: 16px;
+      border: 1px solid var(--line-strong);
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.94);
+      box-shadow: 0 12px 32px rgba(20, 37, 30, 0.1);
+      backdrop-filter: blur(10px);
+    }
+    .save-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 11px; color: var(--muted); font-size: 11.5px; }
+    .save-state { color: var(--muted); font-weight: 600; }
+    .save-state.is-dirty { color: var(--amber); }
+    .save-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .resource-list { display: grid; gap: 12px; }
+    .resource-card { padding: 18px 20px 16px; }
+    .resource-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .resource-kind { color: var(--accent-dark); font-size: 11px; font-weight: 700; letter-spacing: 0.02em; }
+    .resource-card h2 { margin-top: 5px; font-size: 17px; letter-spacing: -0.015em; }
+    .resource-sub { margin-top: 3px; color: var(--muted); font-size: 11.5px; }
+    .fact-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 11px 22px;
+      padding: 13px 0;
+      margin: 14px 0 10px;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+    .fact-grid dt { color: var(--muted-2); font-size: 10.5px; }
+    .fact-grid dd { margin: 2px 0 0; font-size: 12px; }
+    .resource-details { margin-top: 9px; }
+    .resource-details summary { color: var(--muted); font-size: 11.5px; cursor: pointer; }
+    .resource-details pre {
+      max-height: 220px;
+      padding: 10px 12px;
+      margin: 9px 0 0;
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      color: #45554c;
+      background: var(--surface-soft);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      line-height: 1.5;
+    }
+    .resource-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+    .token-create { padding: 16px 18px; margin-bottom: 16px; }
+    .token-form { display: flex; flex-wrap: wrap; gap: 8px; }
+    .input {
+      min-height: 34px;
+      padding: 7px 10px;
+      border: 1px solid var(--line-strong);
+      border-radius: 9px;
+      color: var(--ink);
+      background: #fff;
+      font-size: 12.5px;
+    }
+    .token-form .input { flex: 1 1 250px; }
+    .token-list { overflow: hidden; border: 1px solid var(--line); border-radius: 13px; background: #fff; }
+    .token-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 9px 16px;
+      padding: 12px 16px;
+      border-top: 1px solid #eef2ef;
+    }
+    .token-row:first-child { border-top: 0; }
+    .token-name { font-weight: 650; font-size: 12.5px; }
+    .token-prefix { color: var(--muted); font-family: var(--mono); font-size: 10.5px; }
+    .token-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--muted); font-size: 11px; }
+
+    .modal-layer { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 20px; }
+    .modal-backdrop { position: absolute; inset: 0; background: rgba(10, 22, 18, 0.48); backdrop-filter: blur(3px); }
+    .modal-card {
+      position: relative;
+      width: min(520px, 100%);
+      max-height: min(720px, calc(100vh - 40px));
+      padding: 22px 22px 18px;
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: #fff;
+      box-shadow: 0 28px 70px rgba(7, 18, 14, 0.25);
+    }
+    .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+    .modal-head h2 { font-size: 20px; letter-spacing: -0.02em; }
+    .icon-button {
+      display: grid;
+      flex: 0 0 30px;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: var(--muted);
+      background: #fff;
+      font-size: 18px;
+      line-height: 1;
+    }
+    .icon-button:hover { color: var(--ink); background: var(--surface-soft); }
+    .modal-lead { margin-top: 8px; color: var(--muted); font-size: 12px; line-height: 1.55; }
+    .modal-body { display: grid; gap: 15px; margin-top: 18px; }
+    .form-field { display: grid; gap: 6px; color: var(--muted); font-size: 11.5px; }
+    .form-field > span { color: var(--ink); font-weight: 600; }
+    .form-note { padding: 9px 11px; border-radius: 8px; color: var(--muted); background: var(--surface-soft); font-size: 11px; }
+    .field-error { color: var(--danger); font-size: 11px; }
+    .version-fact { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-soft); }
+    .version-fact span { color: var(--muted); font-size: 11px; }
+    .version-fact strong { font-family: var(--mono); font-size: 12px; }
+    .dropzone {
+      display: grid;
+      place-items: center;
+      min-height: 82px;
+      padding: 13px;
+      border: 1px dashed var(--line-strong);
+      border-radius: 10px;
+      color: var(--muted);
+      background: var(--surface-soft);
+      font-size: 11.5px;
+      text-align: center;
+    }
+    .dropzone input { max-width: 100%; font-size: 11px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+
+    .toast {
+      position: fixed;
+      right: 24px;
+      bottom: 22px;
+      z-index: 60;
+      max-width: min(360px, calc(100vw - 40px));
+      padding: 10px 13px;
+      border: 1px solid #30413a;
+      border-radius: 10px;
+      color: #eff7f4;
+      background: #17251f;
+      box-shadow: var(--shadow);
+      font-size: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(7px);
+      transition: opacity 170ms ease, transform 170ms ease;
+    }
+    .toast.is-visible { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 1120px) {
+      .content { padding-right: 32px; padding-left: 32px; }
+      .cap-layout { grid-template-columns: 250px minmax(0, 1fr); }
+      .grant-layout { grid-template-columns: 260px minmax(0, 1fr); }
+    }
+    @media (max-width: 940px) {
+      .app-shell { display: block; }
+      .sidebar {
+        position: static;
+        width: 100%;
+        height: auto;
+        flex-direction: row;
+        align-items: center;
+        gap: 14px;
+        padding: 13px 16px;
+        overflow-x: auto;
+      }
+      .brand { flex: 0 0 auto; padding: 0 8px 0 0; }
+      .brand-sub { display: none; }
+      .nav { flex: 0 0 auto; flex-direction: row; gap: 4px; overflow: visible; }
+      .nav-group { display: flex; gap: 3px; }
+      .nav-label, .sidebar-foot { display: none; }
+      .nav-item { width: auto; white-space: nowrap; }
+      .content { padding: 27px 22px 42px; }
+      .cap-layout, .grant-layout, .limit-grid { grid-template-columns: 1fr; }
+      .cap-list { display: flex; gap: 5px; overflow-x: auto; }
+      .cap-item { flex: 0 0 235px; }
+      .grant-card:first-child { padding-bottom: 12px; }
+      .filter-actions { padding-top: 0; }
+    }
+    @media (max-width: 700px) {
+      .content { padding: 23px 15px 35px; }
+      .page-head { flex-direction: column; gap: 0; }
+      .page-actions { justify-content: flex-start; padding-top: 13px; }
+      .last-row { display: block; }
+      .last-side { justify-content: flex-start; max-width: none; margin-top: 10px; }
+      .last-result-text { text-align: left; }
+      .audit-row { grid-template-columns: 1fr; gap: 6px; }
+      .audit-actor { text-align: left; }
+      .audit-kind { display: flex; align-items: center; }
+      .detail-foot { align-items: flex-start; flex-direction: column; }
+      .filter-bar { flex-direction: column; gap: 4px; }
+      .filter-hint { padding-top: 0; }
+      .filter-actions { padding-top: 0; }
+      .device-detail { padding: 17px 14px 16px; }
+      .device-detail-top { flex-direction: column; gap: 10px; }
+      .device-tab { min-width: 160px; }
+      .cpu-head { flex-direction: column; gap: 8px; }
+      .core-groups { grid-template-columns: 1fr; }
+      .metric-row { grid-template-columns: 1fr; }
+      .info-grid { grid-template-columns: 1fr 1fr; }
+      .add-controls .select { flex: 1 1 140px; }
+      .limit-savebar { align-items: flex-start; flex-direction: column; }
+      .save-actions { width: 100%; }
+      .save-actions .btn { flex: 1; }
+      .cap-detail { padding: 18px 15px 16px; }
+      .cap-detail-head { flex-direction: column; }
+      .field-table th:nth-child(4), .field-table td:nth-child(4) { width: auto; }
+      .field-table { display: block; overflow-x: auto; white-space: nowrap; }
+      .field-table td { white-space: normal; min-width: 100px; }
+      .toast { right: 15px; bottom: 15px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">DOM</div>
+        <div>
+          <div class="brand-name">设备操作管理</div>
+          <div class="brand-sub">Device Operate Manager</div>
+        </div>
+      </div>
+      <nav class="nav" aria-label="主导航">
+        <div class="nav-group">
+          <div class="nav-label">工作台</div>
+          <button class="nav-item is-active" type="button" data-view="approval">
+            <span>审批</span>
+            <span class="nav-badge" id="sidebarPending">2</span>
+          </button>
+        </div>
+        <div class="nav-group">
+          <div class="nav-label">管理</div>
+          <button class="nav-item" type="button" data-view="devices">设备</button>
+          <button class="nav-item" type="button" data-view="capabilities">能力</button>
+          <button class="nav-item" type="button" data-view="grants">授权</button>
+          <button class="nav-item" type="button" data-view="limits">能力限制</button>
+        </div>
+        <div class="nav-group">
+          <div class="nav-label">资源</div>
+          <button class="nav-item" type="button" data-view="resources">受管资源</button>
+          <button class="nav-item" type="button" data-view="tokens">DSH 令牌</button>
+        </div>
+      </nav>
+      <div class="sidebar-foot">
+        <div class="user">
+          <div class="avatar">管</div>
+          <div class="user-info">
+            <strong>admin</strong>
+            <span>管理员</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="content">
+
+        <!-- 审批 -->
+        <section id="view-approval" class="view is-active">
+          <header class="page-head">
+            <div>
+              <p class="eyebrow">工作台</p>
+              <h1>审批</h1>
+              <p class="page-sub">处理 DSH 发起的能力操作申请。处理结果会进入审计，并可在“审计”里按分类查看。</p>
+            </div>
+            <div class="page-actions">
+              <button class="btn btn-quiet" type="button" data-open-audit>查看审计</button>
+            </div>
+          </header>
+
+          <div class="tabs" role="tablist" aria-label="审批视图">
+            <button class="tab is-active" type="button" role="tab" aria-selected="true" data-approval-tab="pending">
+              待审批 <span class="count" id="pendingTabCount">2</span>
+            </button>
+            <button class="tab" type="button" role="tab" aria-selected="false" data-approval-tab="audit">审计</button>
+          </div>
+
+          <div id="approvalPending" class="approval-pane">
+            <section class="section" aria-labelledby="pendingTitle">
+              <div class="section-head">
+                <div>
+                  <h2 id="pendingTitle">待审批 <span class="count" id="pendingSectionCount">2</span></h2>
+                  <p>先处理等待时间最长的申请。</p>
+                </div>
+              </div>
+              <div id="pendingList" class="stack">
+                <article class="approval-card" data-name="查询服务状态" data-device="host-a" data-kind="read" data-result="nginx、mysql 运行中">
+                  <div class="approval-top">
+                    <span class="request-source">DSH · 笔记本</span>
+                    <span class="request-time">2 分钟前</span>
+                  </div>
+                  <div class="approval-head">
+                    <div>
+                      <h3>查询服务状态 <span class="version">@1.0.1</span></h3>
+                      <p class="approval-purpose">确认发布后 nginx 和 mysql 是否正常运行。</p>
+                    </div>
+                    <span class="request-kind read">只读</span>
+                  </div>
+                  <div class="param-grid">
+                    <div>
+                      <span class="param-label">设备</span>
+                      <span class="param-value">host-a</span>
+                    </div>
+                    <div>
+                      <span class="param-label">服务</span>
+                      <div class="value-chips"><span class="value-chip">nginx</span><span class="value-chip">mysql</span></div>
+                    </div>
+                  </div>
+                  <div class="approval-actions">
+                    <button class="btn btn-primary" type="button" data-approve="single">同意一次</button>
+                    <button class="btn" type="button" data-approve="time_window">限时同意</button>
+                    <button class="btn" type="button" data-approve="permanent">永久同意</button>
+                    <span class="spacer"></span>
+                    <button class="btn btn-quiet" type="button" data-reject>拒绝</button>
+                  </div>
+                </article>
+
+                <article class="approval-card" data-name="设置授权密钥" data-device="host-a" data-kind="write" data-result="密钥已写入，资源已登记">
+                  <div class="approval-top">
+                    <span class="request-source">DSH · 笔记本</span>
+                    <span class="request-time">刚刚</span>
+                  </div>
+                  <div class="approval-head">
+                    <div>
+                      <h3>设置授权密钥 <span class="version">@1.1.0</span></h3>
+                      <p class="approval-purpose">为巡检任务临时写入一条 8 小时后过期的 SSH 授权密钥。</p>
+                    </div>
+                    <span class="request-kind write">写操作</span>
+                  </div>
+                  <div class="param-grid">
+                    <div>
+                      <span class="param-label">设备</span>
+                      <span class="param-value">host-a</span>
+                    </div>
+                    <div>
+                      <span class="param-label">SSH 用户</span>
+                      <span class="param-value">dsh</span>
+                    </div>
+                    <div>
+                      <span class="param-label">密钥标识</span>
+                      <span class="param-value">dsh-20261227</span>
+                    </div>
+                    <div>
+                      <span class="param-label">到期时间</span>
+                      <span class="param-value">2026-12-28 08:00 (UTC+08:00)</span>
+                    </div>
+                    <div>
+                      <span class="param-label">公钥</span>
+                      <span class="param-value">已提供 · 68 字节</span>
+                    </div>
+                  </div>
+                  <p class="warning-note">这是写操作：批准后会在 host-a 上修改授权密钥文件。</p>
+                  <div class="approval-actions">
+                    <button class="btn btn-primary" type="button" data-approve="single">同意一次</button>
+                    <button class="btn" type="button" data-approve="time_window">限时同意</button>
+                    <button class="btn" type="button" data-approve="permanent" disabled title="写操作不能使用永久同意">永久同意</button>
+                    <span class="spacer"></span>
+                    <button class="btn btn-quiet" type="button" data-reject>拒绝</button>
+                  </div>
+                </article>
+              </div>
+              <div id="pendingEmpty" class="empty" hidden>当前没有待审批申请。</div>
+            </section>
+
+            <article class="last-result" id="lastApproval" aria-live="polite">
+              <div class="last-meta">
+                <span class="eyebrow">上一次审批</span>
+                <span class="status-pill success" id="lastApprovalStatus">执行成功</span>
+              </div>
+              <div class="last-row">
+                <div>
+                  <h2 id="lastApprovalTitle">查询服务状态</h2>
+                  <p class="last-detail" id="lastApprovalDetail">host-a · 已批准（单次） · 2 分钟前</p>
+                </div>
+                <div class="last-side">
+                  <span class="last-result-text" id="lastApprovalResult">nginx、mysql 运行中</span>
+                  <button class="btn btn-quiet btn-sm" type="button" data-open-audit>查看记录</button>
+                </div>
+              </div>
+            </article>
+
+            <section class="section" aria-labelledby="consentTitle">
+              <div class="section-head">
+                <div>
+                  <h2 id="consentTitle">生效中的同意</h2>
+                  <p>永久或限时同意会在到期前复用，可随时撤销。</p>
+                </div>
+              </div>
+              <div class="consent-list">
+                <div class="consent-row">
+                  <div class="consent-main">
+                    <strong>查询服务状态</strong>
+                    <span class="meta">host-a · 永久同意</span>
+                    <span class="status-pill success">生效中</span>
+                  </div>
+                  <button class="btn btn-quiet btn-sm" type="button" data-toast="已撤销同意">撤销</button>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <div id="approvalAudit" class="approval-pane" hidden>
+            <div class="section-head">
+              <div>
+                <h2>审计</h2>
+                <p>审批结果与其他关键动作都在这里；分类筛选可以多选。</p>
+              </div>
+            </div>
+
+            <div class="filter-bar">
+              <div>
+                <span class="filter-label">分类</span>
+                <div class="filter-chips" id="auditCategories" aria-label="审计分类">
+                  <button class="filter-chip" type="button" data-category="approval" aria-pressed="true">审批结果 <span class="chip-count">5</span></button>
+                  <button class="filter-chip" type="button" data-category="direct" aria-pressed="false">直接执行 <span class="chip-count">1</span></button>
+                  <button class="filter-chip" type="button" data-category="authorization" aria-pressed="false">授权变更 <span class="chip-count">3</span></button>
+                  <button class="filter-chip" type="button" data-category="capability" aria-pressed="false">能力更新 <span class="chip-count">2</span></button>
+                  <button class="filter-chip" type="button" data-category="device" aria-pressed="false">设备与资源 <span class="chip-count">2</span></button>
+                  <button class="filter-chip" type="button" data-category="identity" aria-pressed="false">登录与令牌 <span class="chip-count">2</span></button>
+                </div>
+              </div>
+              <div class="filter-actions">
+                <button class="filter-action" id="auditSelectAll" type="button">全选</button>
+                <button class="filter-action" id="auditClear" type="button">清空</button>
+              </div>
+            </div>
+
+            <p class="audit-summary">显示 <strong id="auditVisibleCount">5</strong> 条记录<span id="auditFilterLabel"></span></p>
+            <div class="audit-list" id="auditList">
+              <article class="audit-row" data-category="approval">
+                <span class="audit-time">今天 22:31</span>
+                <div class="audit-kind"><span class="audit-category-label">审批结果</span><span class="status-pill success">执行成功</span></div>
+                <div class="audit-body"><div class="audit-title"><strong>查询服务状态</strong><span class="audit-target">host-a</span></div><p>已批准（单次） · DSH 已收到结果</p></div>
+                <span class="audit-actor">admin</span>
+              </article>
+              <article class="audit-row" data-category="approval">
+                <span class="audit-time">今天 22:04</span>
+                <div class="audit-kind"><span class="audit-category-label">审批结果</span><span class="status-pill success">执行成功</span></div>
+                <div class="audit-body"><div class="audit-title"><strong>设置授权密钥</strong><span class="audit-target">host-a</span></div><p>已批准（单次） · 密钥已写入，资源已登记</p></div>
+                <span class="audit-actor">admin</span>
+              </article>
+              <article class="audit-row" data-category="approval">
+                <span class="audit-time">今天 21:47</span>
+                <div class="audit-kind"><span class="audit-category-label">审批结果</span><span class="status-pill danger">已拒绝</span></div>
+                <div class="audit-body"><div class="audit-title"><strong>查询 SSH 登录用户</strong><span class="audit-target">host-a</span></div><p>管理员拒绝 · 未执行</p></div>
+                <span class="audit-actor">admin</span>
+              </article>
+              <article class="audit-row" data-category="approval">
+                <span class="audit-time">今天 20:15</span>
+                <div class="audit-kind"><span class="audit-category-label">审批结果</span><span class="status-pill danger">执行失败</span></div>
+                <div class="audit-body"><div class="audit-title"><strong>控制服务</strong><span class="audit-target">host-b</span></div><p>已批准（单次） · systemd 不可用</p></div>
+                <span class="audit-actor">admin</span>
+              </article>
+              <article class="audit-row" data-category="approval">
+                <span class="audit-time">今天 19:32</span>
+                <div class="audit-kind"><span class="audit-category-label">审批结果</span><span class="status-pill neutral">已过期</span></div>
+                <div class="audit-body"><div class="audit-title"><strong>查询服务状态</strong><span class="audit-target">host-a</span></div><p>审批超时未处理 · 未执行</p></div>
+                <span class="audit-actor">—</span>
+              </article>
+
+              <article class="audit-row" data-category="direct">
+                <span class="audit-time">今天 21:20</span>
+                <div class="audit-kind"><span class="audit-category-label">直接执行</span><span class="status-pill success">成功</span></div>
+                <div class="audit-body"><div class="audit-title"><strong>直接执行 查询服务状态</strong><span class="audit-target">host-a</span></div><p>2 个服务运行中</p></div>
+                <span class="audit-actor">admin</span>
+              </article>
+              <article class="audit-row" data-category="authorization">
+                <span class="audit-time">今天 20:50</span>
+                <div class="audit-kind"><span class="audit-category-label">授权变更</span><span class="status-pill neutral">已生效</span></div>
+                <div class="audit-body"><div class="audit-title"><strong>default-linux 允许 service.status</strong><span class="audit-target">设备组</span></div><p>组内设备继承该能力</p></div>
+                <span class="audit-actor">admin</span>
+              </article>
+              <article class="audit-row" data-category="authorization">
+                <span class="audit-time">今天 20:24</span>
+                <div class="audit-kind"><span class="audit-category-label">授权变更</span><span class="status-pill neutral">已覆盖</span></div>
+                <div class="audit-body"><div class="audit-title"><strong>host-a 增加设备级允许</strong><span class="audit-target">host-a</span></div><p>允许 authorized_keys.set</p></div>
+                <span class="audit-actor">admin</span>
+              </article>
+              <article class="audit-row" data-category="authorization">
+                <span class="audit-time">今天 19:10</span>
+                <div class="audit-kind"><span class="audit-category-label">授权变更</span><span class="status-pill neutral">已生效</span></div>
+                <div class="audit-body"><div class="audit-title"><strong>default-linux 增加成员</strong><span class="audit-target">设备组</span></div><p>加入 host-a</p></div>
+                <span class="audit-actor">admin</span>
+              </article>
+              <article class="audit-row" data-category="capability">
+                <span class="audit-time">今天 18:40</span>
+                <div class="audit-kind"><span class="audit-category-label">能力更新</span><span class="status-pill info">已发布</span></div>
+                <div class="audit-body"><div class="audit-title"><strong>查询服务状态</strong><span class="audit-target">service.status</span></div><p>1.0.0 → 1.0.1</p></div>
+                <span class="audit-actor">admin</span>
+              </article>
+              <article class="audit-row" data-category="capability">
+                <span class="audit-time">今天 17:55</span>
+                <div class="audit-kind"><span class="audit-category-label">能力更新</span><span class="status-pill info">已发布</span></div>
+                <div class="audit-body"><div class="audit-title"><strong>设置授权密钥</strong><span class="audit-target">authorized_keys.set</span></div><p>1.0.0 → 1.1.0</p></div>
+                <span class="audit-actor">admin</span>
+              </article>
+              <article class="audit-row" data-category="device">
+                <span class="audit-time">今天 22:00</span>
+                <div class="audit-kind"><span class="audit-category-label">设备与资源</span><span class="status-pill success">上线</span></div>
+                <div class="audit-body"><div class="audit-title"><strong>host-a 上线</strong><span class="audit-target">host-a</span></div><p>心跳恢复</p></div>
+                <span class="audit-actor">system</span>
+              </article>
+              <article class="audit-row" data-category="device">
+                <span class="audit-time">今天 21:50</span>
+                <div class="audit-kind"><span class="audit-category-label">设备与资源</span><span class="status-pill neutral">已创建</span></div>
+                <div class="audit-body"><div class="audit-title"><strong>SSH 授权密钥创建</strong><span class="audit-target">host-a</span></div><p>dsh-20261227 · SSH 用户 dsh</p></div>
+                <span class="audit-actor">admin</span>
+              </article>
+              <article class="audit-row" data-category="identity">
+                <span class="audit-time">今天 22:15</span>
+                <div class="audit-kind"><span class="audit-category-label">登录与令牌</span><span class="status-pill success">已登录</span></div>
+                <div class="audit-body"><div class="audit-title"><strong>admin 登录</strong><span class="audit-target">管理台</span></div><p>来自 192.168.1.10</p></div>
+                <span class="audit-actor">admin</span>
+              </article>
+              <article class="audit-row" data-category="identity">
+                <span class="audit-time">今天 20:35</span>
+                <div class="audit-kind"><span class="audit-category-label">登录与令牌</span><span class="status-pill neutral">已创建</span></div>
+                <div class="audit-body"><div class="audit-title"><strong>DSH 令牌创建</strong><span class="audit-target">笔记本</span></div><p>前缀 dom_…</p></div>
+                <span class="audit-actor">admin</span>
+              </article>
+            </div>
+            <div class="empty" id="auditEmpty" hidden>当前筛选下没有记录。</div>
+          </div>
+        </section>
+
+        <!-- 设备 -->
+        <section id="view-devices" class="view">
+          <header class="page-head">
+            <div>
+              <p class="eyebrow">管理</p>
+              <h1>设备</h1>
+              <p class="page-sub">设备状态、系统信息和当前可用能力。输入限制和结果过滤不在这里配置。</p>
+            </div>
+          </header>
+          <div class="device-switcher" id="deviceSwitcher" aria-label="设备"></div>
+          <div id="deviceDetail"></div>
+        </section>
+
+        <!-- 能力 -->
+        <section id="view-capabilities" class="view">
+          <header class="page-head">
+            <div>
+              <p class="eyebrow">管理</p>
+              <h1>能力</h1>
+              <p class="page-sub">能力版本和字段定义。已发布版本不可修改；更新会创建新版本。</p>
+            </div>
+            <div class="page-actions">
+              <button class="btn btn-primary" id="newCapabilityBtn" type="button">新建能力</button>
+            </div>
+          </header>
+
+          <div class="cap-layout">
+            <aside class="cap-list card" id="capList" aria-label="能力目录"></aside>
+            <section class="cap-detail card" aria-live="polite">
+              <div class="cap-detail-head">
+                <div>
+                  <div class="cap-title-row">
+                    <h2 id="capName">设备巡检</h2>
+                    <span class="trait" id="capKind">只读</span>
+                    <span class="trait" id="capRequires">需要 sudo</span>
+                  </div>
+                  <p class="cap-summary" id="capSummary"></p>
+                  <div class="version-line" id="capVersions"></div>
+                </div>
+                <button class="btn" id="updateCapabilityBtn" type="button">更新能力</button>
+              </div>
+
+              <div class="detail-section">
+                <div class="detail-section-head">
+                  <h3>输入字段</h3>
+                  <span id="capInputCount"></span>
+                </div>
+                <table class="field-table" aria-label="输入字段">
+                  <thead>
+                    <tr><th>字段</th><th>类型</th><th>必填</th><th>候选值</th></tr>
+                  </thead>
+                  <tbody id="capInputTable"></tbody>
+                </table>
+              </div>
+
+              <div class="detail-section">
+                <div class="detail-section-head">
+                  <h3>返回字段</h3>
+                  <span id="capOutputCount"></span>
+                </div>
+                <table class="field-table" aria-label="返回字段">
+                  <thead>
+                    <tr><th>字段</th><th>类型</th><th>可过滤</th><th>候选值</th></tr>
+                  </thead>
+                  <tbody id="capOutputTable"></tbody>
+                </table>
+              </div>
+
+              <div class="detail-section">
+                <div class="detail-section-head">
+                  <h3>能力包</h3>
+                  <span>上传时校验并签名</span>
+                </div>
+                <p class="package-note">能力包由 manifest.json（字段与执行约定）和执行文件组成。能力作者准备好 zip 后在“新建能力”或“更新能力”里上传，管理台负责校验、签名和分发。</p>
+                <div class="package-files" id="capPackageFiles"></div>
+              </div>
+
+              <div class="detail-foot">
+                <span class="hint">字段类型随能力版本一起定义；更新时创建新版本。</span>
+                <button class="btn btn-quiet" type="button" data-open-limits>设置输入与返回限制</button>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <!-- 授权 -->
+        <section id="view-grants" class="view">
+          <header class="page-head">
+            <div>
+              <p class="eyebrow">管理</p>
+              <h1>授权</h1>
+              <p class="page-sub">设备组决定能不能用；设备可以覆盖。只有输入限制和结果过滤放在“能力限制”里按设备设置。</p>
+            </div>
+          </header>
+          <div id="grantRoot"></div>
+        </section>
+
+        <!-- 能力限制 -->
+        <section id="view-limits" class="view">
+          <header class="page-head">
+            <div>
+              <p class="eyebrow">管理</p>
+              <h1>能力限制</h1>
+              <p class="page-sub">按设备限制 DSH 能传入的输入值和能看到的返回结果。设备组只决定能不能用，这里不改授权。</p>
+            </div>
+            <div class="page-actions">
+              <span class="status-pill neutral">按设备生效</span>
+            </div>
+          </header>
+
+          <div class="info-strip">
+            <strong>全部字段都会显示。</strong>
+            <span>只有带候选值的单选、多选字段可以设置输入限制；返回结果中带候选值的字段可以设置结果过滤，候选值来自最近一次查询。</span>
+          </div>
+
+          <div class="context-bar card">
+            <div class="context-field">
+              <label for="limitDevice">设备</label>
+              <select class="select" id="limitDevice">
+                <option value="host-a">host-a（在线）</option>
+                <option value="host-b">host-b（警告）</option>
+              </select>
+            </div>
+            <div class="context-field">
+              <label for="limitCapability">能力</label>
+              <select class="select" id="limitCapability"></select>
+            </div>
+            <div class="context-meta">
+              <span class="status-pill success">输入限制</span>
+              <span class="status-pill info">结果过滤</span>
+              <span id="limitVersionLabel"></span>
+            </div>
+          </div>
+
+          <div class="limit-grid" id="limitsEditor"></div>
+
+          <div class="limit-savebar">
+            <div class="save-meta">
+              <span class="save-state" id="limitSaveState">已保存</span>
+              <span>只对 <strong id="limitScopeLabel">host-a</strong> 生效</span>
+            </div>
+            <div class="save-actions">
+              <button class="btn btn-quiet" id="resetLimits" type="button" disabled>恢复已保存</button>
+              <button class="btn btn-primary" id="saveLimits" type="button" disabled>保存限制</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 受管资源 -->
+        <section id="view-resources" class="view">
+          <header class="page-head">
+            <div>
+              <p class="eyebrow">资源</p>
+              <h1>受管资源</h1>
+              <p class="page-sub">能力执行后登记的资源。到期或手动撤销后，服务会通过清理能力移除它。</p>
+            </div>
+            <div class="page-actions">
+              <span class="status-pill success">1 个生效中</span>
+            </div>
+          </header>
+
+          <div class="resource-list">
+            <article class="resource-card card">
+              <div class="resource-head">
+                <div>
+                  <div class="resource-kind">SSH 授权密钥</div>
+                  <h2>dsh-20261227</h2>
+                  <p class="resource-sub">给 host-a 上的 dsh 用户安装的临时授权密钥</p>
+                </div>
+                <span class="status-pill success">生效中</span>
+              </div>
+              <div class="fact-grid">
+                <div><dt>设备</dt><dd>host-a</dd></div>
+                <div><dt>申请方</dt><dd>DSH 令牌 · 笔记本</dd></div>
+                <div><dt>SSH 用户</dt><dd>dsh</dd></div>
+                <div><dt>到期时间</dt><dd>2026-12-28 08:00 (UTC+08:00)</dd></div>
+                <div><dt>来源能力</dt><dd>设置授权密钥 @1.1.0</dd></div>
+              </div>
+              <details class="resource-details">
+                <summary>完整资源内容</summary>
+                <pre>{
+  "ssh_user": "dsh",
+  "key_id": "dsh-20261227",
+  "file": "/home/dsh/.ssh/authorized_keys"
+}</pre>
+              </details>
+              <div class="resource-actions">
+                <button class="btn btn-danger" type="button" data-toast="已提交清理请求">撤销并清理</button>
+                <span class="hint">设备在线时会执行清理操作。</span>
+              </div>
+            </article>
+
+            <article class="resource-card card">
+              <div class="resource-head">
+                <div>
+                  <div class="resource-kind">SSH 授权密钥</div>
+                  <h2>dsh-20261220</h2>
+                  <p class="resource-sub">给 host-a 上的 dsh 用户安装的临时授权密钥</p>
+                </div>
+                <span class="status-pill warning">等待清理</span>
+              </div>
+              <div class="fact-grid">
+                <div><dt>设备</dt><dd>host-a</dd></div>
+                <div><dt>申请方</dt><dd>管理员</dd></div>
+                <div><dt>SSH 用户</dt><dd>dsh</dd></div>
+                <div><dt>到期时间</dt><dd>2026-12-27 19:00 (UTC+08:00)</dd></div>
+                <div><dt>来源能力</dt><dd>设置授权密钥 @1.1.0</dd></div>
+              </div>
+              <details class="resource-details">
+                <summary>完整资源内容</summary>
+                <pre>{
+  "ssh_user": "dsh",
+  "key_id": "dsh-20261220",
+  "file": "/home/dsh/.ssh/authorized_keys"
+}</pre>
+              </details>
+              <div class="resource-actions">
+                <span class="hint">正在等待设备执行清理。</span>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- DSH 令牌 -->
+        <section id="view-tokens" class="view">
+          <header class="page-head">
+            <div>
+              <p class="eyebrow">资源</p>
+              <h1>DSH 令牌</h1>
+              <p class="page-sub">DSH 插件申请能力操作时使用的身份。令牌只能申请、查询和吊销自己的密钥，不能审批。</p>
+            </div>
+          </header>
+
+          <section class="token-create card">
+            <form class="token-form" id="tokenForm">
+              <input class="input" id="tokenName" type="text" maxlength="128" placeholder="令牌名称，例如 DSH 笔记本" aria-label="令牌名称">
+              <button class="btn btn-primary" type="submit">创建令牌</button>
+            </form>
+            <p class="hint" style="margin-top: 9px">令牌只在创建时显示一次；请填到 DSH 插件的 DOM_DSH_TOKEN 环境变量里。</p>
+          </section>
+
+          <div class="token-list">
+            <div class="token-row">
+              <div>
+                <div class="token-name">笔记本</div>
+                <div class="token-prefix">dom_lx8…</div>
+              </div>
+              <div class="token-meta">
+                <span>创建于 12 月 25 日</span>
+                <span>最近使用 今天 22:31</span>
+              </div>
+              <span class="status-pill success">启用中</span>
+              <button class="btn btn-quiet btn-sm" type="button" data-toast="已吊销令牌">吊销</button>
+            </div>
+            <div class="token-row">
+              <div>
+                <div class="token-name">测试机</div>
+                <div class="token-prefix">dom_qa4…</div>
+              </div>
+              <div class="token-meta">
+                <span>创建于 12 月 20 日</span>
+                <span>最近使用 3 天前</span>
+              </div>
+              <span class="status-pill neutral">已吊销</span>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- 更新能力 -->
+  <div class="modal-layer" id="updateModal" hidden>
+    <div class="modal-backdrop" data-close-modal></div>
+    <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="updateModalTitle">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow">更新能力</p>
+          <h2 id="updateModalTitle">更新 设备巡检</h2>
+        </div>
+        <button class="icon-button" type="button" aria-label="关闭" data-close-modal>×</button>
+      </div>
+      <p class="modal-lead">已发布版本不会被修改。保存后会创建新版本，旧版本继续保留。</p>
+      <div class="modal-body">
+        <div class="version-fact">
+          <span>当前版本</span>
+          <strong id="updateCurrentVersion">1.2.0</strong>
+        </div>
+        <label class="form-field">
+          <span>新版本号</span>
+          <input class="input" id="updateVersionInput" type="text" inputmode="decimal" autocomplete="off">
+          <small class="hint">默认自动升版本，也可以手动改成更大的版本号。</small>
+          <span class="field-error" id="updateVersionError" hidden></span>
+        </label>
+        <div class="form-field">
+          <span>能力包</span>
+          <label class="dropzone" for="updatePackage">
+            将 zip 能力包拖到这里，或选择文件
+            <input id="updatePackage" type="file" accept=".zip,application/zip">
+          </label>
+        </div>
+        <div class="form-note">能力包 zip 包含 manifest.json 和执行文件；字段类型和候选值随包更新，保存前会通过校验。</div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" type="button" data-close-modal>取消</button>
+        <button class="btn btn-primary" id="confirmUpdate" type="button">保存并发布</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- 新建能力 -->
+  <div class="modal-layer" id="newCapabilityModal" hidden>
+    <div class="modal-backdrop" data-close-modal></div>
+    <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="newCapabilityTitle">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow">新建能力</p>
+          <h2 id="newCapabilityTitle">新建能力</h2>
+        </div>
+        <button class="icon-button" type="button" aria-label="关闭" data-close-modal>×</button>
+      </div>
+      <p class="modal-lead">新能力使用新的 key，初始版本从 1.0.0 开始；能力包 zip 内的 manifest.json 定义字段类型，之后修改要通过更新创建新版本。</p>
+      <form id="newCapabilityForm">
+        <div class="modal-body">
+          <label class="form-field">
+            <span>能力 key</span>
+            <input class="input" id="newCapKey" type="text" placeholder="例如 network.scan" autocomplete="off">
+            <span class="field-error" id="newCapKeyError" hidden></span>
+          </label>
+          <label class="form-field">
+            <span>名称</span>
+            <input class="input" id="newCapName" type="text" placeholder="例如 扫描局域网设备" autocomplete="off">
+          </label>
+          <label class="form-field">
+            <span>说明</span>
+            <input class="input" id="newCapSummary" type="text" placeholder="一句话说明这个能力做什么" autocomplete="off">
+          </label>
+          <div class="form-field">
+            <span>能力包</span>
+            <label class="dropzone" for="newCapPackage">
+              选择能力包 zip
+              <input id="newCapPackage" type="file" accept=".zip,application/zip">
+            </label>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn" type="button" data-close-modal>取消</button>
+          <button class="btn btn-primary" type="submit">发布能力</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <!-- 新建设备组 -->
+  <div class="modal-layer" id="newGroupModal" hidden>
+    <div class="modal-backdrop" data-close-modal></div>
+    <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="newGroupTitle">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow">设备组</p>
+          <h2 id="newGroupTitle">新建设备组</h2>
+        </div>
+        <button class="icon-button" type="button" aria-label="关闭" data-close-modal>×</button>
+      </div>
+      <p class="modal-lead">设备组用于一次配置多台设备的能力授权；创建后再添加设备和能力。</p>
+      <form id="newGroupForm">
+        <div class="modal-body">
+          <label class="form-field">
+            <span>组名称</span>
+            <input class="input" id="newGroupName" type="text" maxlength="64" placeholder="例如 default-linux" autocomplete="off">
+            <span class="field-error" id="newGroupError" hidden></span>
+          </label>
+          <label class="form-field">
+            <span>说明</span>
+            <input class="input" id="newGroupDescription" type="text" maxlength="128" placeholder="可选" autocomplete="off">
+          </label>
+        </div>
+        <div class="modal-actions">
+          <button class="btn" type="button" data-close-modal>取消</button>
+          <button class="btn btn-primary" type="submit">创建设备组</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <!-- 删除设备组 -->
+  <div class="modal-layer" id="deleteGroupModal" hidden>
+    <div class="modal-backdrop" data-close-modal></div>
+    <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="deleteGroupTitle">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow">删除设备组</p>
+          <h2 id="deleteGroupTitle">删除 <span id="deleteGroupName"></span></h2>
+        </div>
+        <button class="icon-button" type="button" aria-label="关闭" data-close-modal>×</button>
+      </div>
+      <p class="modal-lead">删除后，这个组的成员关系和组能力策略都会移除。设备本身和已有设备级覆盖不会被删除。</p>
+      <div class="modal-actions">
+        <button class="btn" type="button" data-close-modal>取消</button>
+        <button class="btn btn-danger" id="confirmDeleteGroup" type="button">删除设备组</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      const $ = (selector, root = document) => root.querySelector(selector);
+      const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+      const toast = $('#toast');
+      let toastTimer;
+
+      const capabilities = {
+        'device.inspect': {
+          key: 'device.inspect',
+          name: '设备巡检',
+          summary: '按范围采集服务、磁盘、日志和网络状态，返回结构化的巡检结果。',
+          version: '1.2.0',
+          versions: ['1.2.0', '1.1.0', '1.0.0'],
+          kind: '只读',
+          requires: '需要 sudo',
+          packageFiles: ['manifest.json', 'bin/run.sh', 'lib/inspect.py'],
+          inputs: [
+            { key: 'depth', label: '巡检深度', type: '单选', required: true, candidates: ['快速', '完整'], blocked: ['完整'] },
+            { key: 'scope', label: '巡检范围', type: '多选', required: true, candidates: ['服务', '磁盘', '日志', '网络'], blocked: ['网络'] },
+            { key: 'finish_time', label: '期望完成时间', type: '时间', required: false },
+            { key: 'include_logs', label: '包含系统日志', type: '开关', required: false },
+            { key: 'log_lines', label: '返回日志行数', type: '数字', required: false },
+            { key: 'note', label: '备注', type: '文本', required: false },
+            { key: 'rules_file', label: '附加规则文件', type: '二进制', required: false }
+          ],
+          outputs: [
+            { key: 'task_id', label: '任务编号', type: '文本' },
+            { key: 'status', label: '任务状态', type: '文本' },
+            { key: 'started_at', label: '开始时间', type: '时间' },
+            { key: 'services', label: '服务结果', type: '列表', filterable: true, candidates: ['nginx', 'mysql', 'sshd', 'supervisord'], blocked: ['mysql'] },
+            { key: 'diagnosis', label: '诊断摘要', type: '字典' },
+            { key: 'note', label: '备注', type: '文本' }
+          ]
+        },
+        'service.status': {
+          key: 'service.status',
+          name: '查询服务状态',
+          summary: '查询指定 systemd 服务的加载、运行和单元文件状态。',
+          version: '1.0.1',
+          versions: ['1.0.1', '1.0.0'],
+          kind: '只读',
+          requires: '需要 sudo',
+          packageFiles: ['manifest.json', 'bin/run.sh'],
+          inputs: [
+            { key: 'services', label: '服务', type: '多选', required: true, candidates: ['nginx', 'mysql', 'sshd', 'supervisord'], blocked: [] }
+          ],
+          outputs: [
+            { key: 'services', label: '服务结果', type: '列表', filterable: true, candidates: ['nginx', 'mysql', 'sshd', 'supervisord'], blocked: [] }
+          ]
+        },
+        'ssh.users.list': {
+          key: 'ssh.users.list',
+          name: '查询 SSH 登录用户',
+          summary: '查询设备本机 SSH 登录用户候选，以及设备本地白名单是否允许每个用户。',
+          version: '1.0.1',
+          versions: ['1.0.1', '1.0.0'],
+          kind: '只读',
+          requires: '无需 sudo',
+          packageFiles: ['manifest.json', 'bin/run.sh', 'lib/ssh_users.py'],
+          inputs: [],
+          outputs: [
+            { key: 'users', label: '用户列表', type: '列表', filterable: true, candidates: ['root', 'dsh', 'alarm'], blocked: ['root'], candidateLabel: '用户名' }
+          ]
+        },
+        'authorized_keys.set': {
+          key: 'authorized_keys.set',
+          name: '设置授权密钥',
+          summary: '为指定 SSH 用户写入一条带过期时间的 DOM 管理公钥，并登记过期清理资源。',
+          version: '1.1.0',
+          versions: ['1.1.0', '1.0.0'],
+          kind: '可写',
+          requires: '需要 sudo',
+          packageFiles: ['manifest.json', 'bin/run.sh', 'lib/authorized_keys.py'],
+          inputs: [
+            { key: 'ssh_user', label: 'SSH 用户', type: '文本', required: true },
+            { key: 'key_id', label: '密钥标识', type: '文本', required: true },
+            { key: 'public_key', label: '公钥', type: '二进制', required: true },
+            { key: 'expires_at', label: '到期时间', type: '时间', required: true }
+          ],
+          outputs: [
+            { key: 'file', label: '文件路径', type: '文本' },
+            { key: 'changed', label: '已变更', type: '开关' },
+            { key: 'created_file', label: '创建了文件', type: '开关' },
+            { key: 'created_dir', label: '创建了目录', type: '开关' }
+          ]
+        },
+        'authorized_keys.remove': {
+          key: 'authorized_keys.remove',
+          name: '移除授权密钥',
+          summary: '移除指定 SSH 用户上带 dom:<key_id> 标记的授权密钥，并清理本平台创建的空目录。',
+          version: '1.1.0',
+          versions: ['1.1.0', '1.0.0'],
+          kind: '可写',
+          requires: '需要 sudo',
+          packageFiles: ['manifest.json', 'bin/run.sh', 'lib/authorized_keys.py'],
+          inputs: [
+            { key: 'ssh_user', label: 'SSH 用户', type: '文本', required: true },
+            { key: 'key_id', label: '密钥标识', type: '文本', required: true },
+            { key: 'remove_empty_file', label: '移除空文件', type: '开关', required: false },
+            { key: 'remove_empty_dir', label: '移除空目录', type: '开关', required: false }
+          ],
+          outputs: [
+            { key: 'file', label: '文件路径', type: '文本' },
+            { key: 'changed', label: '已变更', type: '开关' }
+          ]
+        },
+        'service.control': {
+          key: 'service.control',
+          name: '控制服务',
+          summary: '启动、停止或重启指定的 systemd 服务。',
+          version: '1.0.0',
+          versions: ['1.0.0'],
+          kind: '可写',
+          requires: '需要 sudo',
+          packageFiles: ['manifest.json', 'bin/run.sh'],
+          inputs: [
+            { key: 'service', label: '服务', type: '文本', required: true },
+            { key: 'action', label: '动作', type: '单选', required: true, candidates: ['启动', '停止', '重启'], blocked: [] }
+          ],
+          outputs: [
+            { key: 'service', label: '服务', type: '文本' },
+            { key: 'action', label: '动作', type: '文本' },
+            { key: 'activeState', label: '运行状态', type: '文本' }
+          ]
+        }
+      };
+
+      const deviceProfiles = {
+        host-a: {
+          id: 'host-a',
+          name: 'host-a',
+          status: 'online',
+          statusLabel: '在线',
+          dotClass: 'online',
+          subtitle: 'Kirin 985 · Arch Linux ARM · Agent 0.3.2',
+          lastHeartbeat: '2 秒前',
+          uptime: '4 天 2 小时',
+          power: '已接入电源 · 电池 100%',
+          warning: '',
+          cpu: {
+            total: 2.8,
+            subtitle: 'Kirin 985 · 8 核（4×Cortex-A55 + 4×Cortex-A76）',
+            groups: [
+              { title: 'Cortex-A55 ×4', freq: '最高 1.84 GHz', cores: [{ id: 0, value: 10.3 }, { id: 1, value: 4.0 }, { id: 2, value: 2.0 }, { id: 3, value: 5.3 }] },
+              { title: 'Cortex-A76 ×4', freq: '2.40–2.58 GHz', cores: [{ id: 4, value: 0 }, { id: 5, value: 0 }, { id: 6, value: 0 }, { id: 7, value: 0 }] }
+            ]
+          },
+          memory: { percent: 57.3, value: '4.2 / 7.4 GiB', foot: '可用 3.1 GiB' },
+          disk: { percent: 65.1, value: '148.6 / 228.5 GiB', foot: '根分区 / · 可用 79.8 GiB' },
+          gpu: { percent: 0, value: 'Mali-G77', foot: '8 核 · 当前 148 MHz / 最高 804 MHz' },
+          info: [
+            ['SoC / CPU', 'Kirin 985'],
+            ['核心', '8 核（4×A55 + 4×A76）'],
+            ['系统', 'Arch Linux ARM'],
+            ['内核', 'Linux 5.10.43（aarch64, android）'],
+            ['内存总量', '7.4 GiB'],
+            ['磁盘总量', '228.5 GiB'],
+            ['物理网卡 IP', 'wlan0 · 192.0.2.10/24'],
+            ['SSH 连接', 'host-a.example.com:2222'],
+            ['GPU', 'Mali-G77（8 核）'],
+            ['Agent', '0.3.2']
+          ],
+          services: [
+            { name: 'sshd', state: '运行中', note: '监听 2222' },
+            { name: 'dom-agent', state: '运行中', note: 'Agent 0.3.2' },
+            { name: 'dom-helperd', state: '运行中', note: 'sudo 能力执行' }
+          ],
+          capabilityKeys: ['device.inspect', 'service.status', 'ssh.users.list', 'authorized_keys.set', 'authorized_keys.remove']
+        },
+        host-b: {
+          id: 'host-b',
+          name: 'host-b',
+          status: 'warning',
+          statusLabel: '告警',
+          dotClass: 'warning',
+          subtitle: 'Intel N100 · Debian 12 · Agent 0.3.3',
+          lastHeartbeat: '7 秒前',
+          uptime: '2 天 3 小时',
+          power: '未接入电源 · 电池 63%',
+          warning: '心跳延迟，最后一次上报的数据如下。',
+          cpu: {
+            total: 18.4,
+            subtitle: 'Intel N100 · 4 核',
+            groups: [
+              { title: 'Intel N100 ×4', freq: '最高 3.40 GHz', cores: [{ id: 0, value: 22.0 }, { id: 1, value: 18.0 }, { id: 2, value: 17.5 }, { id: 3, value: 16.1 }] }
+            ]
+          },
+          memory: { percent: 41.2, value: '3.3 / 8.0 GiB', foot: '可用 4.7 GiB' },
+          disk: { percent: 33.8, value: '43.3 / 128.0 GiB', foot: '根分区 / · 可用 84.7 GiB' },
+          gpu: { percent: 0, value: 'Intel UHD', foot: '4 核 · 当前 0 MHz' },
+          info: [
+            ['SoC / CPU', 'Intel N100'],
+            ['核心', '4 核'],
+            ['系统', 'Debian 12'],
+            ['内核', 'Linux 6.1.0（x86_64）'],
+            ['内存总量', '8.0 GiB'],
+            ['磁盘总量', '128.0 GiB'],
+            ['物理网卡 IP', 'eth0 · 192.168.1.61/24'],
+            ['SSH 连接', '192.168.1.61:22'],
+            ['GPU', 'Intel UHD'],
+            ['Agent', '0.3.3']
+          ],
+          services: [
+            { name: 'sshd', state: '运行中', note: '监听 22' },
+            { name: 'dom-agent', state: '运行中', note: 'Agent 0.3.3' },
+            { name: 'dom-helperd', state: '运行中', note: 'sudo 能力执行' }
+          ],
+          capabilityKeys: ['service.status', 'service.control', 'ssh.users.list', 'authorized_keys.set', 'authorized_keys.remove']
+        }
+      };
+
+      const grantGroups = [
+        {
+          id: 'default-linux',
+          name: 'default-linux',
+          description: '常规 Linux 设备',
+          deviceIds: ['host-a', 'host-b'],
+          policies: [
+            { capabilityKey: 'service.status', effect: 'allow' },
+            { capabilityKey: 'service.control', effect: 'allow' },
+            { capabilityKey: 'ssh.users.list', effect: 'allow' },
+            { capabilityKey: 'authorized_keys.set', effect: 'allow' },
+            { capabilityKey: 'authorized_keys.remove', effect: 'allow' }
+          ]
+        },
+        {
+          id: 'arch-chroot',
+          name: 'arch-chroot',
+          description: 'Android chroot 环境',
+          deviceIds: ['host-a'],
+          policies: [
+            { capabilityKey: 'device.inspect', effect: 'allow' },
+            { capabilityKey: 'ssh.users.list', effect: 'allow' }
+          ]
+        }
+      ];
+      const grantDevicePolicies = {
+        host-a: [{ capabilityKey: 'service.control', effect: 'deny' }],
+        host-b: []
+      };
+
+      let selectedDeviceProfileId = 'host-a';
+      let selectedGrantGroupId = 'default-linux';
+      let selectedGrantDeviceId = 'host-a';
+      let currentCapabilityKey = 'device.inspect';
+      let editingCapabilityKey = null;
+      const limitSaved = new Map();
+      let limitDraft = null;
+      let limitDraftKey = '';
+      let limitDirty = false;
+
+      function escapeHtml(value) {
+        return String(value)
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;')
+          .replaceAll('"', '&quot;')
+          .replaceAll("'", '&#39;');
+      }
+
+      function showToast(message) {
+        window.clearTimeout(toastTimer);
+        toast.textContent = message;
+        toast.classList.add('is-visible');
+        toastTimer = window.setTimeout(() => toast.classList.remove('is-visible'), 2400);
+      }
+
+      function typeClass(type) {
+        return {
+          '单选': 'enum',
+          '多选': 'enum',
+          '可写': 'write'
+        }[type] || '';
+      }
+
+      function semver(value) {
+        const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(String(value).trim());
+        return match ? match.slice(1).map(Number) : null;
+      }
+
+      function compareSemver(a, b) {
+        const left = semver(a);
+        const right = semver(b);
+        if (!left || !right) return NaN;
+        for (let index = 0; index < 3; index += 1) {
+          if (left[index] !== right[index]) return left[index] > right[index] ? 1 : -1;
+        }
+        return 0;
+      }
+
+      function nextPatch(value) {
+        const parts = semver(value);
+        return parts ? `${parts[0]}.${parts[1]}.${parts[2] + 1}` : '1.0.0';
+      }
+
+      /* 主导航 */
+      const navItems = $$('.nav-item');
+      const views = $$('.view');
+      function switchView(view, options = {}) {
+        const target = document.getElementById(`view-${view}`);
+        if (!target) return;
+        navItems.forEach((item) => item.classList.toggle('is-active', item.dataset.view === view));
+        views.forEach((section) => section.classList.toggle('is-active', section === target));
+        if (view === 'approval') switchApprovalTab(options.approvalTab || 'pending');
+        if (view === 'devices') renderDevicePage();
+        if (view === 'capabilities') renderCapability(currentCapabilityKey);
+        if (view === 'grants') renderGrantsPage();
+        if (view === 'limits') renderLimitsPage();
+        if (options.scroll !== false) window.scrollTo(0, 0);
+      }
+
+      navItems.forEach((item) => {
+        item.addEventListener('click', () => switchView(item.dataset.view));
+      });
+
+      /* 审批页签 */
+      function switchApprovalTab(tab) {
+        $$('[data-approval-tab]').forEach((button) => {
+          const active = button.dataset.approvalTab === tab;
+          button.classList.toggle('is-active', active);
+          button.setAttribute('aria-selected', String(active));
+        });
+        $('#approvalPending').hidden = tab !== 'pending';
+        $('#approvalAudit').hidden = tab !== 'audit';
+        if (tab === 'audit') applyAuditFilters();
+      }
+
+      $$('[data-approval-tab]').forEach((button) => {
+        button.addEventListener('click', () => switchApprovalTab(button.dataset.approvalTab));
+      });
+
+      $$('[data-open-audit]').forEach((button) => {
+        button.addEventListener('click', () => switchView('approval', { approvalTab: 'audit' }));
+      });
+
+      /* 审批与审计 */
+      const pendingList = $('#pendingList');
+      const pendingEmpty = $('#pendingEmpty');
+      const sidebarPending = $('#sidebarPending');
+      const pendingTabCount = $('#pendingTabCount');
+      const pendingSectionCount = $('#pendingSectionCount');
+      const lastApproval = $('#lastApproval');
+      const lastApprovalStatus = $('#lastApprovalStatus');
+      const lastApprovalTitle = $('#lastApprovalTitle');
+      const lastApprovalDetail = $('#lastApprovalDetail');
+      const lastApprovalResult = $('#lastApprovalResult');
+      let lastApprovalToken = 0;
+
+      function updatePendingUi() {
+        const pendingCount = pendingList.querySelectorAll('.approval-card').length;
+        sidebarPending.textContent = String(pendingCount);
+        sidebarPending.hidden = pendingCount === 0;
+        pendingTabCount.textContent = String(pendingCount);
+        pendingTabCount.hidden = pendingCount === 0;
+        pendingSectionCount.textContent = String(pendingCount);
+        pendingEmpty.hidden = pendingCount !== 0;
+      }
+
+      function setLastApproval({ title, device, mode, status, tone, result }) {
+        lastApprovalTitle.textContent = title;
+        lastApprovalDetail.textContent = `${device} · ${mode} · 刚刚`;
+        lastApprovalStatus.className = `status-pill ${tone}`;
+        lastApprovalStatus.textContent = status;
+        lastApprovalResult.textContent = result;
+      }
+
+      const categoryLabels = {
+        approval: '审批结果',
+        direct: '直接执行',
+        authorization: '授权变更',
+        capability: '能力更新',
+        device: '设备与资源',
+        identity: '登录与令牌'
+      };
+
+      function addAuditRow({ category, time = '刚刚', status, tone = 'neutral', title, target = '', description, actor = 'admin' }) {
+        const row = document.createElement('article');
+        row.className = 'audit-row';
+        row.dataset.category = category;
+        row.innerHTML = `
+          <span class="audit-time">${escapeHtml(time)}</span>
+          <div class="audit-kind">
+            <span class="audit-category-label">${escapeHtml(categoryLabels[category] || category)}</span>
+            <span class="status-pill ${escapeHtml(tone)}">${escapeHtml(status)}</span>
+          </div>
+          <div class="audit-body">
+            <div class="audit-title"><strong>${escapeHtml(title)}</strong>${target ? `<span class="audit-target">${escapeHtml(target)}</span>` : ''}</div>
+            <p>${escapeHtml(description)}</p>
+          </div>
+          <span class="audit-actor">${escapeHtml(actor)}</span>`;
+        $('#auditList').prepend(row);
+        updateAuditCounts();
+        applyAuditFilters();
+        return row;
+      }
+
+      function finishAuditRow(row, status, tone, description) {
+        if (!row) return;
+        const pill = row.querySelector('.status-pill');
+        if (pill) {
+          pill.className = `status-pill ${tone}`;
+          pill.textContent = status;
+        }
+        const text = row.querySelector('.audit-body p');
+        if (text) text.textContent = description;
+      }
+
+      function approveOperation(card, action) {
+        const { name, device, result } = card.dataset;
+        const mode = action === 'reject' ? '拒绝' : action === 'time_window' ? '限时同意' : action === 'permanent' ? '永久同意' : '单次';
+        card.remove();
+        updatePendingUi();
+
+        const token = Date.now();
+        lastApprovalToken = token;
+
+        if (action === 'reject') {
+          setLastApproval({
+            title: name,
+            device,
+            mode: '已拒绝',
+            status: '未执行',
+            tone: 'neutral',
+            result: '未执行'
+          });
+          addAuditRow({
+            category: 'approval',
+            status: '已拒绝',
+            tone: 'danger',
+            title: name,
+            target: device,
+            description: '管理员拒绝 · 未执行'
+          });
+          showToast(`已拒绝 ${name}`);
+          return;
+        }
+
+        setLastApproval({
+          title: name,
+          device,
+          mode: `已批准（${mode}）`,
+          status: '执行中',
+          tone: 'warning',
+          result: '等待设备返回结果…'
+        });
+        const auditRow = addAuditRow({
+          category: 'approval',
+          status: '执行中',
+          tone: 'warning',
+          title: name,
+          target: device,
+          description: `已批准（${mode}） · 等待设备执行`
+        });
+        showToast(`已批准 ${name}，等待设备执行`);
+
+        window.setTimeout(() => {
+          if (lastApprovalToken === token) {
+            setLastApproval({
+              title: name,
+              device,
+              mode: `已批准（${mode}）`,
+              status: '执行成功',
+              tone: 'success',
+              result
+            });
+          }
+          finishAuditRow(auditRow, '执行成功', 'success', `已批准（${mode}） · 执行成功，DSH 已收到结果`);
+        }, 1700);
+      }
+
+      pendingList.addEventListener('click', (event) => {
+        const target = event.target.closest('[data-approve], [data-reject]');
+        if (!target) return;
+        const card = target.closest('.approval-card');
+        if (!card) return;
+        approveOperation(card, target.dataset.approve || 'reject');
+      });
+
+      /* 审计筛选 */
+      const auditCategories = $('#auditCategories');
+      const auditList = $('#auditList');
+      const auditEmpty = $('#auditEmpty');
+
+      function updateAuditCounts() {
+        const counts = {};
+        $$('.audit-row', auditList).forEach((row) => {
+          counts[row.dataset.category] = (counts[row.dataset.category] || 0) + 1;
+        });
+        $$('.filter-chip', auditCategories).forEach((chip) => {
+          const count = chip.querySelector('.chip-count');
+          if (count) count.textContent = String(counts[chip.dataset.category] || 0);
+        });
+      }
+
+      function applyAuditFilters() {
+        const selected = new Set(
+          $$('.filter-chip', auditCategories)
+            .filter((chip) => chip.getAttribute('aria-pressed') === 'true')
+            .map((chip) => chip.dataset.category)
+        );
+        let visible = 0;
+        $$('.audit-row', auditList).forEach((row) => {
+          const show = selected.has(row.dataset.category);
+          row.hidden = !show;
+          if (show) visible += 1;
+        });
+        $('#auditVisibleCount').textContent = String(visible);
+        $('#auditFilterLabel').textContent = selected.size === 0 ? ' · 未选择分类' : '';
+        auditEmpty.hidden = visible !== 0;
+        auditEmpty.textContent = visible ? '' : (selected.size === 0
+          ? '没有选择分类；点“全选”查看全部审计。'
+          : '当前筛选下没有记录。');
+      }
+
+      auditCategories.addEventListener('click', (event) => {
+        const chip = event.target.closest('.filter-chip');
+        if (!chip) return;
+        const selected = chip.getAttribute('aria-pressed') === 'true';
+        chip.setAttribute('aria-pressed', String(!selected));
+        applyAuditFilters();
+      });
+
+      $('#auditSelectAll').addEventListener('click', () => {
+        $$('.filter-chip', auditCategories).forEach((chip) => chip.setAttribute('aria-pressed', 'true'));
+        applyAuditFilters();
+      });
+
+      $('#auditClear').addEventListener('click', () => {
+        $$('.filter-chip', auditCategories).forEach((chip) => chip.setAttribute('aria-pressed', 'false'));
+        applyAuditFilters();
+      });
+
+      /* 能力 */
+      const capList = $('#capList');
+
+      function renderCapList() {
+        capList.innerHTML = Object.values(capabilities).map((cap) => `
+          <button class="cap-item ${cap.key === currentCapabilityKey ? 'is-active' : ''}" type="button" data-cap="${escapeHtml(cap.key)}">
+            <span class="cap-item-top">
+              <span class="cap-name">${escapeHtml(cap.name)}</span>
+              <span class="cap-version">@${escapeHtml(cap.version)}</span>
+            </span>
+            <span class="cap-key">${escapeHtml(cap.key)}</span>
+            <span class="cap-meta">
+              <span class="kind-tag ${cap.kind === '可写' ? 'writeable' : 'readonly'}">${escapeHtml(cap.kind)}</span>
+              <span>${cap.inputs.length} 输入 · ${cap.outputs.length} 返回</span>
+            </span>
+          </button>`).join('');
+      }
+
+      capList.addEventListener('click', (event) => {
+        const item = event.target.closest('[data-cap]');
+        if (item) selectCapability(item.dataset.cap);
+      });
+
+      function renderFieldRows(fields, side) {
+        if (!fields.length) {
+          return `<tr><td class="empty-cell" colspan="4">还没有字段定义。</td></tr>`;
+        }
+        return fields.map((field) => {
+          const candidates = field.candidates && field.candidates.length
+            ? field.candidates.map(escapeHtml).join(' / ')
+            : '—';
+          const third = side === 'input'
+            ? (field.required ? '是' : '否')
+            : (field.filterable ? '是' : '—');
+          return `
+            <tr>
+              <td><strong>${escapeHtml(field.label)}</strong><span class="field-key">${escapeHtml(field.key)}</span></td>
+              <td><span class="field-type type-chip ${typeClass(field.type)}">${escapeHtml(field.type)}</span></td>
+              <td>${third}</td>
+              <td>${candidates}</td>
+            </tr>`;
+        }).join('');
+      }
+
+      function renderCapability(key) {
+        const cap = capabilities[key];
+        if (!cap) return;
+        currentCapabilityKey = key;
+        renderCapList();
+        $('#capName').textContent = cap.name;
+        $('#capSummary').textContent = cap.summary;
+        $('#capKind').textContent = cap.kind;
+        $('#capRequires').textContent = cap.requires;
+        $('#updateCapabilityBtn').textContent = '更新能力';
+        $('#capVersions').innerHTML = [
+          '<span class="version-label">版本</span>',
+          ...cap.versions.map((version) => `<span class="version-chip ${version === cap.version ? 'is-current' : ''}">${escapeHtml(version)}${version === cap.version ? ' 当前' : ''}</span>`)
+        ].join('');
+        $('#capInputCount').textContent = `${cap.inputs.length} 个字段`;
+        $('#capOutputCount').textContent = `${cap.outputs.length} 个字段`;
+        $('#capInputTable').innerHTML = renderFieldRows(cap.inputs, 'input');
+        $('#capOutputTable').innerHTML = renderFieldRows(cap.outputs, 'output');
+        const packageFiles = cap.packageFiles || ['manifest.json'];
+        $('#capPackageFiles').innerHTML = packageFiles
+          .map((file) => `<span class="package-file">${escapeHtml(file)}</span>`)
+          .join('');
+      }
+
+      function selectCapability(key) {
+        if (!capabilities[key]) return;
+        renderCapability(key);
+      }
+
+      const deviceSwitcher = $('#deviceSwitcher');
+      const deviceDetail = $('#deviceDetail');
+
+      function deviceStatusPill(status) {
+        return status === 'online' ? 'success' : status === 'warning' ? 'warning' : 'neutral';
+      }
+
+      function renderDeviceTabs() {
+        deviceSwitcher.innerHTML = Object.values(deviceProfiles).map((device) => `
+          <button class="device-tab ${device.id === selectedDeviceProfileId ? 'is-active' : ''}" type="button" data-device-select="${escapeHtml(device.id)}">
+            <span class="device-tab-top">
+              <span class="device-dot ${escapeHtml(device.dotClass)}"></span>
+              <span class="device-tab-name">${escapeHtml(device.name)}</span>
+              <span class="status-pill ${deviceStatusPill(device.status)}">${escapeHtml(device.statusLabel)}</span>
+            </span>
+            <span class="device-tab-meta">${escapeHtml(device.subtitle)}</span>
+          </button>`).join('');
+      }
+
+      function renderDeviceDetail() {
+        const device = deviceProfiles[selectedDeviceProfileId];
+        if (!device) return;
+        const coreGroups = device.cpu.groups.map((group) => `
+          <div class="core-group">
+            <div class="core-group-title"><span>${escapeHtml(group.title)}</span><span>${escapeHtml(group.freq)}</span></div>
+            ${group.cores.map((core) => `
+              <div class="core-row">
+                <span>${core.id}</span>
+                <div class="bar"><div class="bar-fill" style="width:${Math.min(core.value, 100)}%"></div></div>
+                <span class="core-value">${core.value.toFixed(1)}%</span>
+              </div>`).join('')}
+          </div>`).join('');
+        const metric = (title, item) => `
+          <section class="metric-card">
+            <div class="mini-head"><span>${title}</span><span class="mini-percent">${item.percent}%</span></div>
+            <div class="mini-value">${escapeHtml(item.value)}</div>
+            <div class="bar"><div class="bar-fill" style="width:${Math.min(item.percent, 100)}%"></div></div>
+            <div class="mini-foot">${escapeHtml(item.foot)}</div>
+          </section>`;
+        const info = device.info.map(([label, value]) => {
+          const mono = label.includes('IP') || label.includes('SSH');
+          return `<div class="info-item"><span>${escapeHtml(label)}</span><strong class="${mono ? 'mono' : ''}">${escapeHtml(value)}</strong></div>`;
+        }).join('');
+        const services = device.services.map((service) => `
+          <div class="service-row">
+            <span class="service-dot ${service.ok === false ? 'warning' : ''}"></span>
+            <div class="service-main">
+              <span class="service-name">${escapeHtml(service.name)}</span>
+              <span class="service-desc">${escapeHtml(service.state)}</span>
+            </div>
+            <span class="service-badge">${escapeHtml(service.note)}</span>
+          </div>`).join('');
+        const capabilityChips = device.capabilityKeys.map((key) => {
+          const cap = capabilities[key];
+          return `<span class="cap-chip">${escapeHtml(cap ? cap.name : key)}${cap ? ` <small>@${escapeHtml(cap.version)}</small>` : ''}</span>`;
+        }).join('');
+
+        deviceDetail.innerHTML = `
+          <article class="device-detail card">
+            <div class="device-detail-top">
+              <div class="device-identity">
+                <span class="device-dot ${escapeHtml(device.dotClass)}"></span>
+                <div>
+                  <h2>${escapeHtml(device.name)}</h2>
+                  <p>${escapeHtml(device.subtitle)}</p>
+                </div>
+              </div>
+              <div class="device-detail-actions">
+                <span class="status-pill ${deviceStatusPill(device.status)}">${escapeHtml(device.statusLabel)}</span>
+              </div>
+            </div>
+            <div class="device-meta-line">
+              <span>最后心跳：<strong>${escapeHtml(device.lastHeartbeat)}</strong></span>
+              <span>运行时长：<strong>${escapeHtml(device.uptime)}</strong></span>
+              <span>电源：<strong>${escapeHtml(device.power)}</strong></span>
+            </div>
+            ${device.warning ? `<div class="device-warning">${escapeHtml(device.warning)}</div>` : ''}
+            <section class="cpu-panel" aria-label="CPU">
+              <div class="cpu-head">
+                <div>
+                  <h3 class="cpu-title">CPU</h3>
+                  <p class="cpu-sub">${escapeHtml(device.cpu.subtitle)}</p>
+                </div>
+                <div class="cpu-big">${device.cpu.total.toFixed(1)}<small>%</small></div>
+              </div>
+              <div class="core-groups">${coreGroups}</div>
+            </section>
+            <div class="metric-row">
+              ${metric('内存', device.memory)}
+              ${metric('磁盘', device.disk)}
+              ${metric('GPU', device.gpu)}
+            </div>
+            <div class="device-section-head"><h3>设备信息</h3></div>
+            <div class="info-grid">${info}</div>
+            <div class="device-section-head"><h3>服务状态</h3></div>
+            <div class="service-list">${services}</div>
+            <div class="device-section-head"><h3>可用能力</h3><span class="hint">${device.capabilityKeys.length} 项</span></div>
+            <div class="cap-chip-list">${capabilityChips}</div>
+          </article>`;
+      }
+
+      function renderDevicePage() {
+        renderDeviceTabs();
+        renderDeviceDetail();
+      }
+
+      deviceSwitcher.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-device-select]');
+        if (!button) return;
+        selectedDeviceProfileId = button.dataset.deviceSelect;
+        renderDevicePage();
+      });
+
+      const grantRoot = $('#grantRoot');
+      let pendingDeleteGroupId = '';
+
+      function effectLabel(effect) {
+        return effect === 'deny' ? '禁用' : '允许';
+      }
+
+      function effectTone(effect) {
+        return effect === 'deny' ? 'danger' : 'success';
+      }
+
+      function deviceNameById(deviceId) {
+        return deviceProfiles[deviceId]?.name || deviceId;
+      }
+
+      function capabilityLabel(capabilityKey) {
+        return capabilities[capabilityKey]?.name || capabilityKey;
+      }
+
+      function renderGroupListMarkup() {
+        if (!grantGroups.length) {
+          return '<div class="entity-empty">还没有设备组。</div>';
+        }
+        return grantGroups.map((group) => `
+          <button class="group-row ${group.id === selectedGrantGroupId ? 'is-active' : ''}" type="button" data-group-select="${escapeHtml(group.id)}">
+            <span>
+              <span class="group-name">${escapeHtml(group.name)}</span>
+              <span class="group-sub">${group.deviceIds.length} 台设备 · ${group.policies.length} 项能力</span>
+            </span>
+            <span class="hint">查看</span>
+          </button>`).join('');
+      }
+
+      function renderGroupDetailMarkup() {
+        const group = grantGroups.find((item) => item.id === selectedGrantGroupId) || grantGroups[0];
+        if (!group) {
+          return '<div class="entity-empty">选择或新建设备组后，在这里管理成员和能力。</div>';
+        }
+        selectedGrantGroupId = group.id;
+        const availableDevices = Object.values(deviceProfiles).filter((device) => !group.deviceIds.includes(device.id));
+        const availableCapabilities = Object.values(capabilities).filter((cap) => !group.policies.some((policy) => policy.capabilityKey === cap.key));
+        const members = group.deviceIds.length
+          ? group.deviceIds.map((deviceId) => {
+              const device = deviceProfiles[deviceId];
+              return `
+                <div class="entity-row">
+                  <div class="entity-main">
+                    <span class="entity-name">${escapeHtml(deviceNameById(deviceId))}</span>
+                    <span class="entity-meta">${escapeHtml(device?.statusLabel || '设备')}</span>
+                  </div>
+                  <button class="btn btn-quiet btn-sm" type="button" data-remove-group-member="${escapeHtml(deviceId)}">移除</button>
+                </div>`;
+            }).join('')
+          : '<div class="entity-empty">这个组还没有设备。</div>';
+        const policies = group.policies.length
+          ? group.policies.map((policy) => `
+              <div class="entity-row">
+                <div class="entity-main">
+                  <span class="entity-name">${escapeHtml(capabilityLabel(policy.capabilityKey))}</span>
+                  <span class="entity-meta mono">${escapeHtml(policy.capabilityKey)}</span>
+                </div>
+                <span class="status-pill ${effectTone(policy.effect)}">${effectLabel(policy.effect)}</span>
+                <button class="btn btn-quiet btn-sm" type="button" data-remove-group-capability="${escapeHtml(policy.capabilityKey)}">移除</button>
+              </div>`).join('')
+          : '<div class="entity-empty">这个组还没有能力策略。</div>';
+
+        return `
+          <div class="group-head">
+            <div>
+              <h2>${escapeHtml(group.name)}</h2>
+              <p class="grant-note">${escapeHtml(group.description || '没有说明')}</p>
+              <p class="group-head-meta">${group.deviceIds.length} 台设备 · ${group.policies.length} 项能力策略</p>
+            </div>
+            <button class="btn btn-danger btn-sm" type="button" data-delete-group>删除设备组</button>
+          </div>
+
+          <div class="group-section">
+            <div class="group-section-head"><h3>成员</h3><span>${group.deviceIds.length} 台</span></div>
+            <div class="entity-list">${members}</div>
+            <div class="add-controls">
+              <select class="select" id="grantAddMemberSelect" aria-label="选择要加入的设备" ${availableDevices.length ? '' : 'disabled'}>
+                ${availableDevices.length
+                  ? availableDevices.map((device) => `<option value="${escapeHtml(device.id)}">${escapeHtml(device.name)}（${escapeHtml(device.statusLabel)}）</option>`).join('')
+                  : '<option value="">没有可添加的设备</option>'}
+              </select>
+              <button class="btn" id="grantAddMemberButton" type="button" ${availableDevices.length ? '' : 'disabled'}>添加设备</button>
+            </div>
+          </div>
+
+          <div class="group-section">
+            <div class="group-section-head"><h3>能力</h3><span>${group.policies.length} 项</span></div>
+            <div class="entity-list">${policies}</div>
+            <div class="add-controls">
+              <select class="select" id="grantAddCapabilitySelect" aria-label="选择要加入的能力" ${availableCapabilities.length ? '' : 'disabled'}>
+                ${availableCapabilities.length
+                  ? availableCapabilities.map((cap) => `<option value="${escapeHtml(cap.key)}">${escapeHtml(cap.name)}（${escapeHtml(cap.key)}）</option>`).join('')
+                  : '<option value="">没有可添加的能力</option>'}
+              </select>
+              <select class="select tiny-select" id="grantAddCapabilityEffect" aria-label="组能力效果" ${availableCapabilities.length ? '' : 'disabled'}>
+                <option value="allow">允许</option>
+                <option value="deny">禁用</option>
+              </select>
+              <button class="btn" id="grantAddCapabilityButton" type="button" ${availableCapabilities.length ? '' : 'disabled'}>添加能力</button>
+            </div>
+          </div>
+
+          <div class="inline-note">组只决定能不能用。输入限制和结果过滤不在授权页，按设备在 <button class="btn btn-quiet btn-sm" type="button" data-open-limits>能力限制</button> 里设置。</div>`;
+      }
+
+      function computeDeviceEffective(deviceId) {
+        const rows = new Map();
+        const add = (capabilityKey, effect, source) => {
+          const row = rows.get(capabilityKey) || { allow: [], deny: [] };
+          if (effect === 'deny') row.deny.push(source);
+          else row.allow.push(source);
+          rows.set(capabilityKey, row);
+        };
+        grantGroups.filter((group) => group.deviceIds.includes(deviceId)).forEach((group) => {
+          group.policies.forEach((policy) => add(policy.capabilityKey, policy.effect, `设备组 ${group.name}`));
+        });
+        (grantDevicePolicies[deviceId] || []).forEach((policy) => add(policy.capabilityKey, policy.effect, '设备级'));
+        return Object.keys(capabilities).map((capabilityKey) => {
+          const row = rows.get(capabilityKey);
+          if (!row) return null;
+          return {
+            capabilityKey,
+            allowed: row.deny.length === 0 && row.allow.length > 0,
+            allow: row.allow,
+            deny: row.deny
+          };
+        }).filter(Boolean);
+      }
+
+      function renderDeviceGrantMarkup() {
+        const device = deviceProfiles[selectedGrantDeviceId] || Object.values(deviceProfiles)[0];
+        if (!device) return '';
+        selectedGrantDeviceId = device.id;
+        const overrides = grantDevicePolicies[device.id] || [];
+        const availableCapabilities = Object.values(capabilities).filter((cap) => !overrides.some((policy) => policy.capabilityKey === cap.key));
+        const effective = computeDeviceEffective(device.id);
+        const overrideRows = overrides.length
+          ? overrides.map((policy) => `
+              <div class="entity-row">
+                <div class="entity-main">
+                  <span class="entity-name">${escapeHtml(capabilityLabel(policy.capabilityKey))}</span>
+                  <span class="entity-meta mono">${escapeHtml(policy.capabilityKey)}</span>
+                </div>
+                <span class="status-pill ${effectTone(policy.effect)}">${policy.effect === 'deny' ? '设备禁用' : '设备允许'}</span>
+                <button class="btn btn-quiet btn-sm" type="button" data-remove-device-capability="${escapeHtml(policy.capabilityKey)}">移除</button>
+              </div>`).join('')
+          : '<div class="entity-empty">这台设备没有设备级覆盖。</div>';
+        const effectiveRows = effective.length
+          ? effective.map((row) => {
+              const sources = [
+                ...row.allow.map((source) => `${source} 允许`),
+                ...row.deny.map((source) => `${source} 禁用`)
+              ].join('；');
+              return `
+                <div class="entity-row">
+                  <div class="entity-main">
+                    <span class="entity-name">${escapeHtml(capabilityLabel(row.capabilityKey))}</span>
+                    <span class="entity-meta mono">${escapeHtml(row.capabilityKey)}</span>
+                  </div>
+                  <span class="status-pill ${row.allowed ? 'success' : 'danger'}">${row.allowed ? '生效' : '禁用'}</span>
+                  <span class="entity-meta">${escapeHtml(sources)}</span>
+                </div>`;
+            }).join('')
+          : '<div class="entity-empty">这台设备当前没有生效能力。</div>';
+
+        return `
+          <div class="section-head">
+            <div>
+              <h2>设备级覆盖</h2>
+              <p>只对单台设备生效；设备允许不能覆盖组禁用。</p>
+            </div>
+          </div>
+          <label class="select-label">
+            设备
+            <select class="select" id="grantDeviceSelect" aria-label="选择设备">
+              ${Object.values(deviceProfiles).map((item) => `<option value="${escapeHtml(item.id)}" ${item.id === device.id ? 'selected' : ''}>${escapeHtml(item.name)}（${escapeHtml(item.statusLabel)}）</option>`).join('')}
+            </select>
+          </label>
+
+          <div class="group-section">
+            <div class="group-section-head"><h3>设备级能力</h3><span>${overrides.length} 项</span></div>
+            <div class="entity-list">${overrideRows}</div>
+            ${availableCapabilities.length ? `
+              <div class="add-controls">
+                <select class="select" id="grantDeviceCapabilitySelect" aria-label="选择要覆盖的能力">
+                  ${availableCapabilities.map((cap) => `<option value="${escapeHtml(cap.key)}">${escapeHtml(cap.name)}（${escapeHtml(cap.key)}）</option>`).join('')}
+                </select>
+                <select class="select tiny-select" id="grantDeviceCapabilityEffect" aria-label="设备级覆盖效果">
+                  <option value="allow">允许</option>
+                  <option value="deny">禁用</option>
+                </select>
+                <button class="btn" id="grantAddDeviceCapabilityButton" type="button">添加能力</button>
+              </div>` : '<p class="hint" style="margin-top: 9px">所有能力都已经在设备级覆盖里。</p>'}
+          </div>
+
+          <div class="group-section">
+            <div class="group-section-head"><h3>当前生效能力</h3><span>${effective.length} 项</span></div>
+            <div class="entity-list">${effectiveRows}</div>
+          </div>
+
+          <div class="grant-actions">
+            <span class="hint">输入限制和结果过滤不属于授权页。</span>
+            <button class="btn btn-quiet" type="button" data-open-limits data-limit-device="${escapeHtml(device.id)}">去设置 ${escapeHtml(device.name)} 的能力限制</button>
+          </div>`;
+      }
+
+      function renderGrantsPage() {
+        grantRoot.innerHTML = `
+          <div class="grant-layout">
+            <section class="grant-card card">
+              <div class="card-title-row">
+                <h2>设备组</h2>
+                <button class="btn btn-sm" id="newGroupButton" type="button">新建设备组</button>
+              </div>
+              <div class="group-list" id="groupList">${renderGroupListMarkup()}</div>
+            </section>
+            <section class="grant-card card" id="groupDetail">${renderGroupDetailMarkup()}</section>
+          </div>
+          <section class="device-grant card" id="deviceGrant">${renderDeviceGrantMarkup()}</section>`;
+      }
+
+      function grantAudit(title, target, description) {
+        addAuditRow({
+          category: 'authorization',
+          status: '已更新',
+          tone: 'neutral',
+          title,
+          target,
+          description
+        });
+      }
+
+      grantRoot.addEventListener('click', (event) => {
+        const groupButton = event.target.closest('[data-group-select]');
+        if (groupButton) {
+          selectedGrantGroupId = groupButton.dataset.groupSelect;
+          renderGrantsPage();
+          return;
+        }
+
+        if (event.target.closest('#newGroupButton')) {
+          $('#newGroupName').value = '';
+          $('#newGroupDescription').value = '';
+          $('#newGroupError').hidden = true;
+          openModal('newGroupModal');
+          return;
+        }
+
+        if (event.target.closest('[data-delete-group]')) {
+          const group = grantGroups.find((item) => item.id === selectedGrantGroupId);
+          if (!group) return;
+          pendingDeleteGroupId = group.id;
+          $('#deleteGroupName').textContent = group.name;
+          openModal('deleteGroupModal');
+          return;
+        }
+
+        const memberButton = event.target.closest('#grantAddMemberButton');
+        if (memberButton) {
+          const select = $('#grantAddMemberSelect');
+          const deviceId = select?.value;
+          const group = grantGroups.find((item) => item.id === selectedGrantGroupId);
+          if (!group || !deviceId) return;
+          group.deviceIds.push(deviceId);
+          renderGrantsPage();
+          grantAudit('设备组增加成员', group.name, `加入 ${deviceNameById(deviceId)}`);
+          showToast(`已将 ${deviceNameById(deviceId)} 加入 ${group.name}`);
+          return;
+        }
+
+        const removeMemberButton = event.target.closest('[data-remove-group-member]');
+        if (removeMemberButton) {
+          const group = grantGroups.find((item) => item.id === selectedGrantGroupId);
+          if (!group) return;
+          const deviceId = removeMemberButton.dataset.removeGroupMember;
+          group.deviceIds = group.deviceIds.filter((item) => item !== deviceId);
+          renderGrantsPage();
+          grantAudit('设备组移除成员', group.name, `移除 ${deviceNameById(deviceId)}`);
+          showToast(`已将 ${deviceNameById(deviceId)} 移出 ${group.name}`);
+          return;
+        }
+
+        const addCapabilityButton = event.target.closest('#grantAddCapabilityButton');
+        if (addCapabilityButton) {
+          const group = grantGroups.find((item) => item.id === selectedGrantGroupId);
+          const capabilityKey = $('#grantAddCapabilitySelect')?.value;
+          const effect = $('#grantAddCapabilityEffect')?.value || 'allow';
+          if (!group || !capabilityKey) return;
+          group.policies.push({ capabilityKey, effect });
+          renderGrantsPage();
+          grantAudit('设备组添加能力', group.name, `${effectLabel(effect)} ${capabilityKey}`);
+          showToast(`已为 ${group.name} ${effectLabel(effect)} ${capabilityLabel(capabilityKey)}`);
+          return;
+        }
+
+        const removeGroupCapabilityButton = event.target.closest('[data-remove-group-capability]');
+        if (removeGroupCapabilityButton) {
+          const group = grantGroups.find((item) => item.id === selectedGrantGroupId);
+          if (!group) return;
+          const capabilityKey = removeGroupCapabilityButton.dataset.removeGroupCapability;
+          group.policies = group.policies.filter((policy) => policy.capabilityKey !== capabilityKey);
+          renderGrantsPage();
+          grantAudit('设备组移除能力', group.name, `移除 ${capabilityKey}`);
+          showToast(`已从 ${group.name} 移除 ${capabilityLabel(capabilityKey)}`);
+          return;
+        }
+
+        const addDeviceCapabilityButton = event.target.closest('#grantAddDeviceCapabilityButton');
+        if (addDeviceCapabilityButton) {
+          const capabilityKey = $('#grantDeviceCapabilitySelect')?.value;
+          const effect = $('#grantDeviceCapabilityEffect')?.value || 'allow';
+          if (!capabilityKey) return;
+          const overrides = grantDevicePolicies[selectedGrantDeviceId] || [];
+          overrides.push({ capabilityKey, effect });
+          grantDevicePolicies[selectedGrantDeviceId] = overrides;
+          renderGrantsPage();
+          grantAudit('设备级添加能力', deviceNameById(selectedGrantDeviceId), `${effectLabel(effect)} ${capabilityKey}`);
+          showToast(`已为 ${deviceNameById(selectedGrantDeviceId)} ${effectLabel(effect)} ${capabilityLabel(capabilityKey)}`);
+          return;
+        }
+
+        const removeDeviceCapabilityButton = event.target.closest('[data-remove-device-capability]');
+        if (removeDeviceCapabilityButton) {
+          const capabilityKey = removeDeviceCapabilityButton.dataset.removeDeviceCapability;
+          const overrides = grantDevicePolicies[selectedGrantDeviceId] || [];
+          grantDevicePolicies[selectedGrantDeviceId] = overrides.filter((policy) => policy.capabilityKey !== capabilityKey);
+          renderGrantsPage();
+          grantAudit('设备级移除能力', deviceNameById(selectedGrantDeviceId), `移除 ${capabilityKey}`);
+          showToast(`已从 ${deviceNameById(selectedGrantDeviceId)} 移除 ${capabilityLabel(capabilityKey)}`);
+        }
+      });
+
+      grantRoot.addEventListener('change', (event) => {
+        if (event.target.id === 'grantDeviceSelect') {
+          selectedGrantDeviceId = event.target.value;
+          renderGrantsPage();
+        }
+      });
+
+      function openModal(id) {
+        const modal = document.getElementById(id);
+        if (!modal) return;
+        modal.hidden = false;
+        document.body.classList.add('modal-open');
+        const focusable = modal.querySelector('input, select, button');
+        if (focusable) focusable.focus({ preventScroll: true });
+      }
+
+      function closeModal(modal) {
+        if (!modal) return;
+        modal.hidden = true;
+        if (!$$('.modal-layer').some((layer) => !layer.hidden)) {
+          document.body.classList.remove('modal-open');
+        }
+      }
+
+      $$('.modal-layer').forEach((layer) => {
+        layer.addEventListener('click', (event) => {
+          if (event.target.closest('[data-close-modal]')) closeModal(layer);
+        });
+      });
+
+      window.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+          $$('.modal-layer').forEach((layer) => {
+            if (!layer.hidden) closeModal(layer);
+          });
+        }
+      });
+
+      $('#updateCapabilityBtn').addEventListener('click', () => {
+        const cap = capabilities[currentCapabilityKey];
+        if (!cap) return;
+        editingCapabilityKey = currentCapabilityKey;
+        $('#updateModalTitle').textContent = `更新 ${cap.name}`;
+        $('#updateCurrentVersion').textContent = cap.version;
+        $('#updateVersionInput').value = nextPatch(cap.version);
+        $('#updateVersionError').hidden = true;
+        $('#confirmUpdate').disabled = false;
+        openModal('updateModal');
+        validateUpdateVersion();
+      });
+
+      function validateUpdateVersion() {
+        const cap = capabilities[editingCapabilityKey];
+        const input = $('#updateVersionInput');
+        const error = $('#updateVersionError');
+        const submit = $('#confirmUpdate');
+        if (!cap) return;
+        const value = input.value.trim();
+        error.hidden = true;
+        submit.disabled = false;
+        if (!semver(value)) {
+          error.textContent = '版本号格式应为 X.Y.Z，例如 1.2.3。';
+          error.hidden = false;
+          submit.disabled = true;
+          return;
+        }
+        if (compareSemver(value, cap.version) <= 0) {
+          error.textContent = `新版本号必须大于当前版本 ${cap.version}。`;
+          error.hidden = false;
+          submit.disabled = true;
+        }
+      }
+
+      $('#updateVersionInput').addEventListener('input', validateUpdateVersion);
+
+      $('#confirmUpdate').addEventListener('click', () => {
+        const cap = capabilities[editingCapabilityKey];
+        if (!cap) return;
+        validateUpdateVersion();
+        if ($('#confirmUpdate').disabled) return;
+        const oldVersion = cap.version;
+        const nextVersion = $('#updateVersionInput').value.trim();
+        cap.version = nextVersion;
+        if (!cap.versions.includes(nextVersion)) cap.versions.unshift(nextVersion);
+        closeModal($('#updateModal'));
+        renderCapability(cap.key);
+        addAuditRow({
+          category: 'capability',
+          status: '已发布',
+          tone: 'info',
+          title: cap.name,
+          target: cap.key,
+          description: `${oldVersion} → ${nextVersion}`
+        });
+        showToast(`${cap.name} 已更新到 ${nextVersion}`);
+      });
+
+      $('#newCapabilityBtn').addEventListener('click', () => {
+        $('#newCapKey').value = '';
+        $('#newCapName').value = '';
+        $('#newCapSummary').value = '';
+        $('#newCapKeyError').hidden = true;
+        openModal('newCapabilityModal');
+      });
+
+      $('#newCapabilityForm').addEventListener('submit', (event) => {
+        event.preventDefault();
+        const key = $('#newCapKey').value.trim();
+        const name = $('#newCapName').value.trim();
+        const summary = $('#newCapSummary').value.trim();
+        const error = $('#newCapKeyError');
+        error.hidden = true;
+        if (!/^[a-z][a-z0-9_.-]*$/.test(key)) {
+          error.textContent = '能力 key 需以小写字母开头，只能包含小写字母、数字、点、下划线和短横线。';
+          error.hidden = false;
+          return;
+        }
+        if (capabilities[key]) {
+          error.textContent = '这个能力 key 已经存在；升级已有能力请使用“更新能力”。';
+          error.hidden = false;
+          return;
+        }
+        if (!name) {
+          error.textContent = '请填写能力名称。';
+          error.hidden = false;
+          return;
+        }
+        capabilities[key] = {
+          key,
+          name,
+          summary: summary || '还没有说明。',
+          version: '1.0.0',
+          versions: ['1.0.0'],
+          kind: '只读',
+          requires: '无需 sudo',
+          packageFiles: ['manifest.json'],
+          inputs: [],
+          outputs: []
+        };
+        closeModal($('#newCapabilityModal'));
+        currentCapabilityKey = key;
+        renderCapList();
+        renderCapability(key);
+        refreshLimitCapabilityOptions();
+        addAuditRow({
+          category: 'capability',
+          status: '已发布',
+          tone: 'info',
+          title: name,
+          target: key,
+          description: '创建能力 · 初始版本 1.0.0'
+        });
+        showToast(`已创建能力 ${name}`);
+      });
+
+      /* 能力限制 */
+      const limitDevice = $('#limitDevice');
+      const limitCapability = $('#limitCapability');
+      const limitsEditor = $('#limitsEditor');
+      const limitSaveState = $('#limitSaveState');
+      const saveLimitsButton = $('#saveLimits');
+      const resetLimitsButton = $('#resetLimits');
+
+      function refreshLimitCapabilityOptions() {
+        const current = limitCapability.value;
+        limitCapability.innerHTML = Object.values(capabilities).map((cap) => (
+          `<option value="${escapeHtml(cap.key)}">${escapeHtml(cap.name)}</option>`
+        )).join('');
+        if (current && capabilities[current]) limitCapability.value = current;
+        else limitCapability.value = currentCapabilityKey;
+      }
+
+      function cloneLimitState(state) {
+        return {
+          inputs: Object.fromEntries(Object.entries(state.inputs).map(([key, set]) => [key, new Set(set)])),
+          outputs: Object.fromEntries(Object.entries(state.outputs).map(([key, set]) => [key, new Set(set)]))
+        };
+      }
+
+      function createDefaultLimitState(cap) {
+        return {
+          inputs: Object.fromEntries((cap.inputs || []).filter((field) => field.candidates && field.candidates.length).map((field) => [field.key, new Set(field.blocked || [])])),
+          outputs: Object.fromEntries((cap.outputs || []).filter((field) => field.filterable).map((field) => [field.key, new Set(field.blocked || [])]))
+        };
+      }
+
+      function limitStateKey() {
+        return `${limitDevice.value}|${limitCapability.value}`;
+      }
+
+      function loadLimitDraft() {
+        const cap = capabilities[limitCapability.value];
+        if (!cap) return;
+        const key = limitStateKey();
+        const saved = limitSaved.get(key) || createDefaultLimitState(cap);
+        limitSaved.set(key, saved);
+        limitDraft = cloneLimitState(saved);
+        limitDraftKey = key;
+        limitDirty = false;
+      }
+
+      function renderLimitFields(fields, side) {
+        if (!fields.length) {
+          return '<div class="limit-empty">这个能力还没有字段。</div>';
+        }
+        return fields.map((field) => {
+          const actionable = side === 'input'
+            ? Boolean(field.candidates && field.candidates.length)
+            : Boolean(field.filterable);
+          const label = actionable
+            ? (side === 'input' ? '可限制' : '可过滤')
+            : '不适用';
+          const sideKey = side === 'input' ? 'inputs' : 'outputs';
+          const blocked = actionable ? limitDraft[sideKey][field.key] : null;
+          let body = `<div class="limit-inert">${side === 'input' ? '此字段不参与输入限制' : '此字段不参与结果过滤'}</div>`;
+          if (actionable) {
+            const candidates = field.candidates || [];
+            body = `
+              <div class="limit-onoff">
+                ${candidates.map((candidate) => {
+                  const checked = blocked && blocked.has(candidate);
+                  return `<label class="limit-chip ${checked ? 'is-blocked' : ''}">
+                    <input type="checkbox" data-limit-side="${side}" data-limit-field="${escapeHtml(field.key)}" data-limit-value="${escapeHtml(candidate)}" ${checked ? 'checked' : ''}>
+                    <span>${escapeHtml(candidate)}</span>
+                  </label>`;
+                }).join('')}
+              </div>
+              <p class="limit-help">${side === 'input' ? '勾选的值不允许 DSH 使用。' : '勾选的值不返回给 DSH。'}</p>`;
+          }
+          return `
+            <div class="limit-field">
+              <div class="limit-field-head">
+                <span class="limit-field-name">${escapeHtml(field.label)}</span>
+                <span class="limit-field-key">${escapeHtml(field.key)}</span>
+                <span class="field-type type-chip ${typeClass(field.type)}">${escapeHtml(field.type)}</span>
+                <span class="limit-status">${label}</span>
+              </div>
+              <div class="limit-body">${body}</div>
+            </div>`;
+        }).join('');
+      }
+
+      function updateLimitSavebar() {
+        limitSaveState.textContent = limitDirty ? '有修改未保存' : '已保存';
+        limitSaveState.classList.toggle('is-dirty', limitDirty);
+        saveLimitsButton.disabled = !limitDirty;
+        resetLimitsButton.disabled = !limitDirty;
+        $('#limitScopeLabel').textContent = limitDevice.value;
+      }
+
+      function renderLimitsPage() {
+        const key = limitCapability.value;
+        const cap = capabilities[key];
+        if (!cap) return;
+        if (!limitDraft || limitDraftKey !== limitStateKey()) loadLimitDraft();
+
+        const inputActionable = cap.inputs.filter((field) => field.candidates && field.candidates.length).length;
+        const outputActionable = cap.outputs.filter((field) => field.filterable).length;
+        $('#limitVersionLabel').textContent = `${cap.name} @${cap.version}`;
+        limitsEditor.innerHTML = `
+          <section class="limit-section card">
+            <div class="limit-head">
+              <div>
+                <h2>输入字段</h2>
+                <p>全部 ${cap.inputs.length} 个输入字段；${inputActionable} 个单选、多选字段可设置限制。</p>
+              </div>
+              <span class="status-pill success">输入限制</span>
+            </div>
+            ${renderLimitFields(cap.inputs, 'input')}
+          </section>
+          <section class="limit-section card">
+            <div class="limit-head">
+              <div>
+                <h2>返回字段</h2>
+                <p>全部 ${cap.outputs.length} 个返回字段；${outputActionable} 个带候选值的字段可设置过滤，候选值来自最近一次查询。</p>
+              </div>
+              <span class="status-pill info">结果过滤</span>
+            </div>
+            ${renderLimitFields(cap.outputs, 'output')}
+          </section>`;
+        updateLimitSavebar();
+      }
+
+      limitsEditor.addEventListener('change', (event) => {
+        const input = event.target.closest('input[data-limit-side]');
+        if (!input || !limitDraft) return;
+        const side = input.dataset.limitSide;
+        const field = input.dataset.limitField;
+        const value = input.dataset.limitValue;
+        const sideKey = side === 'input' ? 'inputs' : 'outputs';
+        const set = limitDraft[sideKey][field];
+        if (!set) return;
+        if (input.checked) set.add(value);
+        else set.delete(value);
+        const chip = input.closest('.limit-chip');
+        if (chip) chip.classList.toggle('is-blocked', input.checked);
+        limitDirty = true;
+        updateLimitSavebar();
+      });
+
+      limitDevice.addEventListener('change', () => {
+        if (limitDirty) showToast('切换设备，未保存的修改已丢弃');
+        loadLimitDraft();
+        renderLimitsPage();
+      });
+
+      limitCapability.addEventListener('change', () => {
+        if (limitDirty) showToast('切换能力，未保存的修改已丢弃');
+        loadLimitDraft();
+        renderLimitsPage();
+      });
+
+      saveLimitsButton.addEventListener('click', () => {
+        if (!limitDraft) return;
+        limitSaved.set(limitStateKey(), cloneLimitState(limitDraft));
+        limitDirty = false;
+        updateLimitSavebar();
+        showToast(`已保存 ${limitDevice.value} 的能力限制`);
+      });
+
+      resetLimitsButton.addEventListener('click', () => {
+        loadLimitDraft();
+        renderLimitsPage();
+        showToast('已恢复为上次保存的设置');
+      });
+
+      function openLimits(device, capabilityKey) {
+        if (device && ['host-a', 'host-b'].includes(device)) limitDevice.value = device;
+        refreshLimitCapabilityOptions();
+        if (capabilityKey && capabilities[capabilityKey]) limitCapability.value = capabilityKey;
+        if (limitDirty) showToast('切换页面，未保存的修改已丢弃');
+        loadLimitDraft();
+        switchView('limits');
+      }
+
+      document.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-open-limits]');
+        if (!button) return;
+        const device = button.dataset.limitDevice || 'host-a';
+        const capabilityKey = button.dataset.limitCapability || currentCapabilityKey;
+        openLimits(device, capabilityKey);
+      });
+
+      /* 其他页面入口 */
+      $$('[data-view-link]').forEach((button) => {
+        button.addEventListener('click', () => switchView(button.dataset.viewLink));
+      });
+
+      $$('[data-toast]').forEach((button) => {
+        button.addEventListener('click', () => showToast(button.dataset.toast));
+      });
+
+      $('#tokenForm').addEventListener('submit', (event) => {
+        event.preventDefault();
+        const name = $('#tokenName').value.trim();
+        if (!name) return;
+        showToast(`已创建令牌 ${name}`);
+        $('#tokenName').value = '';
+      });
+
+      $('#newGroupForm').addEventListener('submit', (event) => {
+        event.preventDefault();
+        const name = $('#newGroupName').value.trim();
+        const description = $('#newGroupDescription').value.trim();
+        const error = $('#newGroupError');
+        error.hidden = true;
+        if (!name) {
+          error.textContent = '请填写设备组名称。';
+          error.hidden = false;
+          return;
+        }
+        if (grantGroups.some((group) => group.name.toLowerCase() === name.toLowerCase())) {
+          error.textContent = '已经有一个同名设备组。';
+          error.hidden = false;
+          return;
+        }
+        const group = {
+          id: `group-${Date.now()}`,
+          name,
+          description,
+          deviceIds: [],
+          policies: []
+        };
+        grantGroups.push(group);
+        selectedGrantGroupId = group.id;
+        closeModal($('#newGroupModal'));
+        renderGrantsPage();
+        grantAudit('新建设备组', group.name, description || '没有说明');
+        showToast(`已创建 ${group.name}`);
+      });
+
+      $('#confirmDeleteGroup').addEventListener('click', () => {
+        const index = grantGroups.findIndex((group) => group.id === pendingDeleteGroupId);
+        if (index < 0) return;
+        const [removed] = grantGroups.splice(index, 1);
+        if (selectedGrantGroupId === removed.id) {
+          selectedGrantGroupId = grantGroups[0]?.id || '';
+        }
+        pendingDeleteGroupId = '';
+        closeModal($('#deleteGroupModal'));
+        renderGrantsPage();
+        grantAudit('删除设备组', removed.name, '移除组成员关系与组能力策略');
+        showToast(`已删除 ${removed.name}`);
+      });
+
+      /* 初始状态 */
+      refreshLimitCapabilityOptions();
+      limitDevice.value = 'host-a';
+      limitCapability.value = 'device.inspect';
+      renderCapability('device.inspect');
+      renderCapList();
+      renderDevicePage();
+      renderGrantsPage();
+      loadLimitDraft();
+      updatePendingUi();
+      updateAuditCounts();
+
+      const params = new URLSearchParams(window.location.search);
+      const requestedView = params.get('view');
+      const requestedTab = params.get('tab');
+      const requestedCats = params.get('cats');
+      if (requestedCats) {
+        const cats = new Set(requestedCats.split(',').map((item) => item.trim()).filter(Boolean));
+        $$('.filter-chip', auditCategories).forEach((chip) => {
+          chip.setAttribute('aria-pressed', String(cats.has(chip.dataset.category)));
+        });
+      }
+      applyAuditFilters();
+      switchView(['approval', 'devices', 'capabilities', 'grants', 'limits', 'resources', 'tokens'].includes(requestedView) ? requestedView : 'approval', {
+        approvalTab: requestedTab === 'audit' ? 'audit' : 'pending',
+        scroll: false
+      });
+    })();
+  </script>
+</body>
+</html>

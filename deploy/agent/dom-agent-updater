@@ -1,0 +1,2 @@
+#!/bin/sh
+exec /opt/dom-agent/venv/bin/python -m dom_agent.updater "$@"

@@ -1,0 +1,12 @@
+FROM docker.io/library/eclipse-temurin:27-jdk AS build
+WORKDIR /src
+COPY server/ ./
+RUN chmod +x mvnw && ./mvnw -q -B -DskipTests -Dmaven.repo.local=/tmp/m2 package
+
+FROM docker.io/library/eclipse-temurin:27-jre
+RUN mkdir -p /var/lib/dom && chown 10001:10001 /var/lib/dom
+WORKDIR /app
+COPY --from=build /src/target/dom-server-0.0.1-SNAPSHOT.jar /app/app.jar
+USER 10001:10001
+EXPOSE 8080
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]

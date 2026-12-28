@@ -1,0 +1,37 @@
+node_modules/
+target/
+__pycache__/
+*.pyc
+*.egg-info/
+.env
+.dist/
+.agent/
+.tools/
+.venv/
+web/dist/
+build/
+data/
+deploy/secrets/
+backups/
+client/**/bin/
+client/**/obj/
+
+out/*.receipt.json
+out/dom-deploy/
+out/dom-deploy.tar.gz
+out/dom-agent-deploy/
+out/dom-agent-deploy.tar.gz
+out/dom-install-*/
+out/dom-install-*.tar.gz
+out/dom-agent-update-*.tar.gz
+
+# M5 local deliverables (private capability packages and debug APK)
+out/m5-capabilities/
+out/m5-capabilities-*.zip
+out/dom-client-m5-debug.apk
+
+# Android/Gradle local outputs
+client/android-lib/.gradle/
+client/android-lib/local.properties
+client/android-lib/**/build/
+client/**/*.apk

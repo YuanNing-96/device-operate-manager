@@ -1,0 +1,46 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:DomClient.ViewModels"
+             xmlns:views="using:DomClient.Views"
+             mc:Ignorable="d" d:DesignWidth="420" d:DesignHeight="860"
+             x:Class="DomClient.Views.MainView"
+             x:DataType="vm:MainViewModel"
+             Background="#f3f5f8">
+    <Grid>
+        <views:LoginView IsVisible="{Binding ShowLogin}" />
+
+        <Grid IsVisible="{Binding ShowMain}"
+              RowDefinitions="Auto,*"
+              Margin="20,18,20,0">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <StackPanel Spacing="2">
+                    <TextBlock Text="DOM"
+                               FontSize="26"
+                               FontWeight="Bold" />
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="当前用户" Classes="muted" />
+                        <TextBlock Text="{Binding CurrentUser}" FontWeight="SemiBold" />
+                    </StackPanel>
+                </StackPanel>
+                <Button Grid.Column="1"
+                        Content="退出"
+                        Command="{Binding LogoutCommand}"
+                        IsEnabled="{Binding !IsBusy}"
+                        VerticalAlignment="Center" />
+            </Grid>
+
+            <TabControl Grid.Row="1"
+                        SelectedIndex="{Binding SelectedTab}"
+                        Margin="0,12,0,0">
+                <TabItem Header="待审批">
+                    <views:ApprovalsView DataContext="{Binding Approvals}" />
+                </TabItem>
+                <TabItem Header="通知设置">
+                    <views:SettingsView DataContext="{Binding Settings}" />
+                </TabItem>
+            </TabControl>
+        </Grid>
+    </Grid>
+</UserControl>

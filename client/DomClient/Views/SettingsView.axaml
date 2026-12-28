@@ -1,0 +1,68 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:DomClient.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="420" d:DesignHeight="760"
+             x:Class="DomClient.Views.SettingsView"
+             x:DataType="vm:SettingsViewModel">
+    <ScrollViewer>
+        <StackPanel Margin="0,10,0,0" Spacing="12">
+            <StackPanel Spacing="4">
+                <TextBlock Text="通知设置"
+                           FontSize="20"
+                           FontWeight="SemiBold" />
+                <TextBlock Text="手机通过 ntfy 接收待审批提醒；地址和 token 只保存在本机。"
+                           Classes="muted"
+                           TextWrapping="Wrap" />
+            </StackPanel>
+
+            <Border Classes="card"
+                    IsVisible="{Binding !SupportsNtfy}">
+                <TextBlock Text="当前客户端不支持后台通知。请在 Android 客户端配置 ntfy。"
+                           Classes="muted"
+                           TextWrapping="Wrap" />
+            </Border>
+
+            <Border Classes="card"
+                    IsVisible="{Binding SupportsNtfy}">
+                <StackPanel Spacing="12">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="ntfy 地址" FontWeight="SemiBold" />
+                        <TextBox Text="{Binding NtfyUrl}"
+                                 PlaceholderText="https://example.com/ntfy" />
+                    </StackPanel>
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="主题" FontWeight="SemiBold" />
+                        <TextBox Text="{Binding NtfyTopic}"
+                                 PlaceholderText="dom-approvals" />
+                    </StackPanel>
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="只读 token" FontWeight="SemiBold" />
+                        <TextBox Text="{Binding NtfyToken}"
+                                 PasswordChar="●"
+                                 PlaceholderText="ntfy 只读访问 token" />
+                        <TextBlock Text="请填写 ntfy 的只读 token；不要使用发布 token。"
+                                   Classes="muted"
+                                   FontSize="12"
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding StatusMessage}"
+                               FontWeight="SemiBold" />
+                    <TextBlock Classes="error"
+                               Text="{Binding ErrorMessage}"
+                               IsVisible="{Binding HasError}" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Classes="accent"
+                                Content="开启通知"
+                                Command="{Binding EnableNotificationsCommand}"
+                                IsEnabled="{Binding !NotificationsEnabled}" />
+                        <Button Content="关闭通知"
+                                Command="{Binding DisableNotificationsCommand}"
+                                IsEnabled="{Binding NotificationsEnabled}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

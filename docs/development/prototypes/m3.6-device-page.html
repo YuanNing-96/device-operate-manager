@@ -1,0 +1,675 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>设备 · DOM</title>
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --ink: #17202b;
+      --muted: #5d6b7a;
+      --border: #dfe5ec;
+      --border-strong: #c8d2de;
+      --accent: #0d6b62;
+      --accent-dark: #09524b;
+      --accent-soft: #e3f2ef;
+      --danger: #b42318;
+      --danger-soft: #fdeceb;
+      --warn: #9a6700;
+      --warn-soft: #fff4d6;
+      --ok: #166534;
+      --ok-soft: #e6f6ea;
+      --navy: #121c26;
+      --shadow: 0 8px 24px rgba(19, 35, 51, 0.08);
+      font-family: Inter, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { min-height: 100%; margin: 0; }
+
+    body {
+      min-width: 320px;
+      background:
+        radial-gradient(circle at 8% 0%, #e7f2f0 0, transparent 32%),
+        var(--bg);
+    }
+
+    button { font: inherit; cursor: pointer; }
+    h2, h3, p { margin-top: 0; }
+    h2 { margin-bottom: 0.35rem; font-size: 1.35rem; }
+    h3 { margin-bottom: 0.25rem; font-size: 1.05rem; }
+    p { line-height: 1.55; }
+    .muted { color: var(--muted); }
+
+    .app-shell { min-height: 100vh; }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.9rem clamp(1rem, 3vw, 2.4rem);
+      color: #fff;
+      background: var(--navy);
+    }
+
+    .brand { display: flex; align-items: center; gap: 0.7rem; }
+
+    .brand-mark {
+      display: grid;
+      width: 38px;
+      height: 38px;
+      place-items: center;
+      border-radius: 10px;
+      color: #d6f4ee;
+      background: #0d6b62;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+
+    .brand strong, .brand small { display: block; }
+    .brand small {
+      margin-top: 0.1rem;
+      color: #9fb0c1;
+      font-size: 0.72rem;
+      letter-spacing: 0.04em;
+    }
+
+    .topbar-right { display: flex; align-items: center; gap: 0.6rem; }
+    .user-name { color: #c9d6e2; font-size: 0.82rem; }
+
+    .content {
+      width: min(1180px, 100%);
+      margin: 0 auto;
+      padding: 1.4rem clamp(1rem, 3vw, 2.4rem) 2.5rem;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 0.25rem;
+      margin-bottom: 1.2rem;
+      padding-bottom: 0.4rem;
+      overflow-x: auto;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tab {
+      border: 0;
+      border-radius: 8px 8px 0 0;
+      padding: 0.55rem 0.85rem;
+      color: var(--muted);
+      background: transparent;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .tab.active {
+      color: var(--accent-dark);
+      background: var(--accent-soft);
+    }
+
+    .panel-heading {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+    .panel-heading p { margin-bottom: 0; font-size: 0.9rem; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.2rem 0.5rem;
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      color: var(--muted);
+      background: var(--surface-soft);
+      font-size: 0.75rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .device-card {
+      padding: 1.25rem;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+
+    .device-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .device-identity { display: flex; align-items: flex-start; gap: 0.65rem; }
+    .status-dot {
+      display: inline-block;
+      flex: 0 0 auto;
+      width: 10px;
+      height: 10px;
+      margin-top: 0.4rem;
+      border-radius: 50%;
+      background: #a0aab5;
+      box-shadow: 0 0 0 4px rgba(160, 170, 181, 0.16);
+    }
+    .status-dot.online { background: var(--ok); box-shadow: 0 0 0 4px rgba(26, 154, 86, 0.14); }
+    .status-dot.warning { background: #d97706; box-shadow: 0 0 0 4px rgba(217, 119, 6, 0.14); }
+    .status-dot.offline { background: #98a3ae; box-shadow: 0 0 0 4px rgba(152, 163, 174, 0.14); }
+
+    .device-name { margin: 0; font-size: 1.25rem; letter-spacing: -0.01em; }
+    .device-sub { margin: 0.15rem 0 0; color: var(--muted); font-size: 0.84rem; }
+    .device-actions { display: flex; align-items: center; gap: 0.55rem; }
+
+    .device-status {
+      padding: 0.25rem 0.7rem;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .device-status.online { color: var(--ok); background: var(--ok-soft); border-color: #b9e3c4; }
+    .device-status.warning { color: var(--warn); background: var(--warn-soft); border-color: #f0dcab; }
+    .device-status.offline { color: #566575; background: #eef1f4; border-color: #d9e1e9; }
+
+    .btn {
+      padding: 0.42rem 0.7rem;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      color: var(--ink);
+      background: #fff;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent-dark); }
+
+    .meta-line {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem 1.25rem;
+      margin-top: 0.75rem;
+      padding: 0.72rem 0;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+    .meta-line strong { color: var(--ink); font-weight: 650; }
+
+    .alert-banner {
+      display: flex;
+      gap: 0.55rem;
+      margin: 0.8rem 0 0.2rem;
+      padding: 0.62rem 0.75rem;
+      border: 1px solid #f0dcab;
+      border-radius: 10px;
+      color: var(--warn);
+      background: var(--warn-soft);
+      font-size: 0.84rem;
+      line-height: 1.45;
+    }
+    .alert-banner.offline { color: #4b5a6a; background: #eef1f4; border-color: #d9e1e9; }
+    .alert-banner[hidden] { display: none; }
+
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+      margin: 1.15rem 0 0.65rem;
+    }
+    .section-head h3 { margin: 0; font-size: 1rem; }
+    .section-head p { margin: 0; font-size: 0.78rem; }
+
+    .cpu-panel {
+      margin-top: 1rem;
+      padding: 0.95rem;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface-soft);
+    }
+    .cpu-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .cpu-title { margin: 0; font-size: 1rem; }
+    .cpu-sub { margin: 0.2rem 0 0; color: var(--muted); font-size: 0.81rem; }
+    .cpu-big {
+      font-size: 2.05rem;
+      font-weight: 750;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .cpu-big small { margin-left: 0.2rem; color: var(--muted); font-size: 0.78rem; font-weight: 600; letter-spacing: 0; }
+
+    .core-groups {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.7rem;
+      margin-top: 0.9rem;
+    }
+    .core-group {
+      padding: 0.72rem 0.78rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+    }
+    .core-group-title {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.45rem;
+      color: var(--ink);
+      font-size: 0.79rem;
+      font-weight: 650;
+    }
+    .core-group-title span:last-child { color: var(--muted); font-size: 0.71rem; font-weight: 500; }
+
+    .core-row {
+      display: grid;
+      grid-template-columns: 1.1rem minmax(60px, 1fr) 3.1rem;
+      align-items: center;
+      gap: 0.45rem;
+      margin-top: 0.36rem;
+      color: var(--muted);
+      font-size: 0.72rem;
+    }
+    .core-row .bar { height: 6px; }
+    .core-value { color: var(--ink); font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; }
+
+    .bar {
+      height: 8px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #e8eef3;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #2a9d8f, #0d6b62);
+    }
+
+    .metric-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.75rem;
+      margin-top: 0.75rem;
+    }
+    .metric-card {
+      padding: 0.9rem 0.95rem;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+    }
+    .mini-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      color: var(--muted);
+      font-size: 0.79rem;
+    }
+    .mini-percent { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+    .mini-value {
+      margin: 0.25rem 0 0.55rem;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      font-variant-numeric: tabular-nums;
+    }
+    .mini-value small { color: var(--muted); font-size: 0.74rem; font-weight: 500; letter-spacing: 0; }
+    .mini-foot { margin-top: 0.45rem; color: var(--muted); font-size: 0.74rem; }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 0 1.2rem;
+      margin-top: 0.2rem;
+      border-top: 1px solid var(--border);
+    }
+    .info-item {
+      padding: 0.65rem 0 0.55rem;
+      border-bottom: 1px dashed var(--border);
+    }
+    .info-item span { display: block; color: var(--muted); font-size: 0.74rem; }
+    .info-item strong { display: block; margin-top: 0.18rem; font-size: 0.86rem; font-weight: 620; overflow-wrap: anywhere; }
+    .info-item .mono { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; font-size: 0.81rem; }
+
+    .service-section { margin-top: 0.95rem; }
+    .service-row {
+      display: flex;
+      align-items: center;
+      gap: 0.62rem;
+      padding: 0.68rem 0.78rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-soft);
+    }
+    .service-dot { width: 8px; height: 8px; flex: 0 0 auto; border-radius: 50%; background: #1a9a56; }
+    .service-main { flex: 1; min-width: 0; }
+    .service-name { font-size: 0.84rem; font-weight: 650; }
+    .service-desc { display: block; margin-top: 0.1rem; color: var(--muted); font-size: 0.74rem; }
+    .service-badge {
+      padding: 0.18rem 0.48rem;
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      color: var(--muted);
+      background: #fff;
+      font-size: 0.72rem;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 820px) {
+      .metric-row { grid-template-columns: 1fr; }
+      .core-groups { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 560px) {
+      .device-top { flex-direction: column; }
+      .device-actions { width: 100%; justify-content: space-between; }
+      .content { padding: 1rem 0.85rem 2rem; }
+      .info-grid { grid-template-columns: 1fr 1fr; }
+      .device-card { padding: 1rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark">DOM</span>
+        <span>
+          <strong>设备操作管理</strong>
+          <small>Device Operate Manager</small>
+        </span>
+      </div>
+      <div class="topbar-right">
+        <span class="user-name">管理员</span>
+      </div>
+    </header>
+
+    <main class="content">
+      <nav class="tabs" aria-label="主导航">
+        <button class="tab" type="button">能力操作</button>
+        <button class="tab" type="button">能力授权</button>
+        <button class="tab" type="button">受管资源</button>
+        <button class="tab active" type="button">设备</button>
+        <button class="tab" type="button">DSH 令牌</button>
+        <button class="tab" type="button">审计</button>
+      </nav>
+
+      <section class="panel">
+        <div class="panel-heading">
+          <div>
+            <h2>设备</h2>
+            <p class="muted">设备状态、系统信息与资源使用情况。</p>
+          </div>
+        </div>
+
+        <article class="device-card">
+          <div class="device-top">
+            <div class="device-identity">
+              <span class="status-dot online" id="statusDot" aria-label="在线"></span>
+              <div>
+                <h3 class="device-name">host-a</h3>
+                <p class="device-sub">Kirin 985 · Arch Linux ARM · Agent 0.3.2</p>
+              </div>
+            </div>
+            <div class="device-actions">
+              <span class="device-status online" id="statusBadge">在线</span>
+              <button class="btn" type="button">编辑连接</button>
+            </div>
+          </div>
+
+          <div class="meta-line">
+            <span>最后心跳：<strong id="lastHeartbeat">1 秒前</strong></span>
+            <span>运行时长：<strong>4 天 2 小时</strong></span>
+          </div>
+
+          <div class="alert-banner" id="warningBanner" hidden>
+            <span id="warningText"></span>
+          </div>
+
+          <section class="cpu-panel" aria-labelledby="cpuTitle">
+            <div class="cpu-head">
+              <div>
+                <h3 class="cpu-title" id="cpuTitle">CPU</h3>
+                <p class="cpu-sub">Kirin 985 · 8 核（4×Cortex-A55 + 4×Cortex-A76）</p>
+              </div>
+              <div class="cpu-big" id="cpuTotal">2.8<small>%</small></div>
+            </div>
+
+            <div class="core-groups">
+              <div class="core-group">
+                <div class="core-group-title"><span>Cortex-A55 ×4</span><span>最高 1.84 GHz</span></div>
+                <div class="core-row"><span>0</span><div class="bar"><div class="bar-fill" data-width="10.3" style="width:10.3%"></div></div><span class="core-value">10.3%</span></div>
+                <div class="core-row"><span>1</span><div class="bar"><div class="bar-fill" data-width="4.0" style="width:4%"></div></div><span class="core-value">4.0%</span></div>
+                <div class="core-row"><span>2</span><div class="bar"><div class="bar-fill" data-width="2.0" style="width:2%"></div></div><span class="core-value">2.0%</span></div>
+                <div class="core-row"><span>3</span><div class="bar"><div class="bar-fill" data-width="5.3" style="width:5.3%"></div></div><span class="core-value">5.3%</span></div>
+              </div>
+
+              <div class="core-group">
+                <div class="core-group-title"><span>Cortex-A76 ×4</span><span>2.40–2.58 GHz</span></div>
+                <div class="core-row"><span>4</span><div class="bar"><div class="bar-fill" data-width="0" style="width:0%"></div></div><span class="core-value">0.0%</span></div>
+                <div class="core-row"><span>5</span><div class="bar"><div class="bar-fill" data-width="0" style="width:0%"></div></div><span class="core-value">0.0%</span></div>
+                <div class="core-row"><span>6</span><div class="bar"><div class="bar-fill" data-width="0" style="width:0%"></div></div><span class="core-value">0.0%</span></div>
+                <div class="core-row"><span>7</span><div class="bar"><div class="bar-fill" data-width="0" style="width:0%"></div></div><span class="core-value">0.0%</span></div>
+              </div>
+            </div>
+          </section>
+
+          <div class="metric-row">
+            <section class="metric-card">
+              <div class="mini-head"><span>内存</span><span class="mini-percent" id="memPercent">57.3%</span></div>
+              <div class="mini-value" id="memValue">4.2 / 7.4 GiB</div>
+              <div class="bar"><div class="bar-fill" id="memBar" style="width:57.3%"></div></div>
+              <div class="mini-foot" id="memFoot">可用 3.1 GiB</div>
+            </section>
+
+            <section class="metric-card">
+              <div class="mini-head"><span>磁盘</span><span class="mini-percent" id="diskPercent">65.1%</span></div>
+              <div class="mini-value" id="diskValue">148.6 / 228.5 GiB</div>
+              <div class="bar"><div class="bar-fill" id="diskBar" style="width:65.1%"></div></div>
+              <div class="mini-foot" id="diskFoot">根分区 / · 可用 79.8 GiB</div>
+            </section>
+
+            <section class="metric-card">
+              <div class="mini-head"><span>GPU</span><span class="mini-percent" id="gpuPercent">0%</span></div>
+              <div class="mini-value" id="gpuValue">Mali-G77</div>
+              <div class="bar"><div class="bar-fill" id="gpuBar" style="width:0%"></div></div>
+              <div class="mini-foot" id="gpuFoot">8 核 · 当前 148 MHz / 最高 804 MHz</div>
+            </section>
+          </div>
+
+          <div class="section-head">
+            <h3>设备信息</h3>
+          </div>
+          <div class="info-grid">
+            <div class="info-item"><span>SoC / CPU</span><strong>Kirin 985</strong></div>
+            <div class="info-item"><span>核心</span><strong>8 核（4×A55 + 4×A76）</strong></div>
+            <div class="info-item"><span>系统</span><strong>Arch Linux ARM</strong></div>
+            <div class="info-item"><span>内核</span><strong>Linux 5.10.43（aarch64, android）</strong></div>
+            <div class="info-item"><span>内存总量</span><strong>7.4 GiB</strong></div>
+            <div class="info-item"><span>磁盘总量</span><strong>228.5 GiB</strong></div>
+            <div class="info-item"><span>物理网卡 IP</span><strong class="mono">wlan0 · 192.0.2.10/24</strong></div>
+            <div class="info-item"><span>SSH 连接</span><strong class="mono">host-a.example.com:2222</strong></div>
+            <div class="info-item"><span>GPU</span><strong>Mali-G77（8 核）</strong></div>
+            <div class="info-item"><span>Agent</span><strong>0.3.2</strong></div>
+          </div>
+
+          <div class="section-head">
+            <h3>服务状态</h3>
+          </div>
+          <div class="service-section">
+            <div class="service-row">
+              <span class="service-dot" aria-hidden="true"></span>
+              <div class="service-main">
+                <div class="service-name">sshd</div>
+                <span class="service-desc">运行中</span>
+              </div>
+              <span class="service-badge">监听 2222</span>
+            </div>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const states = {
+        online: {
+          label: '在线',
+          statusClass: 'online',
+          dotClass: 'online',
+          lastHeartbeat: '1 秒前',
+          bannerClass: '',
+          banner: ''
+        },
+        warning: {
+          label: '告警',
+          statusClass: 'warning',
+          dotClass: 'warning',
+          lastHeartbeat: '7 秒前',
+          bannerClass: 'warning',
+          banner: '心跳延迟：已 7 秒没有收到心跳。5–10 秒显示告警，超过 10 秒显示离线。'
+        },
+        offline: {
+          label: '离线',
+          statusClass: 'offline',
+          dotClass: 'offline',
+          lastHeartbeat: '12 秒前',
+          bannerClass: 'offline',
+          banner: '设备离线：已超过 10 秒没有收到心跳。下面显示最后一次上报的数据。'
+        },
+        nodata: {
+          label: '在线',
+          statusClass: 'online',
+          dotClass: 'online',
+          lastHeartbeat: '1 秒前',
+          bannerClass: '',
+          banner: '',
+          emptyMetrics: true
+        }
+      };
+
+      const statusBadge = document.getElementById('statusBadge');
+      const statusDot = document.getElementById('statusDot');
+      const lastHeartbeat = document.getElementById('lastHeartbeat');
+      const warningBanner = document.getElementById('warningBanner');
+      const warningText = document.getElementById('warningText');
+      const cpuTotal = document.getElementById('cpuTotal');
+      const memPercent = document.getElementById('memPercent');
+      const memValue = document.getElementById('memValue');
+      const memBar = document.getElementById('memBar');
+      const memFoot = document.getElementById('memFoot');
+      const diskPercent = document.getElementById('diskPercent');
+      const diskValue = document.getElementById('diskValue');
+      const diskBar = document.getElementById('diskBar');
+      const diskFoot = document.getElementById('diskFoot');
+      const gpuPercent = document.getElementById('gpuPercent');
+      const gpuValue = document.getElementById('gpuValue');
+      const gpuBar = document.getElementById('gpuBar');
+      const gpuFoot = document.getElementById('gpuFoot');
+
+      const coreValues = Array.from(document.querySelectorAll('.core-value'));
+      const coreBars = Array.from(document.querySelectorAll('.core-row .bar-fill'));
+
+      const originalCpuTotal = cpuTotal.innerHTML;
+      const originalCoreValues = coreValues.map((el) => el.textContent);
+      const originalCoreWidths = coreBars.map((el) => el.dataset.width);
+      const originalMem = {
+        percent: memPercent.textContent,
+        value: memValue.textContent,
+        width: memBar.style.width,
+        foot: memFoot.textContent
+      };
+      const originalDisk = {
+        percent: diskPercent.textContent,
+        value: diskValue.textContent,
+        width: diskBar.style.width,
+        foot: diskFoot.textContent
+      };
+      const originalGpu = {
+        percent: gpuPercent.textContent,
+        value: gpuValue.innerHTML,
+        width: gpuBar.style.width,
+        foot: gpuFoot.textContent
+      };
+
+      function applyState(name) {
+        const state = states[name] || states.online;
+        statusBadge.textContent = state.label;
+        statusBadge.className = 'device-status ' + state.statusClass;
+        statusDot.className = 'status-dot ' + state.dotClass;
+        statusDot.setAttribute('aria-label', state.label);
+        lastHeartbeat.textContent = state.lastHeartbeat;
+
+        if (state.banner) {
+          warningBanner.hidden = false;
+          warningBanner.className = 'alert-banner ' + state.bannerClass;
+          warningText.textContent = state.banner;
+        } else {
+          warningBanner.hidden = true;
+          warningBanner.className = 'alert-banner';
+          warningText.textContent = '';
+        }
+
+        if (state.emptyMetrics) {
+          cpuTotal.textContent = '—';
+          coreValues.forEach((el) => { el.textContent = '—'; });
+          coreBars.forEach((el) => { el.style.width = '0%'; });
+          memPercent.textContent = '—';
+          memValue.textContent = '—';
+          memBar.style.width = '0%';
+          memFoot.textContent = '等待首次指标';
+          diskPercent.textContent = '—';
+          diskValue.textContent = '—';
+          diskBar.style.width = '0%';
+          diskFoot.textContent = '等待首次指标';
+          gpuPercent.textContent = '—';
+          gpuValue.textContent = '—';
+          gpuBar.style.width = '0%';
+          gpuFoot.textContent = '等待首次指标';
+        } else {
+          cpuTotal.innerHTML = originalCpuTotal;
+          coreValues.forEach((el, index) => { el.textContent = originalCoreValues[index]; });
+          coreBars.forEach((el, index) => { el.style.width = originalCoreWidths[index] + '%'; });
+          memPercent.textContent = originalMem.percent;
+          memValue.textContent = originalMem.value;
+          memBar.style.width = originalMem.width;
+          memFoot.textContent = originalMem.foot;
+          diskPercent.textContent = originalDisk.percent;
+          diskValue.textContent = originalDisk.value;
+          diskBar.style.width = originalDisk.width;
+          diskFoot.textContent = originalDisk.foot;
+          gpuPercent.textContent = originalGpu.percent;
+          gpuValue.innerHTML = originalGpu.value;
+          gpuBar.style.width = originalGpu.width;
+          gpuFoot.textContent = originalGpu.foot;
+        }
+
+      }
+
+      const requested = new URLSearchParams(window.location.search).get('state');
+      applyState(requested && states[requested] ? requested : 'online');
+    }());
+  </script>
+</body>
+</html>

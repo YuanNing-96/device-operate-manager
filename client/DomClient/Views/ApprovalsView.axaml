@@ -1,0 +1,127 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:DomClient.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="420" d:DesignHeight="760"
+             x:Class="DomClient.Views.ApprovalsView"
+             x:DataType="vm:ApprovalsViewModel">
+    <Grid RowDefinitions="Auto,Auto,*" Margin="0,10,0,0">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <TextBlock Text="待审批"
+                           FontSize="20"
+                           FontWeight="SemiBold" />
+                <Border Background="#e3f2ef"
+                        CornerRadius="10"
+                        Padding="9,2"
+                        VerticalAlignment="Center">
+                    <TextBlock Text="{Binding PendingCount}"
+                               Foreground="#0d6b62"
+                               FontWeight="SemiBold" />
+                </Border>
+            </StackPanel>
+            <Button Grid.Column="1"
+                    Content="刷新"
+                    Command="{Binding RefreshCommand}"
+                    IsEnabled="{Binding !IsLoading}" />
+        </Grid>
+
+        <StackPanel Grid.Row="1" Spacing="4" Margin="0,8,0,0">
+            <ProgressBar IsIndeterminate="True"
+                         Height="3"
+                         IsVisible="{Binding IsLoading}" />
+            <TextBlock Classes="error"
+                       Text="{Binding ErrorMessage}"
+                       IsVisible="{Binding HasError}" />
+            <TextBlock Classes="success"
+                       Text="{Binding Message}"
+                       IsVisible="{Binding HasMessage}" />
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="2" Margin="0,10,0,0">
+            <Grid>
+                <TextBlock Text="当前没有待审批。"
+                           Classes="muted"
+                           IsVisible="{Binding IsEmpty}" />
+                <ItemsControl ItemsSource="{Binding Items}"
+                              IsVisible="{Binding !IsEmpty}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ApprovalItemViewModel">
+                            <Border Classes="card" Margin="0,0,0,12">
+                                <StackPanel Spacing="10">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="{Binding DeviceName}"
+                                                       FontSize="16"
+                                                       FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding CapabilityName}"
+                                                       Classes="muted" />
+                                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                                <TextBlock Text="版本"
+                                                           Classes="muted"
+                                                           FontSize="12" />
+                                                <TextBlock Text="{Binding CapabilityVersion}"
+                                                           Classes="muted"
+                                                           FontSize="12" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                        <Border Grid.Column="1"
+                                                Background="#fff4d6"
+                                                CornerRadius="10"
+                                                Padding="10,3"
+                                                VerticalAlignment="Top">
+                                            <TextBlock Text="待审批"
+                                                       Foreground="#9a6700"
+                                                       FontSize="12"
+                                                       FontWeight="SemiBold" />
+                                        </Border>
+                                    </Grid>
+                                    <TextBlock Text="{Binding Purpose}"
+                                               TextWrapping="Wrap" />
+                                    <Border Background="#f8fafc"
+                                            CornerRadius="8"
+                                            Padding="10">
+                                        <TextBlock Text="{Binding ParamsText}"
+                                                   TextWrapping="Wrap"
+                                                   FontSize="13" />
+                                    </Border>
+                                    <Border Background="#fdeceb"
+                                            CornerRadius="8"
+                                            Padding="10"
+                                            IsVisible="{Binding HasWarnings}">
+                                        <TextBlock Text="{Binding WarningsText}"
+                                                   Foreground="#b42318"
+                                                   TextWrapping="Wrap"
+                                                   FontSize="13" />
+                                    </Border>
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="{Binding RequesterText}"
+                                                       Classes="muted"
+                                                       FontSize="12" />
+                                            <TextBlock Text="{Binding CreatedText}"
+                                                       Classes="muted"
+                                                       FontSize="12" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1"
+                                                    Orientation="Horizontal"
+                                                    Spacing="8">
+                                            <Button Content="拒绝"
+                                                    Command="{Binding RejectCommand}"
+                                                    IsEnabled="{Binding !IsBusy}" />
+                                            <Button Classes="accent"
+                                                    Content="同意一次"
+                                                    Command="{Binding ApproveCommand}"
+                                                    IsEnabled="{Binding !IsBusy}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Grid>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

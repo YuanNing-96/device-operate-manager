@@ -1,0 +1,70 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:DomClient.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="420" d:DesignHeight="860"
+             x:Class="DomClient.Views.LoginView"
+             x:DataType="vm:MainViewModel"
+             Background="#f3f5f8">
+    <ScrollViewer>
+        <Border Classes="card"
+                MaxWidth="460"
+                Margin="24"
+                Padding="28"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center">
+            <StackPanel Spacing="14">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="DOM"
+                               FontSize="32"
+                               FontWeight="Bold" />
+                    <TextBlock Text="设备操作管理"
+                               Classes="muted"
+                               FontSize="16" />
+                </StackPanel>
+
+                <StackPanel Spacing="6">
+                    <TextBlock Text="服务器地址" FontWeight="SemiBold" />
+                    <TextBox Text="{Binding ServerUrl}"
+                             PlaceholderText="https://example.com"
+                             IsEnabled="{Binding !IsBusy}" />
+                </StackPanel>
+                <StackPanel Spacing="6">
+                    <TextBlock Text="用户名" FontWeight="SemiBold" />
+                    <TextBox Text="{Binding Username}"
+                             PlaceholderText="用户名"
+                             IsEnabled="{Binding !IsBusy}" />
+                </StackPanel>
+                <StackPanel Spacing="6">
+                    <TextBlock Text="密码" FontWeight="SemiBold" />
+                    <TextBox Text="{Binding Password}"
+                             PasswordChar="●"
+                             PlaceholderText="密码"
+                             IsEnabled="{Binding !IsBusy}" />
+                </StackPanel>
+                <StackPanel Spacing="6" IsVisible="{Binding TotpRequired}">
+                    <TextBlock Text="两步验证码" FontWeight="SemiBold" />
+                    <TextBox Text="{Binding TotpCode}"
+                             MaxLength="6"
+                             PlaceholderText="6 位验证码"
+                             IsEnabled="{Binding !IsBusy}" />
+                </StackPanel>
+
+                <TextBlock Classes="error"
+                           Text="{Binding ErrorMessage}"
+                           IsVisible="{Binding HasError}" />
+                <ProgressBar IsIndeterminate="True"
+                             IsVisible="{Binding IsBusy}" />
+                <Button Content="登录"
+                        Command="{Binding LoginCommand}"
+                        IsEnabled="{Binding !IsBusy}"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center" />
+                <TextBlock Classes="muted"
+                           Text="两步验证仅在账号开启时需要输入。"
+                           FontSize="13" />
+            </StackPanel>
+        </Border>
+    </ScrollViewer>
+</UserControl>

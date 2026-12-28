@@ -1,0 +1,61 @@
+{
+  "key": "service.status",
+  "name": "查询服务状态",
+  "summary": "查询 systemd 或 supervisor 管理的服务状态；可查询指定服务或全部服务",
+  "version": "1.1.2",
+  "source": "builtin",
+  "queryMode": "single",
+  "mutatesState": false,
+  "requiresSudo": true,
+  "manifest": {
+    "kind": "executable",
+    "sandbox": false,
+    "entrypoint": "bin/run.sh",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "services": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]*$"
+          },
+          "minItems": 1,
+          "maxItems": 32
+        },
+        "all": {
+          "type": "boolean"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "services": {
+          "type": "array"
+        },
+        "manager": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "services"
+      ]
+    },
+    "inputCandidates": {
+      "services": {
+        "resultPath": "services",
+        "valueField": "name"
+      }
+    }
+  },
+  "files": [
+    {
+      "path": "bin/run.sh",
+      "executable": true,
+      "resource": "capabilities/service.status/bin/run.sh"
+    }
+  ]
+}

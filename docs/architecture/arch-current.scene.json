@@ -1,0 +1,866 @@
+{
+ "schema": 2,
+ "medium": "web.interactive",
+ "style": "product-light",
+ "labelSize": 15,
+ "kind": "architecture",
+ "unit": "px",
+ "width": 958.11,
+ "height": 828.06,
+ "pattern": "pipeline",
+ "flow": "right",
+ "nodes": [
+  {
+   "id": "user",
+   "kind": "actor",
+   "role": "user",
+   "shape": "rect",
+   "x": 110,
+   "y": 54,
+   "w": 202.03,
+   "h": 73.59,
+   "label": {
+    "role": "label",
+    "size": 15,
+    "lines": [
+     {
+      "text": "你",
+      "x": 215.42,
+      "y": 87.81,
+      "width": 15
+     }
+    ]
+   },
+   "note": {
+    "role": "note",
+    "size": 12.22,
+    "lines": [
+     {
+      "text": "看申请 · 批准 / 拒绝 / 吊销",
+      "x": 149.36,
+      "y": 105.6,
+      "width": 147.12
+     }
+    ]
+   }
+  },
+  {
+   "id": "web",
+   "kind": "data",
+   "role": "frontend",
+   "shape": "rect",
+   "x": 381,
+   "y": 54,
+   "w": 202.03,
+   "h": 73.59,
+   "label": {
+    "role": "label",
+    "size": 15,
+    "lines": [
+     {
+      "text": "Web管理台",
+      "x": 454.38,
+      "y": 80.11,
+      "width": 79.07
+     }
+    ]
+   },
+   "note": {
+    "role": "note",
+    "size": 12.22,
+    "lines": [
+     {
+      "text": "Vue 3 · 待审批 / 设备 /",
+      "x": 431.51,
+      "y": 97.9,
+      "width": 124.81
+     },
+     {
+      "text": "密钥 / 审计 · 本机已验证",
+      "x": 426.43,
+      "y": 113.3,
+      "width": 134.97
+     }
+    ]
+   }
+  },
+  {
+   "id": "server",
+   "kind": "module",
+   "role": "backend",
+   "shape": "rect",
+   "focal": true,
+   "x": 231,
+   "y": 263.5,
+   "w": 251.58,
+   "h": 58.19,
+   "label": {
+    "role": "label",
+    "size": 15,
+    "lines": [
+     {
+      "text": "管控服务",
+      "x": 338.69,
+      "y": 289.61,
+      "width": 60
+     }
+    ]
+   },
+   "note": {
+    "role": "note",
+    "size": 12.22,
+    "lines": [
+     {
+      "text": "Spring Boot 4.2 · Java 27 · M1 + M2",
+      "x": 270.36,
+      "y": 307.4,
+      "width": 196.67
+     }
+    ]
+   }
+  },
+  {
+   "id": "db",
+   "kind": "store",
+   "role": "database",
+   "shape": "rect",
+   "x": 538,
+   "y": 263.5,
+   "w": 189.14,
+   "h": 58.19,
+   "label": {
+    "role": "label",
+    "size": 15,
+    "lines": [
+     {
+      "text": "MySQL",
+      "x": 618.63,
+      "y": 289.61,
+      "width": 51.68
+     }
+    ]
+   },
+   "note": {
+    "role": "note",
+    "size": 12.22,
+    "lines": [
+     {
+      "text": "设备 / 申请 / 公钥 / 审计",
+      "x": 577.36,
+      "y": 307.4,
+      "width": 134.22
+     }
+    ]
+   }
+  },
+  {
+   "id": "agent",
+   "kind": "module",
+   "role": "service",
+   "shape": "rect",
+   "x": 225,
+   "y": 457.5,
+   "w": 177.66,
+   "h": 73.59,
+   "label": {
+    "role": "label",
+    "size": 15,
+    "lines": [
+     {
+      "text": "设备Agent",
+      "x": 288.28,
+      "y": 483.61,
+      "width": 74.9
+     }
+    ]
+   },
+   "note": {
+    "role": "note",
+    "size": 12.22,
+    "lines": [
+     {
+      "text": "Python · WebSocket ·",
+      "x": 266.29,
+      "y": 501.4,
+      "width": 118.87
+     },
+     {
+      "text": "心跳 / 执行 · 沙箱验证",
+      "x": 264.36,
+      "y": 516.8,
+      "width": 122.75
+     }
+    ]
+   }
+  },
+  {
+   "id": "host",
+   "kind": "external",
+   "role": "external",
+   "shape": "rect",
+   "x": 495,
+   "y": 457.5,
+   "w": 239,
+   "h": 73.59,
+   "label": {
+    "role": "label",
+    "size": 15,
+    "lines": [
+     {
+      "text": "目标设备",
+      "x": 596.4,
+      "y": 483.61,
+      "width": 60
+     }
+    ]
+   },
+   "note": {
+    "role": "note",
+    "size": 12.22,
+    "lines": [
+     {
+      "text": "OpenSSH sshd · authorized_keys",
+      "x": 534.36,
+      "y": 501.4,
+      "width": 184.09
+     },
+     {
+      "text": "· 真实sshd待验证",
+      "x": 576.27,
+      "y": 516.8,
+      "width": 100.26
+     }
+    ]
+   }
+  },
+  {
+   "id": "ntfy",
+   "kind": "event",
+   "role": "queue",
+   "shape": "rect",
+   "x": 32.5,
+   "y": 650.5,
+   "w": 131.64,
+   "h": 73.59,
+   "label": {
+    "role": "label",
+    "size": 15,
+    "lines": [
+     {
+      "text": "ntfy推送",
+      "x": 80.27,
+      "y": 684.31,
+      "width": 59.9
+     }
+    ]
+   },
+   "note": {
+    "role": "note",
+    "size": 12.22,
+    "lines": [
+     {
+      "text": "审批通知 · M3",
+      "x": 71.86,
+      "y": 702.1,
+      "width": 76.73
+     }
+    ]
+   }
+  },
+  {
+   "id": "totp",
+   "kind": "control",
+   "role": "security",
+   "shape": "rect",
+   "x": 191,
+   "y": 650.5,
+   "w": 227.31,
+   "h": 73.59,
+   "label": {
+    "role": "label",
+    "size": 15,
+    "lines": [
+     {
+      "text": "TOTP / 会话",
+      "x": 274.1,
+      "y": 684.31,
+      "width": 84.92
+     }
+    ]
+   },
+   "note": {
+    "role": "note",
+    "size": 12.22,
+    "lines": [
+     {
+      "text": "2FA · JWT · 各端会话控制 · M3",
+      "x": 230.36,
+      "y": 702.1,
+      "width": 172.39
+     }
+    ]
+   }
+  },
+  {
+   "id": "deploy",
+   "kind": "external",
+   "role": "infra",
+   "shape": "rect",
+   "x": 444.5,
+   "y": 650.5,
+   "w": 227.31,
+   "h": 73.59,
+   "label": {
+    "role": "label",
+    "size": 15,
+    "lines": [
+     {
+      "text": "nginx + podman",
+      "x": 512.33,
+      "y": 676.61,
+      "width": 115.44
+     }
+    ]
+   },
+   "note": {
+    "role": "note",
+    "size": 12.22,
+    "lines": [
+     {
+      "text": "TLS / 反向代理 / 容器",
+      "x": 510.03,
+      "y": 694.4,
+      "width": 120.05
+     },
+     {
+      "text": "· 配置已写，未实跑",
+      "x": 516.45,
+      "y": 709.8,
+      "width": 107.2
+     }
+    ]
+   }
+  },
+  {
+   "id": "client",
+   "kind": "data",
+   "role": "frontend",
+   "shape": "rect",
+   "x": 698.5,
+   "y": 650.5,
+   "w": 227.31,
+   "h": 73.59,
+   "label": {
+    "role": "label",
+    "size": 15,
+    "lines": [
+     {
+      "text": "原生客户端",
+      "x": 786.55,
+      "y": 676.61,
+      "width": 75
+     }
+    ]
+   },
+   "note": {
+    "role": "note",
+    "size": 12.22,
+    "lines": [
+     {
+      "text": "Avalonia骨架 · Android",
+      "x": 760.93,
+      "y": 694.4,
+      "width": 126.26
+     },
+     {
+      "text": "未开始 · 未接API",
+      "x": 776.26,
+      "y": 709.8,
+      "width": 95.59
+     }
+    ]
+   }
+  },
+  {
+   "id": "dsh",
+   "kind": "module",
+   "role": "service",
+   "shape": "rect",
+   "x": 703.5,
+   "y": 43.5,
+   "w": 165.51,
+   "h": 73.59,
+   "label": {
+    "role": "label",
+    "size": 15,
+    "lines": [
+     {
+      "text": "DSH插件",
+      "x": 766.12,
+      "y": 69.61,
+      "width": 64.07
+     }
+    ]
+   },
+   "note": {
+    "role": "note",
+    "size": 12.22,
+    "lines": [
+     {
+      "text": "MCP工具 · 本地生",
+      "x": 746.63,
+      "y": 87.4,
+      "width": 103.05
+     },
+     {
+      "text": "成密钥 · 只上传公钥",
+      "x": 742.86,
+      "y": 102.8,
+      "width": 110.6
+     }
+    ]
+   }
+  }
+ ],
+ "groups": [
+  {
+   "id": "approval",
+   "boundaryType": "group",
+   "x": 89.5,
+   "y": 12,
+   "w": 513.92,
+   "h": 136.15,
+   "depth": 1,
+   "members": [
+    "user",
+    "web"
+   ],
+   "title": {
+    "role": "group",
+    "size": 12.22,
+    "lines": [
+     {
+      "text": "审批端",
+      "x": 109.94,
+      "y": 38.58,
+      "width": 36.67
+     }
+    ]
+   }
+  },
+  {
+   "id": "control",
+   "boundaryType": "group",
+   "x": 210.5,
+   "y": 221.5,
+   "w": 537.02,
+   "h": 120.75,
+   "depth": 1,
+   "members": [
+    "server",
+    "db"
+   ],
+   "title": {
+    "role": "group",
+    "size": 12.22,
+    "lines": [
+     {
+      "text": "管控服务（本机）",
+      "x": 230.94,
+      "y": 248.08,
+      "width": 97.78
+     }
+    ]
+   }
+  },
+  {
+   "id": "device",
+   "boundaryType": "group",
+   "x": 204.5,
+   "y": 415.5,
+   "w": 549.89,
+   "h": 136.15,
+   "depth": 1,
+   "members": [
+    "agent",
+    "host"
+   ],
+   "title": {
+    "role": "group",
+    "size": 12.22,
+    "lines": [
+     {
+      "text": "被管设备（本机沙箱）",
+      "x": 224.94,
+      "y": 442.08,
+      "width": 122.22
+     }
+    ]
+   }
+  },
+  {
+   "id": "later",
+   "boundaryType": "group",
+   "x": 12,
+   "y": 608.5,
+   "w": 934.45,
+   "h": 136.15,
+   "depth": 1,
+   "members": [
+    "ntfy",
+    "totp",
+    "deploy",
+    "client"
+   ],
+   "title": {
+    "role": "group",
+    "size": 12.22,
+    "lines": [
+     {
+      "text": "还没做 / 未验证",
+      "x": 32.44,
+      "y": 635.08,
+      "width": 85.48
+     }
+    ]
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "dsh--server-0",
+   "from": "dsh",
+   "to": "server",
+   "kind": "emphasis",
+   "geometry": "orthogonal",
+   "fromSide": "S",
+   "toSide": "E",
+   "points": [
+    [
+     791.26,
+     117.09
+    ],
+    [
+     791.26,
+     253.5
+    ],
+    [
+     528,
+     253.5
+    ],
+    [
+     528,
+     282.59
+    ],
+    [
+     482.58,
+     282.59
+    ]
+   ],
+   "bends": 3,
+   "label": {
+    "x": 617.86,
+    "y": 246.5,
+    "w": 83.53,
+    "h": 14,
+    "role": "edge",
+    "size": 11.67,
+    "lines": [
+     {
+      "text": "①申请（公钥）",
+      "x": 617.86,
+      "y": 257.82,
+      "width": 83.53
+     }
+    ]
+   }
+  },
+  {
+   "id": "user--web-1",
+   "from": "user",
+   "to": "web",
+   "kind": "flow",
+   "geometry": "straight",
+   "fromSide": "E",
+   "toSide": "W",
+   "points": [
+    [
+     312.03,
+     85.79
+    ],
+    [
+     381,
+     85.79
+    ]
+   ],
+   "bends": 0,
+   "label": {
+    "x": 323.08,
+    "y": 78.79,
+    "w": 36.87,
+    "h": 14,
+    "role": "edge",
+    "size": 11.67,
+    "lines": [
+     {
+      "text": "②审批",
+      "x": 323.08,
+      "y": 90.11,
+      "width": 36.87
+     }
+    ]
+   }
+  },
+  {
+   "id": "web--server-2",
+   "from": "web",
+   "to": "server",
+   "kind": "security",
+   "geometry": "orthogonal",
+   "fromSide": "W",
+   "toSide": "N",
+   "points": [
+    [
+     381,
+     95.79
+    ],
+    [
+     356.79,
+     95.79
+    ],
+    [
+     356.79,
+     263.5
+    ]
+   ],
+   "bends": 1,
+   "label": {
+    "x": 327.66,
+    "y": 167.65,
+    "w": 58.26,
+    "h": 14,
+    "role": "edge",
+    "size": 11.67,
+    "lines": [
+     {
+      "text": "审批 / 吊销",
+      "x": 327.66,
+      "y": 178.96,
+      "width": 58.26
+     }
+    ]
+   }
+  },
+  {
+   "id": "server--agent-3",
+   "from": "server",
+   "to": "agent",
+   "kind": "emphasis",
+   "geometry": "orthogonal",
+   "fromSide": "W",
+   "toSide": "W",
+   "points": [
+    [
+     231,
+     292.59
+    ],
+    [
+     215,
+     292.59
+    ],
+    [
+     215,
+     494.29
+    ],
+    [
+     225,
+     494.29
+    ]
+   ],
+   "bends": 2,
+   "label": {
+    "x": 196.57,
+    "y": 386.44,
+    "w": 36.87,
+    "h": 14,
+    "role": "edge",
+    "size": 11.67,
+    "lines": [
+     {
+      "text": "③命令",
+      "x": 196.57,
+      "y": 397.76,
+      "width": 36.87
+     }
+    ]
+   }
+  },
+  {
+   "id": "agent--server-4",
+   "from": "agent",
+   "to": "server",
+   "kind": "async",
+   "geometry": "orthogonal",
+   "fromSide": "E",
+   "toSide": "S",
+   "points": [
+    [
+     402.66,
+     484.29
+    ],
+    [
+     412.66,
+     484.29
+    ],
+    [
+     412.66,
+     331.69
+    ],
+    [
+     356.79,
+     331.69
+    ],
+    [
+     356.79,
+     321.69
+    ]
+   ],
+   "bends": 3,
+   "label": {
+    "x": 400.99,
+    "y": 400.99,
+    "w": 23.33,
+    "h": 14,
+    "role": "edge",
+    "size": 11.67,
+    "lines": [
+     {
+      "text": "心跳",
+      "x": 400.99,
+      "y": 412.31,
+      "width": 23.33
+     }
+    ]
+   }
+  },
+  {
+   "id": "server--db-5",
+   "from": "server",
+   "to": "db",
+   "kind": "flow",
+   "geometry": "straight",
+   "fromSide": "E",
+   "toSide": "W",
+   "points": [
+    [
+     482.58,
+     292.59
+    ],
+    [
+     538,
+     292.59
+    ]
+   ],
+   "bends": 0,
+   "label": {
+    "x": 493.62,
+    "y": 285.59,
+    "w": 23.35,
+    "h": 14,
+    "role": "edge",
+    "size": 11.67,
+    "lines": [
+     {
+      "text": "SQL",
+      "x": 493.62,
+      "y": 296.91,
+      "width": 23.35
+     }
+    ]
+   }
+  },
+  {
+   "id": "agent--host-6",
+   "from": "agent",
+   "to": "host",
+   "kind": "flow",
+   "geometry": "straight",
+   "fromSide": "E",
+   "toSide": "W",
+   "points": [
+    [
+     402.66,
+     494.29
+    ],
+    [
+     495,
+     494.29
+    ]
+   ],
+   "bends": 0,
+   "label": {
+    "x": 413.73,
+    "y": 487.29,
+    "w": 60.2,
+    "h": 14,
+    "role": "edge",
+    "size": 11.67,
+    "lines": [
+     {
+      "text": "④授权条目",
+      "x": 413.73,
+      "y": 498.61,
+      "width": 60.2
+     }
+    ]
+   }
+  },
+  {
+   "id": "dsh--host-7",
+   "from": "dsh",
+   "to": "host",
+   "kind": "security",
+   "geometry": "orthogonal",
+   "fromSide": "S",
+   "toSide": "E",
+   "points": [
+    [
+     781.26,
+     117.09
+    ],
+    [
+     781.26,
+     494.29
+    ],
+    [
+     734,
+     494.29
+    ]
+   ],
+   "bends": 1,
+   "label": {
+    "x": 714.21,
+    "y": 351.5,
+    "w": 134.1,
+    "h": 14,
+    "role": "edge",
+    "size": 11.67,
+    "lines": [
+     {
+      "text": "⑤ SSH直连（不经管控）",
+      "x": 714.21,
+      "y": 362.82,
+      "width": 134.1
+     }
+    ]
+   }
+  }
+ ],
+ "notes": [],
+ "texts": [],
+ "graph": {
+  "nodes": 11,
+  "edges": 8,
+  "views": []
+ }
+}
